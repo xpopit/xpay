@@ -61,3 +61,10 @@ Source: .planning/BRIEF-full-zcode-gsd-persistent-memory.md §06 and .planning/p
 Verification: VERIFIED
 Timestamp: 2026-12-06T00:00:00Z
 Revision: 0b763e8
+
+### INV-09
+Statement: Resume may only trust a checkpoint after re-validating its recorded git revision against the current checkout; an unvalidated checkpoint is a candidate, never established state.
+Source: .planning/BRIEF-full-zcode-gsd-persistent-memory.md §14
+Verification: VERIFIED
+Timestamp: 2026-12-06T17:25:11Z
+Revision: 9f03c23
