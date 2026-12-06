@@ -17,7 +17,7 @@ by evidence.
 ### Constraints
 
 - **Runtime**: ZCode only (app 4.1.2 / CLI 0.18.3) — no GoClaw, no new orchestrator.
-- **Workflow**: GSD is the sole project-state manager; `.planning/` artifacts canonical, `.memory/` supplemental.
+- **Workflow**: GSD is the sole project-state manager; `.planning/` artifacts canonical, `.memory/` supplemental — load per `.memory/context-policy.yaml` task classes; only VERIFIED memory records are established fact (CANDIDATE/STALE/SUPERSEDED/INVALIDATED never treated as truth).
 - **Correctness**: Never sacrifice correctness for token savings; never claim success without evidence (owner hard constraints).
 - **Security**: Never persist credentials/API keys/tokens in memory; preserve security warnings verbatim.
 - **Execution policy**: AUDIT → PLAN → IMPLEMENT → UNIT TEST → INTEGRATION TEST → MEMORY TEST → TOKEN BENCHMARK → VERIFY; FAIL → STOP → ROOT CAUSE → FIX → RERUN.
