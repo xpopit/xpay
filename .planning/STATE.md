@@ -88,3 +88,9 @@ None yet.
 Last session: 2026-12-06T15:05:00.000Z
 Stopped at: Phase 1 complete and verified (3/3 plans, commits a11dcd5…4ac4a37)
 Next action: Run `/gsd:plan-phase 2` (Context Optimization Skill) — CTX-01..10; Phase 2 consumes the now-stable `.memory/context-policy.yaml` keys
+
+## Quick Tasks Completed
+
+| ID | Description | Date | Commit | Directory |
+| --- | --- | --- | --- | --- |
+| 261206-x71 | Define six-phase agent memory rules | 2026-12-06 | 1443130 | [define-agent-memory-rules](quick/261206-x71-define-agent-memory-rules/) |
