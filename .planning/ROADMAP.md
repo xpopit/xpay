@@ -15,7 +15,7 @@ is already delivered as pre-work (`.planning/PHASE01-ENVIRONMENT-AUDIT.md`).
 - Integer phases (1, 2, 3): Planned milestone work
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: GSD Persistent Memory** - Canonical GSD artifacts + supplemental `.memory/` layer
+- [x] **Phase 1: GSD Persistent Memory** - Canonical GSD artifacts + supplemental `.memory/` layer
 - [ ] **Phase 2: Context Optimization Skill** - Reusable ZCode skill with the brief's 10 capabilities
 - [ ] **Phase 3: Code Intelligence** - AgenticCodebase integration with freshness-validated retrieval priority
 - [ ] **Phase 4: Token Optimization** - RTK/Headroom proven-or-unsupported + per-task measurement
@@ -39,10 +39,10 @@ is already delivered as pre-work (`.planning/PHASE01-ENVIRONMENT-AUDIT.md`).
 
 Plans:
 **Wave 0** *(01-01 and 01-02 are disjoint — parallel-safe)*
-- [ ] 01-01: Create full `.memory/` structure (brief §06) with 11-field record schema, seeds from Phase 01 audit, context-policy per brief §09 + workflow rules
-- [ ] 01-02: Initialize missing GSD canonical artifacts (SUMMARY.md, VERIFICATION.md) from templates + CLAUDE.md supplemental-memory pointer
+- [x] 01-01: Create full `.memory/` structure (brief §06) with 11-field record schema, seeds from Phase 01 audit, context-policy per brief §09 + workflow rules
+- [x] 01-02: Initialize missing GSD canonical artifacts (SUMMARY.md, VERIFICATION.md) from templates + CLAUDE.md supplemental-memory pointer
 **Wave 1** *(blocked on Wave 0 completion)*
-- [ ] 01-03: Unit tests: 11-field record schema + 5-status enum, YAML parse, INDEX coverage, no-secrets scan
+- [x] 01-03: Unit tests: 11-field record schema + 5-status enum, YAML parse, INDEX coverage, no-secrets scan
 
 Cross-cutting constraints: brief §06 record contract and §09 policy shape must stay stable across all three plans; no secrets in any `.memory/` artifact; `.planning/` evidence files read-only during execution.
 

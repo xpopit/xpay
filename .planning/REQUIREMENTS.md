@@ -9,14 +9,14 @@
 
 ### Persistent Memory (GSD supplemental layer) — Phase 02
 
-- [ ] **MEM-01**: Owner can retrieve every confirmed decision with source reference, verification status, timestamp, and project revision from `.memory/DECISIONS.jsonl`
-- [ ] **MEM-02**: Owner can read business/security invariants that are never compressed or dropped from `.memory/INVARIANTS.md`
-- [ ] **MEM-03**: Agent can recall past lessons with source+status+timestamp+revision from `.memory/LESSONS.jsonl`
-- [ ] **MEM-04**: Agent can look up prior errors and their root-cause fixes from `.memory/ERROR_INDEX.jsonl`
-- [ ] **MEM-05**: Context loading policy is machine-readable and enforced via `.memory/context-policy.yaml`
-- [ ] **MEM-06**: All 8 GSD canonical artifacts (PROJECT, REQUIREMENTS, ROADMAP, STATE, CONTEXT, PLAN, SUMMARY, VERIFICATION) exist and remain the canonical state — `.memory/` never duplicates or replaces them
-- [ ] **MEM-07**: Supplemental logs `FACTS.jsonl` and `VERIFIED_CASES.jsonl` exist and every record carries the full 11-field contract (memory_id, project_id, memory_type, content, source_ref, git_revision, verification_status, created_at, updated_at, scope, supersedes) with the 5-status vocabulary (CANDIDATE/VERIFIED/STALE/SUPERSEDED/INVALIDATED)
-- [ ] **MEM-08**: `.memory/INDEX.json` catalogs every memory record across all `.memory/*.jsonl` files, and `.memory/` structure matches brief §06 (`artifacts/`, `benchmarks/`, `checkpoints/` present)
+- [x] **MEM-01**: Owner can retrieve every confirmed decision with source reference, verification status, timestamp, and project revision from `.memory/DECISIONS.jsonl`
+- [x] **MEM-02**: Owner can read business/security invariants that are never compressed or dropped from `.memory/INVARIANTS.md`
+- [x] **MEM-03**: Agent can recall past lessons with source+status+timestamp+revision from `.memory/LESSONS.jsonl`
+- [x] **MEM-04**: Agent can look up prior errors and their root-cause fixes from `.memory/ERROR_INDEX.jsonl`
+- [x] **MEM-05**: Context loading policy is machine-readable and enforced via `.memory/context-policy.yaml`
+- [x] **MEM-06**: All 8 GSD canonical artifacts (PROJECT, REQUIREMENTS, ROADMAP, STATE, CONTEXT, PLAN, SUMMARY, VERIFICATION) exist and remain the canonical state — `.memory/` never duplicates or replaces them
+- [x] **MEM-07**: Supplemental logs `FACTS.jsonl` and `VERIFIED_CASES.jsonl` exist and every record carries the full 11-field contract (memory_id, project_id, memory_type, content, source_ref, git_revision, verification_status, created_at, updated_at, scope, supersedes) with the 5-status vocabulary (CANDIDATE/VERIFIED/STALE/SUPERSEDED/INVALIDATED)
+- [x] **MEM-08**: `.memory/INDEX.json` catalogs every memory record across all `.memory/*.jsonl` files, and `.memory/` structure matches brief §06 (`artifacts/`, `benchmarks/`, `checkpoints/` present)
 
 ### Context Optimization Skill — Phase 03
 
