@@ -9,6 +9,7 @@ import uuid
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 MAX_BODY = 32768
 PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -45,6 +46,7 @@ class Handler(BaseHTTPRequestHandler):
                                or not PACKAGE.fullmatch(app) for app in packages)
                         or type(include_content) is not bool):
                     raise ValueError("Invalid device policy")
+                self.touch_device(name)
                 return name, {"packages": packages, "include_content": include_content}
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             self.reply(503)
@@ -52,13 +54,67 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(401)
         return None
 
+    def touch_device(self, device):
+        # Best-effort liveness marker: never fail authentication on a state write.
+        try:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
+                db.execute(
+                    "INSERT INTO device_state(device) VALUES (?) "
+                    "ON CONFLICT(device) DO UPDATE SET last_seen = CURRENT_TIMESTAMP",
+                    (device,),
+                )
+        except sqlite3.Error:
+            pass
+
     def do_GET(self):
-        if self.path != "/v1/config":
-            self.reply(404)
+        parts = urlsplit(self.path)
+        if parts.path == "/v1/config":
+            session = self.authenticate()
+            if session:
+                self.reply(200, session[1])
             return
+        if parts.path == "/v1/logs":
+            self.reply_logs(parts)
+            return
+        self.reply(404)
+
+    def reply_logs(self, parts):
         session = self.authenticate()
-        if session:
-            self.reply(200, session[1])
+        if not session:
+            return
+        device = session[0]
+        try:
+            query = parse_qs(parts.query)
+            limit = int(query.get("limit", ["50"])[0])
+            if not 1 <= limit <= 500:
+                raise ValueError
+            package_filter = query.get("package", [None])[0]
+            if package_filter is not None and (
+                    not isinstance(package_filter, str) or len(package_filter) > 255):
+                raise ValueError
+        except (ValueError, TypeError, IndexError):
+            self.reply(400)
+            return
+        try:
+            with closing(sqlite3.connect(self.server.database)) as db:
+                rows = db.execute(
+                    "SELECT id, payload, received_at FROM logs "
+                    "WHERE device = ? AND (? IS NULL OR package = ?) "
+                    "ORDER BY received_at DESC, rowid DESC LIMIT ?",
+                    (device, package_filter, package_filter, limit),
+                ).fetchall()
+        except sqlite3.Error:
+            self.reply(503)
+            return
+        events = []
+        for event_id, payload, received_at in rows:
+            try:
+                event = json.loads(payload)
+            except ValueError:
+                continue
+            event["received_at"] = received_at
+            events.append(event)
+        self.reply(200, {"events": events})
 
     def do_POST(self):
         if self.path != "/v1/logs":
@@ -86,8 +142,13 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(409)
                     return
                 event.update(package=package, posted_at_ms=posted_at)
+                if "label" in payload:
+                    label = payload["label"]
+                    if not isinstance(label, str) or len(label) > 255:
+                        raise ValueError("Invalid label")
+                    event["label"] = label
                 if config["include_content"]:
-                    for field in ("title", "text"):
+                    for field in ("title", "text", "subtext", "bigtext", "infotext"):
                         if field in payload:
                             if not isinstance(payload[field], str) or len(payload[field]) > 2048:
                                 raise ValueError("Invalid notification text")
@@ -105,9 +166,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with closing(sqlite3.connect(self.server.database)) as db, db:
                 db.execute(
-                    "INSERT INTO logs(device, id, payload) VALUES (?, ?, ?) "
+                    "INSERT INTO logs(device, id, payload, package) VALUES (?, ?, ?, ?) "
                     "ON CONFLICT(device, id) DO NOTHING",
-                    (device, event_id, json.dumps(event, ensure_ascii=True)),
+                    (device, event_id, json.dumps(event, ensure_ascii=True),
+                     event.get("package")),
                 )
         except sqlite3.Error:
             self.reply(503)
@@ -129,6 +191,13 @@ def make_server(config, database, port):
             device TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL,
             received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY(device, id)
+        )""")
+        columns = {row[1] for row in db.execute("PRAGMA table_info(logs)")}
+        if "package" not in columns:
+            db.execute("ALTER TABLE logs ADD COLUMN package TEXT")
+        db.execute("""CREATE TABLE IF NOT EXISTS device_state (
+            device TEXT PRIMARY KEY,
+            last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.config = config

@@ -83,33 +83,77 @@ public final class Sync extends JobService {
 
     static synchronized void enqueue(Context context, StatusBarNotification notification) {
         SharedPreferences prefs = state(context);
-        long age = System.currentTimeMillis() - prefs.getLong("updated", 0);
-        if (age < 0 || age >= LEASE_MS
-                || !managed(context, "server_url").equals(prefs.getString("origin", ""))
+        if (!managed(context, "server_url").equals(prefs.getString("origin", ""))
                 || !managed(context, "device_token").equals(prefs.getString("token", ""))) return;
+        long age = System.currentTimeMillis() - prefs.getLong("updated", 0);
+        if (age < 0 || age >= LEASE_MS) {
+            // Config lease expired: refuse new events but count them so the
+            // eventual queue_overflow report accounts for the loss.
+            prefs.edit().putLong("dropped", prefs.getLong("dropped", 0) + 1).commit();
+            return;
+        }
         try {
             JSONObject config = new JSONObject(prefs.getString("config", "{}"));
             String app = notification.getPackageName();
             if (!allowed(config, app)) return;
+            JSONObject event = new JSONObject().put("id", UUID.randomUUID().toString())
+                    .put("type", "notification").put("package", app)
+                    .put("posted_at_ms", notification.getPostTime())
+                    .put("key", notification.getKey())
+                    .put("label", appLabel(context, app));
+            Bundle extras = notification.getNotification().extras;
+            if (config.optBoolean("include_content") && extras != null
+                    && (notification.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
+                putText(event, "title", extras.getCharSequence(Notification.EXTRA_TITLE));
+                putText(event, "text", extras.getCharSequence(Notification.EXTRA_TEXT));
+                putText(event, "bigtext", extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+                putText(event, "subtext", extras.getCharSequence(Notification.EXTRA_SUB_TEXT));
+                putText(event, "infotext", extras.getCharSequence(Notification.EXTRA_INFO_TEXT));
+            }
             JSONArray queue = new JSONArray(prefs.getString("queue", "[]"));
+            if (pendingDuplicate(queue, event)) return;
             if (queue.length() >= LIMIT) {
                 prefs.edit().putLong("dropped", prefs.getLong("dropped", 0) + 1).commit();
                 schedule(context, true);
                 return;
             }
-            JSONObject event = new JSONObject().put("id", UUID.randomUUID().toString())
-                    .put("type", "notification").put("package", app)
-                    .put("posted_at_ms", notification.getPostTime());
-            Bundle extras = notification.getNotification().extras;
-            if (config.optBoolean("include_content") && extras != null
-                    && (notification.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
-                putText(event, "title", extras.getCharSequence(Notification.EXTRA_TITLE));
-                CharSequence body = extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
-                putText(event, "text", body != null ? body : extras.getCharSequence(Notification.EXTRA_TEXT));
-            }
             if (prefs.edit().putString("queue", queue.put(event).toString()).commit()) schedule(context, true);
         } catch (JSONException error) {
             android.util.Log.w("xPayForwarder", "Could not queue notification");
+        }
+    }
+
+    private static final String[] CONTENT_FIELDS =
+            {"title", "text", "bigtext", "subtext", "infotext"};
+
+    private static boolean pendingDuplicate(JSONArray queue, JSONObject event) throws JSONException {
+        String key = event.optString("key");
+        if (key.isEmpty()) return false;
+        for (int i = 0; i < queue.length(); i++) {
+            JSONObject queued = queue.getJSONObject(i);
+            if (!key.equals(queued.optString("key"))) continue;
+            boolean same = true;
+            for (String field : CONTENT_FIELDS) {
+                if (!event.optString(field).equals(queued.optString(field))) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) return true;
+        }
+        return false;
+    }
+
+    private static String appLabel(Context context, String app) {
+        try {
+            String label = context.getPackageManager()
+                    .getApplicationLabel(context.getPackageManager().getApplicationInfo(app, 0))
+                    .toString();
+            // Keep within the server's 255-char policy so an odd label can
+            // never produce a permanent 400 retry loop.
+            return label.length() > 255 ? label.substring(0, 255) : label;
+        } catch (Exception error) {
+            return app;
         }
     }
 
