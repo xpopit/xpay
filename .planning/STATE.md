@@ -94,3 +94,4 @@ Next action: Run `/gsd:plan-phase 2` (Context Optimization Skill) — CTX-01..10
 | ID | Description | Date | Commit | Directory |
 | --- | --- | --- | --- | --- |
 | 261206-x71 | Define six-phase agent memory rules | 2026-12-06 | 1443130 | [define-agent-memory-rules](quick/261206-x71-define-agent-memory-rules/) |
+| 20261207 | Add headless Android notification forwarder | 2026-12-07 | 5abc6eb | [android-notification-forwarder](quick/20261207-android-notification-forwarder/) |
