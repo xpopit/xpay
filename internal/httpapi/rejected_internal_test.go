@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/velixio/paymux/internal/redact"
+	"github.com/velixio/paymux/internal/testenv"
 	"github.com/velixio/paymux/pkg/connector"
 )
 
@@ -50,8 +51,9 @@ func TestProviderRejectionsAreA4xxWithARedactedBoundedMessage(t *testing.T) {
 		t.Errorf("the secret reached the response: %d %s", status, raw)
 	}
 	// Nor does a credential-shaped value the redactor was never told about.
-	pattern := fmt.Errorf("provider: bad key " + "sk_"+"live_"+"51Habcdefghijklmnopqrstuvwx" + ": %w", connector.ErrRejected)
-	if _, _, raw = answer(t, a, pattern); strings.Contains(raw, "" + "sk_"+"live_"+"51Habcdefghijklmnopqrstuvwx" + "") {
+	stripeKey := testenv.StripePatternKey()
+	pattern := fmt.Errorf("provider: bad key %s: %w", stripeKey, connector.ErrRejected)
+	if _, _, raw = answer(t, a, pattern); strings.Contains(raw, stripeKey) {
 		t.Errorf("a provider key pattern reached the response: %s", raw)
 	}
 

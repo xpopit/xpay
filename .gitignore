@@ -2,6 +2,7 @@
 /dist/
 /bin/
 .env
+.env.test
 /.claude/
 /.playwright-mcp/
 /node_modules/

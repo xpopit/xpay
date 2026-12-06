@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/velixio/paymux/internal/testenv"
 )
 
 func notContains(t *testing.T, label, got string, secrets ...string) {
@@ -140,7 +142,7 @@ func TestValuePatterns(t *testing.T) {
 	jwt := "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlX2hlcmU"
 	pem := "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----"
 	for _, secret := range []string{
-		"sk_"+"live_"+"4eC39HqLyjWDarjtT1zdp7dc", "sk_"+"test_"+"4eC39HqLyjWDarjtT1zdp7dc", "rk_"+"live_"+"4eC39HqLyjWDarjtT1zdp7dc",
+		testenv.StripeLiveKey(), testenv.StripeTestKey(), testenv.StripeRestrictedKey(),
 		"rzp_live_ILgsfZCZoFIKMb", "rzp_test_ILgsfZCZoFIKMb", "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw", "ws_abcdefghijklmnop",
 		"apik_abcdefghij", "cfsk_ma_test_abcdefghijkl", "pmx_live_sk_abcdefghijklmnopqrstuv", "pmx_test_sk_abcdefghijklmnopqrstuv",
 		"ses_abcdefghijklmnopqrstuvwxyz", zoho, jwt, "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC",

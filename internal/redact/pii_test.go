@@ -3,6 +3,8 @@ package redact
 import (
 	"strings"
 	"testing"
+
+	"github.com/velixio/paymux/internal/testenv"
 )
 
 func TestSpacedAndDashedIndianPhonesAreRedacted(t *testing.T) {
@@ -86,9 +88,11 @@ func TestMoreCardSecurityFieldNames(t *testing.T) {
 
 func TestWebhookTokensInURLPathsAreRedacted(t *testing.T) {
 	r := New()
+	slackURL := testenv.SlackWebhookURL()
+	slackSecret := testenv.SlackWebhookSecret()
 	for name, tc := range map[string]struct{ in, secret string }{
 		"telegram": {"https://api.telegram.org/bot123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw/sendMessage", "AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw"},
-		"slack":    {"https://hooks.slack.com/services/"+"T01ABCDEF/B02GHIJKL/"+"abcdEFGH1234ijklMNOP5678", "abcdEFGH1234ijklMNOP5678"},
+		"slack":    {slackURL, slackSecret},
 		"generic":  {"https://hooks.example.net/in/Ab3dEf6hIj9kLm2nOp5qRs8tUv/notify", "Ab3dEf6hIj9kLm2nOp5qRs8tUv"},
 		"discord":  {"https://discord.com/api/webhooks/123456789012345678/Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Ji1Hg0Fe9Dc8Ba7Zy6Xw5Vu4Ts3Rq2Po1Nm0Lk", "Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Ji1Hg0Fe9Dc8Ba7Zy6Xw5Vu4Ts3Rq2Po1Nm0Lk"},
 	} {
