@@ -28,19 +28,23 @@ is already delivered as pre-work (`.planning/PHASE01-ENVIRONMENT-AUDIT.md`).
 **Goal:** Owner can trust GSD artifacts as canonical state and query supplemental memory records that always carry source, verification status, timestamp, and revision
 **Mode:** mvp
 **Depends on**: Nothing (first phase — Phase 01 audit delivered as pre-work)
-**Requirements**: [MEM-01, MEM-02, MEM-03, MEM-04, MEM-05, MEM-06]
+**Requirements**: [MEM-01, MEM-02, MEM-03, MEM-04, MEM-05, MEM-06, MEM-07, MEM-08]
 **Success Criteria** (what must be TRUE):
-  1. Every `.memory/` record (DECISIONS/LESSONS/ERROR_INDEX) parses and contains source reference, verification status, timestamp, and git revision
+  1. Every `.memory/` record (DECISIONS/FACTS/LESSONS/ERROR_INDEX/VERIFIED_CASES) parses with the full 11-field contract and a valid 5-status verification value (brief §06)
   2. `.memory/INVARIANTS.md` exists with owner hard constraints marked as never-compress
-  3. `.memory/context-policy.yaml` parses as valid YAML and defines loading rules per task class
-  4. All 8 GSD canonical artifacts exist; none is duplicated by `.memory/`
+  3. `.memory/context-policy.yaml` parses as valid YAML with brief §09 shape + 6 task classes + 10 workflow rules
+  4. All 8 GSD canonical artifacts exist; none is duplicated by `.memory/`; `INDEX.json` catalogs all records; `artifacts/`, `benchmarks/`, `checkpoints/` present
   5. A secrets scan of `.memory/` finds zero credentials/API keys/tokens
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01: Create `.memory/` files with record schema and seed records from Phase 01 audit
-- [ ] 01-02: Initialize missing GSD canonical artifacts (CONTEXT.md, PLAN.md, SUMMARY.md, VERIFICATION.md) from templates
-- [ ] 01-03: Unit tests: record schema validation, YAML parse, no-secrets scan
+**Wave 0** *(01-01 and 01-02 are disjoint — parallel-safe)*
+- [ ] 01-01: Create full `.memory/` structure (brief §06) with 11-field record schema, seeds from Phase 01 audit, context-policy per brief §09 + workflow rules
+- [ ] 01-02: Initialize missing GSD canonical artifacts (SUMMARY.md, VERIFICATION.md) from templates + CLAUDE.md supplemental-memory pointer
+**Wave 1** *(blocked on Wave 0 completion)*
+- [ ] 01-03: Unit tests: 11-field record schema + 5-status enum, YAML parse, INDEX coverage, no-secrets scan
+
+Cross-cutting constraints: brief §06 record contract and §09 policy shape must stay stable across all three plans; no secrets in any `.memory/` artifact; `.planning/` evidence files read-only during execution.
 
 ### Phase 2: Context Optimization Skill
 **Goal:** Agent can classify tasks, budget tokens, load mandatory context, and retrieve requirements/decisions/symbols without loading full history
@@ -134,10 +138,10 @@ Plans:
 
 | Phase | Requirements | Count |
 |-------|-------------|-------|
-| 1 | MEM-01..06 | 6 |
+| 1 | MEM-01..08 | 8 |
 | 2 | CTX-01..10 | 10 |
 | 3 | CODE-01..04 | 4 |
 | 4 | TOK-01..06 | 6 |
 | 5 | CHK-01..04 | 4 |
 | 6 | QA-01..07 | 7 |
-| **Total** | | **37 / 37 v1 ✓** |
+| **Total** | | **39 / 39 v1 ✓** |

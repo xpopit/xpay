@@ -108,5 +108,51 @@ None — discussion stayed within phase scope (auto mode, single pass).
 
 ---
 
+## Addendum — Owner full brief adopted (2026-12-06)
+
+During plan-phase the owner pasted the **full 23-section brief** and chose
+"ยึด paste ใหม่เป็นหลัก" (full brief is primary). It is stored verbatim at
+`.planning/BRIEF-full-zcode-gsd-persistent-memory.md` and supersedes the
+condensed `IDEA-token-efficient-memory.md` where they differ. Effects on the
+decisions above:
+
+- **D-01 SUPERSEDED by D-08:** records use the brief §06 flat 11-field
+  contract (`memory_id`, `project_id`, `memory_type`, `content`,
+  `source_ref`, `git_revision`, `verification_status`, `created_at`,
+  `updated_at`, `scope`, `supersedes`) — not the shared envelope + payload.
+- **D-02 SUPERSEDED by D-09:** status vocabulary is the brief §06 closed set
+  `CANDIDATE | VERIFIED | STALE | SUPERSEDED | INVALIDATED`. The D-02
+  safety rule survives inside D-09: only `VERIFIED` may be treated as
+  established fact; `STALE`/`SUPERSEDED`/`INVALIDATED` must never be used as
+  truth.
+- **D-05 EXTENDED (not replaced):** `context-policy.yaml` adopts the brief
+  §09 yaml shape verbatim (`version`, `runtime`, `budgets` size keys
+  `small_task..full_audit`, `protected`, `compression`,
+  `checkpoint`, `retrieval`, `qa`) **plus** a `task_classes` section keeping
+  the 6 classes (`research|implement|debug|review|qa|checkpoint`) with
+  `mandatory_load` + `retrieval_depth`, and a `workflow_rules` section
+  encoding the owner's 10-row context workflow table. Budgets remain soft
+  calibration targets for Phase 6.
+- **D-06/D-07 UNCHANGED** — seed only evidenced items; Go tests in
+  `internal/memorycheck/` extended to the new record contract and the extra
+  files.
+
+**New decisions:**
+- **D-08:** Every JSONL record (`DECISIONS`, `FACTS`, `LESSONS`,
+  `ERROR_INDEX`, `VERIFIED_CASES`) carries the 11 fields of brief §06;
+  `INDEX.json` catalogs all records; structure matches brief §06 proposed
+  tree (`artifacts/`, `benchmarks/`, `checkpoints/` included).
+- **D-09:** Status enum = brief §06 five values; promotion flow
+  `CANDIDATE → VERIFIED` (brief §13) recorded in `payload`-free flat field
+  `verification_status`; `supersedes` preserves history — never silently
+  overwrite (brief §06).
+- **D-10:** Phase 1 scope now also covers `INDEX.json`, `FACTS.jsonl`,
+  `VERIFIED_CASES.jsonl`, `benchmarks/`, `checkpoints/` (REQUIREMENTS
+  MEM-07/MEM-08 added); docs/ai/* deliverables and the MEMORY-001..025 test
+  matrix belong to later phases (roadmap gap noted).
+
+---
+
 *Phase: 1-GSD Persistent Memory*
 *Context gathered: 2026-12-06*
+*Addendum: 2026-12-06 (owner full brief)*

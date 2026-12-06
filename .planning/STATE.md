@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Phase 1 context gathered
-last_updated: "2026-12-06T13:46:34.045Z"
-last_activity: 2026-12-06 — GSD project initialized (config, PROJECT, REQUIREMENTS, ROADMAP); Phase 01 audit completed as pre-work
+status: ready_to_execute
+stopped_at: Phase 1 planned — 3 plans, full-brief scope
+last_updated: "2026-12-06T14:30:37.000Z"
+last_activity: 2026-12-06 — plan-phase 1 complete: owner full brief adopted as primary source of truth; 01-01/01-02/01-03-PLAN.md revised to brief §06 record contract (11 fields, 5 statuses) + §09 context-policy; coverage gates 8/8 MEM + 10/10 decisions
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 3
   completed_plans: 0
   percent: 0
 ---
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 Phase: 1 of 6 (GSD Persistent Memory)
 Plan: 0 of 3 in current phase
-Status: Ready to plan
-Last activity: 2026-12-06 — GSD project initialized (config, PROJECT, REQUIREMENTS, ROADMAP); Phase 01 audit completed as pre-work
+Status: Ready to execute
+Last activity: 2026-12-06 — plan-phase 1 finished (plans revised to owner full brief; requirements 8/8, decisions 10/10 covered)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -64,6 +64,7 @@ Recent decisions affecting current work:
 - Init: Owner chose Standard granularity, Parallel execution, Plan-check + Verifier (research off)
 - Init: Model profile = inherit (ZCode has no Sonnet/Opus)
 - Phase 00: Environment repaired (Node 24.23.0, brew kegs, context-mode setup) before audit
+- Plan 1: Owner full brief (23 sections) adopted as primary source of truth over condensed IDEA — D-01/D-02 superseded by D-08/D-09 (11-field records, 5 statuses), D-05 extended with brief §09 + 10 workflow rules (01-CONTEXT addendum)
 
 ### Pending Todos
 
@@ -84,6 +85,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-06T13:46:34.020Z
-Stopped at: Phase 1 context gathered
-Next action: Run `/gsd:plan-phase 1` (or gsd plan flow) to produce PLAN.md for plan 01-01
+Last session: 2026-12-06T14:30:37.000Z
+Stopped at: Phase 1 planned — 3 plans ready (01-01/01-02/01-03), coverage gates passed
+Next action: Run `/gsd:execute-phase 1` to execute plans 01-01 → 01-03 (waves 0/0/1)
