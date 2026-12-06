@@ -1,0 +1,87 @@
+# REQUIREMENTS — ZCode + GSD Token-Efficient Persistent Memory
+
+> Source of truth for scope: `.planning/IDEA-token-efficient-memory.md` (owner brief).
+> Auto-approved (GSD auto mode, YOLO). REQ-ID format: `[CATEGORY]-[NUM]`.
+
+## v1 Requirements
+
+### Persistent Memory (GSD supplemental layer) — Phase 02
+
+- [ ] **MEM-01**: Owner can retrieve every confirmed decision with source reference, verification status, timestamp, and project revision from `.memory/DECISIONS.jsonl`
+- [ ] **MEM-02**: Owner can read business/security invariants that are never compressed or dropped from `.memory/INVARIANTS.md`
+- [ ] **MEM-03**: Agent can recall past lessons with source+status+timestamp+revision from `.memory/LESSONS.jsonl`
+- [ ] **MEM-04**: Agent can look up prior errors and their root-cause fixes from `.memory/ERROR_INDEX.jsonl`
+- [ ] **MEM-05**: Context loading policy is machine-readable and enforced via `.memory/context-policy.yaml`
+- [ ] **MEM-06**: All 8 GSD canonical artifacts (PROJECT, REQUIREMENTS, ROADMAP, STATE, CONTEXT, PLAN, SUMMARY, VERIFICATION) exist and remain the canonical state — `.memory/` never duplicates or replaces them
+
+### Context Optimization Skill — Phase 03
+
+- [ ] **CTX-01**: Agent can classify a task (research / implement / debug / review / qa / checkpoint) and receive an adaptive token budget for it
+- [ ] **CTX-02**: Agent loads a mandatory minimum context set (AGENTS.md rules, STATE.md, current PLAN.md) before acting on any task
+- [ ] **CTX-03**: Agent can retrieve requirements by REQ-ID without loading the full planning history
+- [ ] **CTX-04**: Agent can retrieve decisions by topic without loading the full decision log
+- [ ] **CTX-05**: Agent can retrieve code at symbol level before falling back to whole-file reads
+- [ ] **CTX-06**: Agent deduplicates overlapping context (same artifact referenced multiple ways) before sending to model
+- [ ] **CTX-07**: Agent compresses tool outputs selectively — exit codes, error messages, failing assertions, security warnings, migration/SQL errors, test failures, owner decisions, acceptance criteria always preserved verbatim
+- [ ] **CTX-08**: Large permitted tool outputs are referenced by external artifact path instead of inlined
+- [ ] **CTX-09**: Skill validates checkpoint completeness before claiming a checkpoint is saved
+- [ ] **CTX-10**: Skill is a reusable ZCode skill (registered, invocable) and does not load full codebase/planning history unless required
+
+### Code Intelligence — Phase 04
+
+- [ ] **CODE-01**: AgenticCodebase graph is compiled for xPay and queryable (symbol, impact, health)
+- [ ] **CODE-02**: Retrieval follows priority: exact symbol → definition/reference → dependency graph → change impact → exact text → semantic → full-file inspection
+- [ ] **CODE-03**: Index freshness is validated against current git revision; stale/missing index falls back to direct source inspection
+- [ ] **CODE-04**: Integration uses installed capabilities only (acb/acb-mcp verified working, or explicitly reported unsupported)
+
+### Token Optimization — Phase 05
+
+- [ ] **TOK-01**: RTK rewrites supported CLI commands inside ZCode with exit codes and error messages preserved, OR is reported unsupported with evidence
+- [ ] **TOK-02**: Headroom is integrated only after compatibility with ZCode runtime + model provider is proven; otherwise reported unsupported with evidence
+- [ ] **TOK-03**: Prompt caching is used where the provider supports it (and usage is observable)
+- [ ] **TOK-04**: Per-task token consumption (input, output, cached) is measurable across all agents including retries
+- [ ] **TOK-05**: No fixed compression percentage is forced; protected content classes from CTX-07 are verifiably never compressed
+- [ ] **TOK-06**: No credentials, API keys, or tokens are persisted in any memory artifact
+
+### Checkpoint & Resume — Phase 06
+
+- [ ] **CHK-01**: Pre-reset checkpoint captures STATE.md update, new decisions, completed/pending requirements, modified files + git revision, passing/failing tests, blockers, exact next action
+- [ ] **CHK-02**: Checkpoint completeness is verified (checklist pass) before context reset is allowed
+- [ ] **CHK-03**: Post-reset resume reloads mandatory rules, restores GSD state, retrieves relevant requirements/decisions, validates git revision, restores source references, and continues from last verified checkpoint
+- [ ] **CHK-04**: Completed work is not restarted unnecessarily after resume
+
+### QA — Phase 07
+
+- [ ] **QA-01**: Session restart, context compaction, and full context reset are each tested with recorded evidence
+- [ ] **QA-02**: Requirement retrieval, owner-decision recall, and business-invariant preservation are tested and pass
+- [ ] **QA-03**: Stale-memory and contradictory-memory detection are tested and behave safely (stale never used as verified truth)
+- [ ] **QA-04**: Failed tests survive checkpoint/resume unchanged
+- [ ] **QA-05**: Baseline vs optimized benchmarks use identical workloads and report input/output/cached tokens, tokens per task, retrieval recall, repeated-work rate, resume success rate, QA regression rate
+- [ ] **QA-06**: Secret-leakage prevention is tested (no secrets in memory artifacts)
+- [ ] **QA-07**: All acceptance gates from the brief are demonstrably met before calling the initiative done
+
+## v2 Requirements (deferred)
+
+- [ ] **DEF-01**: context-mode upgrade 2.1.7 → 2.2.7 (after baseline token measurements captured)
+- [ ] **DEF-02**: GSD automatic hooks (context-monitor/statusline) ported to ZCode hooks (only if skills prove insufficient — brief prefers existing capabilities)
+- [ ] **DEF-03**: Prompt-cache measurement dashboards beyond `ctx-stats`/`rtk gain` (only if TOK-04 cannot be met otherwise)
+
+## Out of Scope
+
+- GoClaw usage — owner hard constraint
+- Any additional agent orchestrator — owner hard constraint
+- Replacing or duplicating GSD canonical artifacts with `.memory/` — supplemental only
+- Deleting original evidence to reduce context — forbidden by owner
+- Fixed-ratio output compression — forbidden; content-class preservation required
+- Storing secrets in any memory file — forbidden (Phase 01 found live API keys in MCP config; they must never be copied)
+
+## Traceability
+
+| REQ range | Phase | Roadmap mapping |
+|-----------|-------|-----------------|
+| MEM-01..06 | Phase 02 | (filled by ROADMAP.md) |
+| CTX-01..10 | Phase 03 | (filled by ROADMAP.md) |
+| CODE-01..04 | Phase 04 | (filled by ROADMAP.md) |
+| TOK-01..06 | Phase 05 | (filled by ROADMAP.md) |
+| CHK-01..04 | Phase 06 | (filled by ROADMAP.md) |
+| QA-01..07 | Phase 07 | (filled by ROADMAP.md) |
