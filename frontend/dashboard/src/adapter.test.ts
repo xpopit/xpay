@@ -16,7 +16,7 @@ Object.assign(globalThis, {
   location: win.location,
 });
 afterAll(() => win.happyDOM.abort());
-const html = `<title>Settings - Paymux</title><div id="paymux-server-page"><header class="dash-head"><span class="muted">admin@example.com (admin)</span><form class="modeform" method="post" action="/dashboard/mode"><span class="mode">test mode</span><input name="csrf" value="csrf-test"><button name="mode" value="live">Switch to live</button></form><form method="post" action="/dashboard/logout"><input name="csrf" value="csrf-test"></form></header><nav class="dash-nav"><a href="/dashboard/settings" aria-current="page">Settings</a></nav><section class="dash-main"><script>alert('never execute')</script><form action="/dashboard/settings/dunning_schedule" method="post"><input name="csrf" value="csrf-test"><input name="value" value="24,72"></form><form action="/dashboard/settings/predebit_email" method="post"><input type="hidden" name="value" value="false"><input type="checkbox" name="value" value="true" checked></form><form action="/dashboard/apps/app_1/endpoints" method="post"><input name="url" value="https://example.com"></form></section></div>`;
+const html = `<title>Settings - xPay</title><div id="paymux-server-page"><header class="dash-head"><span class="muted">admin@example.com (admin)</span><form class="modeform" method="post" action="/dashboard/mode"><span class="mode">test mode</span><input name="csrf" value="csrf-test"><button name="mode" value="live">Switch to live</button></form><form method="post" action="/dashboard/logout"><input name="csrf" value="csrf-test"></form></header><nav class="dash-nav"><a href="/dashboard/settings" aria-current="page">Settings</a></nav><section class="dash-main"><script>alert('never execute')</script><form action="/dashboard/settings/dunning_schedule" method="post"><input name="csrf" value="csrf-test"><input name="value" value="24,72"></form><form action="/dashboard/settings/predebit_email" method="post"><input type="hidden" name="value" value="false"><input type="checkbox" name="value" value="true" checked></form><form action="/dashboard/apps/app_1/endpoints" method="post"><input name="url" value="https://example.com"></form></section></div>`;
 function page() {
   return parseDashboard(
     new win.DOMParser().parseFromString(
@@ -30,7 +30,7 @@ describe("nav counts", () => {
   const withNav = (nav: string) =>
     parseDashboard(
       new win.DOMParser().parseFromString(
-        `<title>Overview - Paymux</title><div id="paymux-server-page"><header class="dash-head"><span class="muted">a@example.com (admin)</span></header><nav class="dash-nav">${nav}</nav><section class="dash-main"></section></div>`,
+        `<title>Overview - xPay</title><div id="paymux-server-page"><header class="dash-head"><span class="muted">a@example.com (admin)</span></header><nav class="dash-nav">${nav}</nav><section class="dash-main"></section></div>`,
         "text/html",
       ) as unknown as Document,
       "/dashboard/overview",
@@ -115,7 +115,7 @@ describe("existing Go page contract", () => {
   });
   test("reads a nav count only when the server attached one", () => {
     const d = new win.DOMParser().parseFromString(
-      '<title>Keys - Paymux</title><div id="paymux-server-page"><header class="dash-head"></header><nav class="dash-nav"><a href="/dashboard/disputes" data-count="2">Disputes</a><a href="/dashboard/apps" data-count="">Apps</a><a href="/dashboard/logs" data-count="x">Logs</a><a href="/dashboard/audit">Audit</a></nav><section class="dash-main"></section></div>',
+      '<title>Keys - xPay</title><div id="paymux-server-page"><header class="dash-head"></header><nav class="dash-nav"><a href="/dashboard/disputes" data-count="2">Disputes</a><a href="/dashboard/apps" data-count="">Apps</a><a href="/dashboard/logs" data-count="x">Logs</a><a href="/dashboard/audit">Audit</a></nav><section class="dash-main"></section></div>',
       "text/html",
     );
     const p = parseDashboard(d as unknown as Document, "/dashboard/disputes");
@@ -129,7 +129,7 @@ describe("existing Go page contract", () => {
   test("marks pages that show a one-time secret", () => {
     expect(page().once).toBe(false);
     const d = new win.DOMParser().parseFromString(
-      '<title>Keys - Paymux</title><div id="paymux-server-page"><header class="dash-head"></header><div data-once><code>sk_once</code></div></div>',
+      '<title>Keys - xPay</title><div id="paymux-server-page"><header class="dash-head"></header><div data-once><code>sk_once</code></div></div>',
       "text/html",
     );
     expect(
@@ -222,7 +222,7 @@ describe("parseServerHTML", () => {
     // The server renders it with the dashboard header (a user is present), but
     // it has no tab: it must show on its own, not behind the last page.
     const d = new win.DOMParser().parseFromString(
-      html.replace("Settings - Paymux", "Confirm it is you - Paymux"),
+      html.replace("Settings - xPay", "Confirm it is you - xPay"),
       "text/html",
     );
     const p = parseDashboard(

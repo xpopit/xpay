@@ -79,14 +79,14 @@ function node(el: Node): ViewNode | null {
 export function parseDashboard(doc: Document, href: string): DashboardPage {
   const main =
     doc.querySelector(".dash-main") || doc.getElementById("paymux-server-page");
-  if (!main) throw new Error("This page does not contain a Paymux workspace.");
+  if (!main) throw new Error("This page does not contain a xPay workspace.");
   const parseForm = (selector: string) => {
     const el = doc.querySelector(selector);
     return el ? node(el) : null;
   };
   return {
     href,
-    title: doc.title.replace(/ - Paymux$/, ""),
+    title: doc.title.replace(/ - (?:xPay|Paymux)$/, ""),
     user: doc.querySelector(".dash-head>.muted")?.textContent?.trim() || "",
     mode: doc.querySelector(".modeform .mode")?.textContent?.trim() || "",
     nav: [...doc.querySelectorAll(".dash-nav a")].map((a) => {

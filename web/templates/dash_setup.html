@@ -1,7 +1,7 @@
-{{define "title"}}{{.Title}} - Paymux{{end}}
+{{define "title"}}{{.Title}} - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css">{{end}}
 {{define "content"}}{{template "dash_open" .}}
-<h3>Welcome to Paymux</h3>
+<h3>Welcome to xPay</h3>
 <p class="muted">This hub has no users yet. Create the administrator account, name your organisation and, if you like, the first app. This page closes for good as soon as the account exists.</p>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <form method="post" action="/setup" class="stack" autocomplete="off">
@@ -25,7 +25,7 @@
 <fieldset class="rule-card">
 <legend>Organisation</legend>
 <label>Name
-<input class="field" name="org_name" value="{{.SetupOrg}}" maxlength="100" placeholder="Paymux"></label>
+<input class="field" name="org_name" value="{{.SetupOrg}}" maxlength="100" placeholder="xPay"></label>
 </fieldset>
 <fieldset class="rule-card">
 <legend>First app (optional)</legend>

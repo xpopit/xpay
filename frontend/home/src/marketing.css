@@ -69,16 +69,8 @@ button {
   align-items: center;
   gap: 9px;
 }
-.logo > span {
-  width: 31px;
-  height: 31px;
-  background: var(--blue);
-  color: white;
-  display: grid;
-  place-items: center;
-  font-size: 26px;
-  border-radius: 7px;
-  letter-spacing: 0;
+.logo > img {
+  flex-shrink: 0;
 }
 .site-head nav {
   display: flex;

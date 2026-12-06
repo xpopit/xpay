@@ -1,6 +1,6 @@
-# Paymux documentation
+# xPay documentation
 
-Paymux is a self-hosted payment hub between your applications and payment providers. It gives each application one API for payments and related operations while preserving provider-specific capabilities and limitations.
+xPay is a self-hosted payment hub between your applications and payment providers. It gives each application one API for payments and related operations while preserving provider-specific capabilities and limitations.
 
 These guides describe the implementation in this repository. Connector capability declarations are not evidence of live-provider certification: consult the [provider verification checklist](provider-verification.md) before production use.
 

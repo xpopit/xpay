@@ -713,7 +713,7 @@ func (d *Dashboard) providerHold(w http.ResponseWriter, r *http.Request, s *sess
 	}
 	msg := "Payments are no longer held for review."
 	if on {
-		msg = "Every new payment is now held for Paymux review."
+		msg = "Every new payment is now held for xPay review."
 	}
 	if st.Detail != "" {
 		msg += " " + st.Detail
@@ -737,9 +737,9 @@ func (d *Dashboard) providerMoR(w http.ResponseWriter, r *http.Request, s *sessi
 		d.fail(w, err)
 		return
 	}
-	msg := "Paymux no longer issues GST invoices for this account's payments."
+	msg := "xPay no longer issues GST invoices for this account's payments."
 	if on {
-		msg = "Paymux now issues GST invoices for this account's payments."
+		msg = "xPay now issues GST invoices for this account's payments."
 	}
 	d.renderProvider(w, r, s, http.StatusOK, "", msg, true, nil)
 }

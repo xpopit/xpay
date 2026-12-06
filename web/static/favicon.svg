@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Paymux">
-  <rect width="64" height="64" rx="14" fill="#2563eb"/>
-  <path d="M16 46V18h16c7 0 12 4 12 10.5S39 39 32 39h-6v7z" fill="#fff"/>
-  <path d="M40 44l8-8v16z" fill="#93c5fd"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="xPay app icon">
+  <defs>
+    <linearGradient id="xpay-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#091326" />
+    </linearGradient>
+    <linearGradient id="xpay-mark" x1="12%" y1="12%" x2="88%" y2="88%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="55%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#xpay-bg)" stroke="#1E293B" stroke-width="2" />
+  <path d="M34 36 L48 36 L64 56 L80 36 L94 36 L71 64 L95 92 L81 92 L64 72 L47 92 L33 92 L57 64 Z" fill="url(#xpay-mark)" />
+  <path d="M84 64 L96 64 M91 59 L96 64 L91 69" fill="none" stroke="#67E8F9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

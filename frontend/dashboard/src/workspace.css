@@ -58,14 +58,8 @@ main.dash:has(#paymux-react-root) {
   text-decoration: none;
   padding: 0 12px;
 }
-.react-logo > span {
-  display: grid;
-  place-items: center;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: 7px;
-  width: 32px;
-  height: 32px;
+.react-logo > img {
+  flex-shrink: 0;
 }
 .navigation-group {
   padding-top: 16px;

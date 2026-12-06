@@ -21,7 +21,6 @@ import {
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { startSigninWait } from "./signin-wait";
 import {
-  ArrowUpRight,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -167,12 +166,10 @@ function Logo() {
     <WorkspaceLink
       href="/dashboard/overview"
       className="react-logo"
-      aria-label="Paymux overview"
+      aria-label="xPay overview"
     >
-      <span aria-hidden>
-        <ArrowUpRight size={23} />
-      </span>
-      <b className="react-wordmark">paymux</b>
+      <img src="/assets/favicon.svg" width={32} height={32} alt="" />
+      <b className="react-wordmark">xPay</b>
     </WorkspaceLink>
   );
 }
@@ -266,7 +263,7 @@ function useChrome(page: DashboardPage | null) {
   const title = page?.title;
   useEffect(() => {
     if (title === undefined) return;
-    document.title = title + " - Paymux";
+    document.title = title + " - xPay";
     const source = document.getElementById("paymux-server-page");
     if (source) {
       source.textContent = "";
@@ -702,7 +699,7 @@ function TabsShell({
                 </SheetTrigger>
                 <SheetContent side="left" className="mobile-workspace-sheet">
                   <SheetHeader>
-                    <SheetTitle>Paymux workspace</SheetTitle>
+                    <SheetTitle>xPay workspace</SheetTitle>
                   </SheetHeader>
                   <Navigation page={page} close={() => setMenu(false)} />
                 </SheetContent>

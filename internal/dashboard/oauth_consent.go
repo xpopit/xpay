@@ -160,7 +160,7 @@ func (d *Dashboard) consent(w http.ResponseWriter, r *http.Request, s *session) 
 	// form post when it leaves the site, so this page (the one holding the
 	// form) also allows the origin of the verified redirect URI.
 	allowFormTarget(w.Header(), req.redirectURI)
-	v := d.shell(r, s, "", "Connect "+req.client.Name+" to Paymux")
+	v := d.shell(r, s, "", "Connect "+req.client.Name+" to xPay")
 	v.Consent = cv
 	d.render(w, http.StatusOK, "dash_oauth_consent", v)
 }
@@ -182,11 +182,11 @@ func (d *Dashboard) verifyAuthorize(r *http.Request, in url.Values) (consentRequ
 		return
 	})
 	if errors.Is(err, store.ErrNotFound) {
-		return consentRequest{}, "This app is not registered with Paymux. Start again from the app."
+		return consentRequest{}, "This app is not registered with xPay. Start again from the app."
 	}
 	if err != nil {
 		d.o.Logger.Error("dashboard: oauth client", "err", err)
-		return consentRequest{}, "Paymux could not check this request. Try again."
+		return consentRequest{}, "xPay could not check this request. Try again."
 	}
 	uri := in.Get("redirect_uri")
 	if uri == "" || !slices.Contains(client.RedirectURIs, uri) || oauth.ValidateRedirectURI(uri) != nil {
@@ -251,7 +251,7 @@ func (d *Dashboard) consentDecide(w http.ResponseWriter, r *http.Request, s *ses
 	}
 	scopes, err := oauth.ParseScopes(strings.Join(r.PostForm["scopes"], " "))
 	if err != nil {
-		d.consentError(w, r, s, "That includes a permission Paymux does not offer.")
+		d.consentError(w, r, s, "That includes a permission xPay does not offer.")
 		return
 	}
 	for _, sc := range scopes {

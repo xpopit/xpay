@@ -20,7 +20,7 @@ export default function Page() {
         </h1>
         <p className="lead">
           {
-            "Run Paymux as a single Go binary or container. You choose the database, deployment environment and backup strategy."
+            "Run xPay as a single Go binary or container. You choose the database, deployment environment and backup strategy."
           }
         </p>
       </section>
@@ -74,7 +74,7 @@ export default function Page() {
         <h2>{"Self-hosting includes responsibility."}</h2>
         <p>
           {
-            "Your team manages TLS, secrets, database durability, backups, upgrades and provider configuration. Provider credentials and live sandbox checks are still needed before production use. Paymux is under active development; this site makes no compliance certification or uptime guarantee."
+            "Your team manages TLS, secrets, database durability, backups, upgrades and provider configuration. Provider credentials and live sandbox checks are still needed before production use. xPay is under active development; this site makes no compliance certification or uptime guarantee."
           }
         </p>
       </section>

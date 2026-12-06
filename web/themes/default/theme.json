@@ -1,7 +1,7 @@
 {
   "name": "default",
   "version": "1.0.0",
-  "description": "The standard Paymux look: light, with a dark variant that follows the visitor's system setting.",
+  "description": "The standard xPay look: light, with a dark variant that follows the visitor's system setting.",
   "tokens": {
     "--color-accent": "#2563eb",
     "--color-danger": "#dc2626",

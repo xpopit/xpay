@@ -1029,7 +1029,7 @@ func (d *Dashboard) simulateProviderRefund(w http.ResponseWriter, r *http.Reques
 		d.fail(w, err)
 		return
 	}
-	d.renderPayment(w, r, s, http.StatusOK, "", "Refund made at the simulated provider. Paymux books it as a provider refund once the webhook has been processed (a second or two).")
+	d.renderPayment(w, r, s, http.StatusOK, "", "Refund made at the simulated provider. xPay books it as a provider refund once the webhook has been processed (a second or two).")
 }
 
 // refundNonce issues the key of one rendering of the refund form: a random

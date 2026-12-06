@@ -1,4 +1,4 @@
-{{define "title"}}{{.Title}} - Paymux{{end}}
+{{define "title"}}{{.Title}} - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css"><script src="/assets/js/dash.js" defer></script>{{end}}
 {{define "mainclass"}}dash{{end}}
 {{define "content"}}{{template "dash_open" .}}
@@ -29,9 +29,9 @@
 </dl>
 {{if .Unavailable}}<p class="error">This connector is not built into this binary, so the account cannot be changed or tested.</p>{{end}}
 {{if .HoldAvailable}}<section class="webhook-config" aria-labelledby="provider-hold-title">
-<h3 id="provider-hold-title" title="{{.Display}} authorizes each card without capturing it. Paymux captures clean payments, holds flagged ones for you, and voids rejected ones.">Hold for review</h3>
+<h3 id="provider-hold-title" title="{{.Display}} authorizes each card without capturing it. xPay captures clean payments, holds flagged ones for you, and voids rejected ones.">Hold for review</h3>
 {{if .HoldError}}<p class="error">{{.HoldError}}</p>{{else}}<p class="{{if .HoldOn}}notice{{else}}muted{{end}}">{{if .HoldOn}}On.{{else}}Off.{{end}}{{if .HoldDetail}} {{.HoldDetail}}{{end}}</p>{{end}}
-{{if .HoldDrift}}<p class="error">Changed at {{.Display}}; Paymux wants it {{if .HoldWanted}}on{{else}}off{{end}}.</p>{{end}}
+{{if .HoldDrift}}<p class="error">Changed at {{.Display}}; xPay wants it {{if .HoldWanted}}on{{else}}off{{end}}.</p>{{end}}
 {{if and .CanManage (not .Unavailable)}}<form method="post" action="/dashboard/providers/{{.ID}}/hold" class="webhook-action">
 <input type="hidden" name="csrf" value="{{$.CSRF}}">
 {{if .HoldWanted}}<input type="hidden" name="hold" value="0"><button class="btn" type="submit">Stop holding</button>{{else}}<input type="hidden" name="hold" value="1"><button class="btn" type="submit">Hold payments</button>{{end}}
@@ -40,7 +40,7 @@
 {{end}}
 {{if .MoRSwitch}}<section class="webhook-config" aria-labelledby="provider-mor-title">
 <h3 id="provider-mor-title">Invoices</h3>
-<p class="{{if .NotMoR}}notice{{else}}muted{{end}}">Paymux issues the GST invoice (the provider is not merchant of record on this account): {{if .NotMoR}}on{{else}}off{{end}}.</p>
+<p class="{{if .NotMoR}}notice{{else}}muted{{end}}">xPay issues the GST invoice (the provider is not merchant of record on this account): {{if .NotMoR}}on{{else}}off{{end}}.</p>
 {{if and .CanManage (not .Unavailable)}}<form method="post" action="/dashboard/providers/{{.ID}}/mor" class="webhook-action">
 <input type="hidden" name="csrf" value="{{$.CSRF}}">
 {{if .NotMoR}}<input type="hidden" name="not_mor" value="0"><button class="btn" type="submit">Stop issuing invoices</button>{{else}}<input type="hidden" name="not_mor" value="1"><button class="btn" type="submit">Issue GST invoices</button>{{end}}

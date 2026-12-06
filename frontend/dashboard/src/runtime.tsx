@@ -440,7 +440,7 @@ export function RuntimeProvider({
             <DialogTitle>Review change</DialogTitle>
             <DialogDescription>
               Check the scope and value before applying this change. Financial
-              actions use the existing Paymux server permissions and validation.
+              actions use the existing xPay server permissions and validation.
             </DialogDescription>
           </DialogHeader>
           <dl className="review-summary">

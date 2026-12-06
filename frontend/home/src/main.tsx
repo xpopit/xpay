@@ -1,3 +1,4 @@
+import xPayLogo from "../../../web/static/favicon.svg";
 import React, { useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -10,7 +11,7 @@ import {
   Link,
   lazyRouteComponent,
 } from "@tanstack/react-router";
-import { ArrowUpRight, Menu, Code, Sun, Moon } from "lucide-react";
+import { Menu, Code, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -73,7 +74,7 @@ function Layout() {
       location.pathname === "/docs" || location.pathname.startsWith("/docs/")
     ))
       document.title =
-        (titles[location.pathname] || "Page not found") + " · Paymux";
+        (titles[location.pathname] || "Page not found") + " · xPay";
   }, [location.pathname]);
   return (
     <>
@@ -81,11 +82,9 @@ function Layout() {
         Skip to content
       </a>
       <header className="site-head">
-        <SiteLink className="logo" href="/" aria-label="Paymux home">
-          <span aria-hidden>
-            <ArrowUpRight size={25} />
-          </span>
-          paymux
+        <SiteLink className="logo" href="/" aria-label="xPay home">
+          <img src={xPayLogo} width={31} height={31} alt="" />
+          xPay
         </SiteLink>
         <nav className="desktop-site-nav" aria-label="Main">
           {links.map(([href, label]) => (
@@ -129,7 +128,7 @@ function Layout() {
           </SheetTrigger>
           <SheetContent>
             <SheetHeader>
-              <SheetTitle>Explore Paymux</SheetTitle>
+              <SheetTitle>Explore xPay</SheetTitle>
             </SheetHeader>
             <nav className="mobile-site-links" aria-label="Mobile navigation">
               {links.map(([href, label]) => (
@@ -146,7 +145,7 @@ function Layout() {
       </main>
       <footer>
         <SiteLink className="logo" href="/">
-          paymux
+          xPay
         </SiteLink>
         <p>Payment infrastructure you can inspect, operate and own.</p>
         <div>
@@ -167,7 +166,7 @@ const root = createRootRoute({
     <section className="page-intro">
       <h1>Page not found</h1>
       <p>
-        This page does not exist. <Link to="/">Return to Paymux</Link>.
+        This page does not exist. <Link to="/">Return to xPay</Link>.
       </p>
     </section>
   ),

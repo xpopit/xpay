@@ -1,3 +1,4 @@
+import xPayLogo from "../../../web/static/favicon.svg";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -103,7 +104,7 @@ function PaymentJourney() {
           </h2>
         </div>
         <p>
-          One request touches a lot of systems. See how Paymux connects the
+          One request touches a lot of systems. See how xPay connects the
           steps, and what happens when one of them fails.
         </p>
       </div>
@@ -375,7 +376,7 @@ export default function Page() {
         <div
           className="routing-visual"
           role="group"
-          aria-label="Architecture: your apps connect to Paymux, which routes to provider accounts and returns verified events"
+          aria-label="Architecture: your apps connect to xPay, which routes to provider accounts and returns verified events"
         >
           <div className="visual-top">
             <span>
@@ -396,11 +397,9 @@ export default function Page() {
           </div>
           <div className="vertical-wire" />
           <div className="routing-hub">
-            <span className="hub-logo">
-              <ArrowUpRight aria-hidden="true" size={28} />
-            </span>
+            <img className="hub-logo" src={xPayLogo} width={43} height={43} alt="" />
             <div>
-              <strong>paymux</strong>
+              <strong>xPay</strong>
               <small>One consistent app API</small>
             </div>
             <span className="hub-owned">
@@ -472,7 +471,7 @@ export default function Page() {
             something goes wrong.
           </p>
           <p>
-            Paymux gives your applications one payment layer, while keeping
+            xPay gives your applications one payment layer, while keeping
             provider differences explicit. Integrate once, then operate with the
             full picture.
           </p>
@@ -544,7 +543,7 @@ export default function Page() {
               <Server aria-hidden="true" size={42} strokeWidth={1} />
               <div>
                 <strong>Your infrastructure</strong>
-                <span>Paymux + your database</span>
+                <span>xPay + your database</span>
               </div>
               <LockKeyhole aria-hidden="true" size={21} />
             </div>
@@ -586,7 +585,7 @@ export default function Page() {
             Build something real.
           </h2>
           <p>
-            Use Paymux’s built-in simulator before adding a live provider. Try
+            Use xPay’s built-in simulator before adding a live provider. Try
             success, failure, refunds, and signed webhook delivery with test
             credentials.
           </p>
@@ -627,7 +626,7 @@ export default function Page() {
         <p>Keep your providers. Take control of the integration.</p>
         <div className="home-actions">
           <SiteButton href="/docs" className="home-primary">
-            Build with Paymux <ArrowUpRight aria-hidden="true" size={17} />
+            Build with xPay <ArrowUpRight aria-hidden="true" size={17} />
           </SiteButton>
           <SiteLink className="home-secondary" href="/integrations">
             Check provider capabilities{" "}

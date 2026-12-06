@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import { handlers, mount, resetHost } from "./host.test.helpers";
 
 const waitingHtml =
-  '<title>Waiting for external auth - Paymux</title><div id="paymux-server-page"><section data-signin-wait="/dashboard/login/waiting/status"><h3>Waiting for external auth</h3></section></div>';
+  '<title>Waiting for external auth - xPay</title><div id="paymux-server-page"><section data-signin-wait="/dashboard/login/waiting/status"><h3>Waiting for external auth</h3></section></div>';
 
 beforeEach(resetHost);
 afterEach(() => {
