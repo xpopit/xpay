@@ -26,6 +26,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.net.ssl.HttpsURLConnection;
 
 public final class Sync extends JobService {
+    static {
+        System.loadLibrary("xpay_forwarder_core");
+    }
+
     private static final int PERIODIC = 1;
     private static final int IMMEDIATE = 2;
     private static final int LIMIT = 100;
@@ -111,7 +115,7 @@ public final class Sync extends JobService {
                 putText(event, "infotext", extras.getCharSequence(Notification.EXTRA_INFO_TEXT));
             }
             JSONArray queue = new JSONArray(prefs.getString("queue", "[]"));
-            if (pendingDuplicate(queue, event)) return;
+            if (pendingDuplicate(queue.toString(), event.toString())) return;
             if (queue.length() >= LIMIT) {
                 prefs.edit().putLong("dropped", prefs.getLong("dropped", 0) + 1).commit();
                 schedule(context, true);
@@ -123,26 +127,9 @@ public final class Sync extends JobService {
         }
     }
 
-    private static final String[] CONTENT_FIELDS =
-            {"title", "text", "bigtext", "subtext", "infotext"};
-
-    private static boolean pendingDuplicate(JSONArray queue, JSONObject event) throws JSONException {
-        String key = event.optString("key");
-        if (key.isEmpty()) return false;
-        for (int i = 0; i < queue.length(); i++) {
-            JSONObject queued = queue.getJSONObject(i);
-            if (!key.equals(queued.optString("key"))) continue;
-            boolean same = true;
-            for (String field : CONTENT_FIELDS) {
-                if (!event.optString(field).equals(queued.optString(field))) {
-                    same = false;
-                    break;
-                }
-            }
-            if (same) return true;
-        }
-        return false;
-    }
+    // Queue-dedup policy lives in native/xpay-forwarder-core (cargo-ndk);
+    // semantics and host-side tests are there.
+    private static native boolean pendingDuplicate(String queueJson, String eventJson);
 
     private static String appLabel(Context context, String app) {
         try {

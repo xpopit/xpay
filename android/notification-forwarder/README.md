@@ -16,7 +16,7 @@ event ประเภท notification มี field `package`, `posted_at_ms`, `l
 
 ## ติดตั้ง APK
 
-ใช้ JDK 21, Android SDK Platform 35 และ Build Tools 35.0.0 ตั้ง `JAVA_HOME` และ `ANDROID_HOME` แล้วรัน `./build.sh` ตั้ง `FORWARDER_KEYSTORE` เป็นพาธ absolute ของ keystore สำหรับ build ที่จะนำไปใช้งานจริง ไฟล์อยู่ที่ `build/xpay-notification-forwarder.apk`
+ใช้ JDK 21, Android SDK Platform 35, Build Tools 35.0.0 และ Android NDK (ให้ `build.sh` เลือกจาก `$ANDROID_HOME/ndk` ล่าสุดหรือตั้ง `ANDROID_NDK_HOME` เอง) ติดตั้ง Rust ผ่าน rustup แล้ว `cargo install cargo-ndk` และ `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android` ตั้ง `JAVA_HOME` และ `ANDROID_HOME` แล้วรัน `./build.sh` — สคริปต์ build ไลบรารี native (`native/` ด้วย `cargo ndk` 3 ABI) ห่อเป็น `libxpay_forwarder_core.so` ใน APK และคุม logic dedup ของคิว (เทสต์ด้วย `cargo test` ใน `native/`) ตั้ง `FORWARDER_KEYSTORE` เป็นพาธ absolute ของ keystore สำหรับ build ที่จะนำไปใช้งานจริง ไฟล์อยู่ที่ `build/xpay-notification-forwarder.apk`
 
 - **เครื่องที่จัดการด้วย MDM** ตั้ง managed configuration ของ `io.xpay.forwarder` โดยใส่ `server_url` เป็น HTTPS origin และ `device_token` เป็น token ของเครื่อง
 - **เครื่องทดสอบผ่าน ADB** build แบบ debug โดยไม่ตั้ง `FORWARDER_KEYSTORE` ติดตั้ง APK แล้วใช้ไฟล์ local `enrollment.json` ที่มี key สองตัวเดียวกับ MDM ส่งผ่าน stdin หลังตั้งค่าให้ลบไฟล์ที่มี token ออกจากเครื่องที่ใช้ทดสอบ
