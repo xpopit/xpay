@@ -77,11 +77,13 @@
 
 ## Traceability
 
-| REQ range | Phase | Roadmap mapping |
-|-----------|-------|-----------------|
-| MEM-01..06 | Phase 02 | (filled by ROADMAP.md) |
-| CTX-01..10 | Phase 03 | (filled by ROADMAP.md) |
-| CODE-01..04 | Phase 04 | (filled by ROADMAP.md) |
-| TOK-01..06 | Phase 05 | (filled by ROADMAP.md) |
-| CHK-01..04 | Phase 06 | (filled by ROADMAP.md) |
-| QA-01..07 | Phase 07 | (filled by ROADMAP.md) |
+| REQ range | Roadmap phase | Phase name |
+|-----------|---------------|------------|
+| MEM-01..06 | Phase 1 | GSD Persistent Memory |
+| CTX-01..10 | Phase 2 | Context Optimization Skill |
+| CODE-01..04 | Phase 3 | Code Intelligence |
+| TOK-01..06 | Phase 4 | Token Optimization |
+| CHK-01..04 | Phase 5 | Checkpoint & Resume |
+| QA-01..07 | Phase 6 | QA & Acceptance |
+
+All 37 v1 requirements mapped exactly once (see ROADMAP.md Coverage Validation).
