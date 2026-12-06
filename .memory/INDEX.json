@@ -1,0 +1,188 @@
+{
+  "generated_at": "2026-12-06T00:00:00Z",
+  "git_revision": "0b763e8",
+  "records": [
+    {
+      "memory_id": "dec-001",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-002",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-003",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-004",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-005",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-006",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-007",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-008",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-009",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "dec-010",
+      "file": "DECISIONS.jsonl",
+      "memory_type": "decision",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "err-001",
+      "file": "ERROR_INDEX.jsonl",
+      "memory_type": "error",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "err-002",
+      "file": "ERROR_INDEX.jsonl",
+      "memory_type": "error",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "err-003",
+      "file": "ERROR_INDEX.jsonl",
+      "memory_type": "error",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "err-004",
+      "file": "ERROR_INDEX.jsonl",
+      "memory_type": "error",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "err-005",
+      "file": "ERROR_INDEX.jsonl",
+      "memory_type": "error",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "fac-001",
+      "file": "FACTS.jsonl",
+      "memory_type": "fact",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "fac-002",
+      "file": "FACTS.jsonl",
+      "memory_type": "fact",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "fac-003",
+      "file": "FACTS.jsonl",
+      "memory_type": "fact",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "fac-004",
+      "file": "FACTS.jsonl",
+      "memory_type": "fact",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "fac-005",
+      "file": "FACTS.jsonl",
+      "memory_type": "fact",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "les-001",
+      "file": "LESSONS.jsonl",
+      "memory_type": "lesson",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "les-002",
+      "file": "LESSONS.jsonl",
+      "memory_type": "lesson",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "les-003",
+      "file": "LESSONS.jsonl",
+      "memory_type": "lesson",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "les-004",
+      "file": "LESSONS.jsonl",
+      "memory_type": "lesson",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "les-005",
+      "file": "LESSONS.jsonl",
+      "memory_type": "lesson",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "memory_id": "vc-001",
+      "file": "VERIFIED_CASES.jsonl",
+      "memory_type": "verified_case",
+      "verification_status": "VERIFIED",
+      "created_at": "2026-12-06T00:00:00Z"
+    }
+  ]
+}
