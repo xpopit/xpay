@@ -1,7 +1,7 @@
 BUN ?= bun
 VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: build build-paymux build-home build-examples clean dev run-home test test-pg test-all fmt ci run-dev kill docker
+.PHONY: build build-paymux build-home build-examples clean dev run-home test test-memory test-pg test-all fmt ci run-dev kill docker worktrees worktrees-paths worktrees-ssh
 
 GOBUILD = CGO_ENABLED=0 go build -trimpath
 
@@ -57,6 +57,11 @@ PKGS ?= ./...
 test:
 	go test -race -timeout 30m $(PKGS)
 
+# Validates the supplemental .memory/ layer (record contract, context policy,
+# INDEX.json coverage, secrets scan) — Phase 1 D-07 proof vehicle.
+test-memory:
+	go test ./internal/memorycheck/...
+
 test-pg:
 	@set -e; \
 	if [ -n "$$PAYMUX_TEST_POSTGRES_URL" ]; then \
@@ -78,6 +83,10 @@ fmt:
 
 ci:
 	scripts/ci.sh
+
+.PHONY: e2e-full
+e2e-full:
+	bash scripts/e2e-full.sh
 
 run-dev:
 	go run ./cmd/paymux
@@ -102,3 +111,14 @@ frontend: frontend-install
 frontend-home: frontend-install
 	$(BUN) run --cwd frontend typecheck
 	$(BUN) run --cwd frontend build:home
+
+# Sibling git worktrees for parallel frontend/backend/module work (SSH-friendly).
+# See docs/dev-worktrees.md
+worktrees:
+	@bash scripts/worktrees.sh setup
+
+worktrees-paths:
+	@bash scripts/worktrees.sh paths
+
+worktrees-ssh:
+	@bash scripts/worktrees.sh ssh-hint

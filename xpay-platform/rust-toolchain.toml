@@ -1,0 +1,6 @@
+# Pin the toolchain the gates run on and guarantee the components the gate
+# commands need (`cargo fmt`, `cargo clippy`) are installed for it — rustup
+# installs any component listed here that is missing from the toolchain.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]

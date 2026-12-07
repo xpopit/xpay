@@ -1,0 +1,9 @@
+{
+  "devices": {
+    "android-01": {
+      "token_sha256": "REPLACE_WITH_SHA256",
+      "packages": ["com.example.notifications"],
+      "include_content": false
+    }
+  }
+}

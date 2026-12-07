@@ -60,7 +60,7 @@ s_react() {
 }
 
 s_playwright() {
-	(cd frontend && bunx playwright install chromium-headless-shell >/dev/null)
+	(cd frontend && bun x playwright install chromium-headless-shell >/dev/null)
 }
 
 s_website() {

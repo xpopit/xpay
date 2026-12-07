@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xPay · ทดสอบชำระ PromptPay</title>
+<style>
+:root{font:1rem/1.55 system-ui,sans-serif;color:#113530;background:#f0f9f7}
+*{box-sizing:border-box}
+body{margin:0}
+header{border-bottom:1px solid #c6ddd5;padding:1rem max(1rem,calc((100% - 35rem)/2));font-weight:750}
+main{max-width:37rem;margin:clamp(1rem,8vw,4rem) auto;padding:0 1rem}
+section{background:white;border:1px solid #bed8d0;border-radius:1.2rem;padding:clamp(1.25rem,5vw,2.5rem)}
+h1{font-size:clamp(1.6rem,6vw,2.25rem);margin:.35rem 0;line-height:1.25}
+.mode{color:#815008;font-weight:680}
+p{margin:.5rem 0 1rem}
+label{display:block;font-weight:670}
+input,button,.button{font:inherit;min-height:46px;border-radius:.55rem;padding:.58rem .75rem}
+input{display:block;width:100%;border:1px solid #789a91;margin:.35rem 0 1rem}
+button,.button{display:inline-block;text-align:center;background:#07584b;color:white;border:0;text-decoration:none;font-weight:700;cursor:pointer}
+button{width:100%}
+button:hover,.button:hover{background:#064438}
+:focus-visible{outline:2px solid #07584b;outline-offset:3px}
+.links{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:1rem 0}
+a{color:#07584b}
+.amount{font-size:2rem;font-weight:750;font-variant-numeric:tabular-nums;margin-bottom:0}
+.ref{overflow-wrap:anywhere}
+.error{color:#972d1d}
+</style>
+</head>
+<body>
+<header>xPay Checkout</header>
+<main><section>
+  <span class="mode">โหมดทดสอบ · THB</span>
+  <h1>ชำระเงินด้วย PromptPay</h1>
+  <p>ใช้ QR สำหรับทดสอบ ห้ามโอนเงินจริง</p>
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  {{if .Token}}
+  <form method="post" action="/payments">
+    <input type="hidden" name="token" value="{{.Token}}">
+    <label for="amount">ยอดชำระ (บาท)</label>
+    <input id="amount" name="amount" inputmode="decimal" maxlength="8" placeholder="100.00" required>
+    <button>สร้าง QR ทดสอบ</button>
+  </form>
+  {{end}}
+  {{if .Payment}}
+  <p class="amount">฿{{baht .Payment.Amount}}</p>
+  <p>สถานะ <strong>{{.Payment.Status}}</strong></p>
+  <p class="ref">เลขอ้างอิง <code>{{.Payment.ID}}</code></p>
+  {{end}}
+  {{if .StatusURL}}
+  <div class="links">
+    {{if .Payment}}{{if .Payment.CheckoutURL}}<a class="button" href="{{.Payment.CheckoutURL}}" target="_blank" rel="noopener noreferrer">เปิดหน้า QR</a>{{end}}{{end}}
+    <a href="{{.StatusURL}}">ตรวจสถานะล่าสุด</a>
+    <a href="/">สร้างรายการใหม่</a>
+  </div>
+  {{end}}
+</section></main>
+</body>
+</html>

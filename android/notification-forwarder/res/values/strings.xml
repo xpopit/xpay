@@ -1,0 +1,4 @@
+<resources>
+    <string name="server_url">HTTPS server origin</string>
+    <string name="device_token">Device token</string>
+</resources>
