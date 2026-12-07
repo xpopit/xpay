@@ -1,0 +1,3 @@
+[submodule "paymux-thai"]
+	path = paymux-thai
+	url = https://github.com/xpopit/paymux.git
