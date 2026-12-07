@@ -15,6 +15,9 @@ use thiserror::Error;
 use xpay_domain::{DomainError, OutboxEvent};
 
 pub mod identity;
+pub mod settlement;
+
+pub use settlement::{ClaimedEvent, ALLOWED_ASSETS};
 
 pub use identity::{
     hash_password, hash_token, new_token, verify_password, ActivationResult, UserRow, WalletRow,

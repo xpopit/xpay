@@ -26,4 +26,16 @@ pub enum DomainError {
 
     #[error("permission denied")]
     PermissionDenied,
+
+    #[error("insufficient funds: need {need} have {have}")]
+    InsufficientFunds { need: i64, have: i64 },
+
+    #[error("ledger legs do not balance")]
+    UnbalancedLedger,
+
+    #[error("idempotency key reused with a different payload")]
+    IdempotencyConflict,
+
+    #[error("unsupported asset: {0}")]
+    UnsupportedAsset(String),
 }

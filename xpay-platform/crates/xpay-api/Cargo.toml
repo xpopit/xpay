@@ -20,6 +20,7 @@ sha2.workspace = true
 hex.workspace = true
 rand.workspace = true
 argon2.workspace = true
+futures = "0.3"
 
 [dev-dependencies]
 tower.workspace = true

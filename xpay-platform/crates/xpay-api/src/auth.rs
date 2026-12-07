@@ -55,6 +55,7 @@ pub fn app(db: Database) -> Router {
         .route("/wallets/{id}", get(get_wallet))
         .route("/admin/users", get(admin_list_users))
         .route("/admin/users/{id}/freeze", post(admin_freeze_user))
+        .merge(crate::routes::financial_routes())
         .with_state(state)
 }
 
@@ -101,7 +102,7 @@ fn db_status(err: &DbError) -> StatusCode {
     }
 }
 
-fn error_response(err: DbError) -> Response {
+pub fn error_response(err: DbError) -> Response {
     let status = db_status(&err);
     let message = match &err {
         DbError::Domain(d) => d.to_string(),
@@ -174,7 +175,7 @@ async fn issue_access_token(db: &Database, user_id: &str) -> Result<String, DbEr
 }
 
 /// Resolve a Bearer access token to (user_id, role, status).
-async fn authenticate(
+pub async fn authenticate(
     db: &Database,
     headers: &HeaderMap,
 ) -> Result<(String, Role, UserStatus), DbError> {
@@ -238,7 +239,7 @@ async fn authenticate(
 }
 
 /// Require a role-level permission for the authenticated principal.
-fn require_permission(role: Role, permission: Permission) -> Result<(), DbError> {
+pub fn require_permission(role: Role, permission: Permission) -> Result<(), DbError> {
     if role.has(permission) {
         Ok(())
     } else {
