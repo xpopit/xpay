@@ -6,8 +6,10 @@
 
 pub mod config;
 pub mod error;
+pub mod identity;
 pub mod outbox;
 
 pub use config::{Config, LogFormat};
 pub use error::DomainError;
+pub use identity::{Permission, Role, UserStatus, WalletStatus};
 pub use outbox::{IdempotencyKey, OutboxEvent};
