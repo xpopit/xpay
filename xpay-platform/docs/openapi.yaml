@@ -1,0 +1,552 @@
+openapi: 3.1.0
+info:
+  title: XPay API
+  version: 0.1.0
+  summary: Skeleton contract for health, readiness, deposits and withdrawals.
+  description: |
+    Phase 01 skeleton for the XPay REST surface. Scope of this file is exactly:
+
+    - `GET /health` and `GET /ready` (observability health and readiness,
+      MASTER-PROMPT §36);
+    - the deposit resource shape and states from MASTER-PROMPT §10;
+    - the withdrawal resource shape and lifecycle from MASTER-PROMPT §11.
+
+    **Field-name policy.** Field names, states and lifecycle steps in this
+    document are taken only from what GAP-ANALYSIS and MASTER-PROMPT support.
+    Where those sources do not fix a name, the schema says so in a
+    description instead of inventing one. Response envelope, pagination
+    parameters, error payload fields and exact header semantics are fixed by
+    the API-CONTRACT deliverable (MASTER-PROMPT §39) and are not asserted
+    here; §25 requires pagination, validation and idempotency but does not
+    name their parameters.
+
+    **Commands stay on REST.** GraphQL is limited to authorized queries and
+    SSE to notifications (ADR-0001). Financial POSTs carry an idempotency key
+    (MASTER-PROMPT §25; ARCHITECTURE.md "explicit idempotency key").
+
+    **Provider-verified operations are gated on D01.** Every operation whose
+    correctness depends on AutoPeer sandbox access, callback authenticity,
+    final provider statuses or replay prevention is marked with the
+    `x-awaiting-d01` extension (or an explicit description note). D01 in the
+    decision register: confirm applicable versions of both located AutoPeer
+    manuals, supply sandbox access and approve final payment verification
+    rules. Nothing marked `x-awaiting-d01` may be enabled against a provider
+    before D01 closes.
+
+    **Deposit instructions.** §25 requires returning authorized deposit
+    instructions or an explicit unsupported-asset error. The instruction
+    payload itself depends on an authorized provider integration
+    (GAP-ANALYSIS, wallet/deposit compatibility row) and is therefore not
+    field-defined here.
+
+    **Withdrawal state names.** §11 enumerates lifecycle steps (verify
+    eligibility, reserve, screen, submit, verify, settle) and handled events
+    (partial settlement, timeout, review, cancellation, reconciliation) but
+    does not enumerate state names the way §10 does for deposits. The
+    withdrawal `status` field is therefore a free string in this skeleton;
+    its closed value set belongs to the STATE-MACHINES deliverable.
+  x-awaiting-d01-policy: |
+    `x-awaiting-d01: true` marks an operation that requires D01 sandbox
+    confirmation before implementation may be enabled against the provider.
+    `x-d01-questions` lists the specific open questions for that operation,
+    drawn from GAP-ANALYSIS "AutoPeer manual review" open questions.
+
+tags:
+  - name: health
+    description: Liveness and readiness probes (MASTER-PROMPT §36).
+  - name: deposits
+    description: Deposit resource and lifecycle (MASTER-PROMPT §10).
+  - name: withdrawals
+    description: Withdrawal resource and lifecycle (MASTER-PROMPT §11).
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness probe.
+      description: |
+        Process liveness only. No dependency checks. Part of the health and
+        readiness pair required by MASTER-PROMPT §36.
+      security: []
+      responses:
+        "200":
+          description: Process is alive.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /ready:
+    get:
+      tags: [health]
+      operationId: getReady
+      summary: Readiness probe.
+      description: |
+        Readiness including dependency health and migration startup sequence
+        (ADR-0001 Phase 02 entry evidence: define dependency health checks
+        and the migration startup sequence before starting the API or
+        worker). Returns non-200 until required dependencies and migrations
+        are healthy.
+      security: []
+      responses:
+        "200":
+          description: Ready to serve traffic.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Not ready; a required dependency or migration is unhealthy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /deposits:
+    post:
+      tags: [deposits]
+      operationId: createDeposit
+      summary: Create a deposit and return authorized deposit instructions.
+      description: |
+        Creates a deposit in state `CREATED` and moves it through the §10
+        lifecycle (`CREATED`, `PENDING_PAYMENT`, `VERIFYING`,
+        `PARTIALLY_CONFIRMED`, `CONFIRMED`, `COMPLETED`, `FAILED`, `EXPIRED`,
+        `CANCELLED`, `ON_HOLD`). Per §25 the response is either authorized
+        deposit instructions or an explicit unsupported-asset error. Per §10
+        the payment reference must be unique and only verified payments are
+        posted to the ledger (posting itself is settlement's exclusive
+        authority, ADR-0001).
+
+        x-awaiting-d01: deposit instructions require an authorized provider
+        integration (GAP-ANALYSIS wallet/deposit row), and final payment
+        verification rules are open under D01.
+      x-awaiting-d01: true
+      x-d01-questions:
+        - sandbox access for the deposit creation/status path
+        - final payment verification rules (which provider statuses and
+          amounts are final)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositCreate"
+      responses:
+        "201":
+          description: |
+            Deposit created. Carries authorized deposit instructions when the
+            asset is supported, or the deposit resource otherwise. Instruction
+            field set is not fixed by GAP-ANALYSIS/MASTER-PROMPT and awaits
+            the authorized integration (D01).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+        "422":
+          description: |
+            Explicit unsupported-asset error (MASTER-PROMPT §25): the asset
+            is not authorized for deposits. Error payload fields are fixed by
+            the API-CONTRACT deliverable and not asserted here.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnsupportedAssetError"
+
+  /deposits/{deposit_id}:
+    get:
+      tags: [deposits]
+      operationId: getDeposit
+      summary: Read deposit status.
+      description: |
+        Returns the deposit resource with its §10 state. The customer manual
+        operation "deposit creation/status" is the documented external
+        counterpart (GAP-ANALYSIS AutoPeer manual review). Which provider
+        statuses map to which internal states, and which of them are final,
+        is open under D01 — the internal state list itself is fixed by §10
+        and is not D01-dependent.
+      x-awaiting-d01: true
+      x-d01-questions:
+        - final provider statuses and amounts (status mapping to CONFIRMED /
+          FAILED / EXPIRED)
+        - callback authenticity and replay prevention for status updates
+      parameters:
+        - name: deposit_id
+          in: path
+          required: true
+          description: Internal deposit identifier (§9 ID mapping).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deposit found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+        "404":
+          description: Deposit not found or not visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /deposits/{deposit_id}/slip:
+    post:
+      tags: [deposits]
+      operationId: uploadDepositSlip
+      summary: Upload a payment slip for verification.
+      description: |
+        The customer manual documents "slip upload" (GAP-ANALYSIS AutoPeer
+        manual review). Uploading a slip feeds the `VERIFYING` step of the
+        §10 lifecycle; §10 allows posting only verified payments. The
+        verification rules (what amount/reference evidence is accepted) are
+        final-payment-verification rules under D01.
+
+        Candidate mapping `slip upload → VERIFYING` is inferred from §10 and
+        is not confirmed by GAP-ANALYSIS — treat as unconfirmed until D01.
+      x-awaiting-d01: true
+      x-d01-questions:
+        - approved final payment verification rules for slip evidence
+        - sandbox access for the slip upload path
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: deposit_id
+          in: path
+          required: true
+          description: Internal deposit identifier.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              description: |
+                Slip payload fields are not fixed by GAP-ANALYSIS or
+                MASTER-PROMPT; the exact part names come from the customer
+                manual once its applicable version is confirmed (D01).
+      responses:
+        "202":
+          description: Slip accepted for verification; deposit moves toward VERIFYING.
+        "404":
+          description: Deposit not found or not visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /deposits/{deposit_id}/cancel:
+    post:
+      tags: [deposits]
+      operationId: cancelDeposit
+      summary: Request transfer cancellation.
+      description: |
+        The customer manual documents "transfer cancellation" (GAP-ANALYSIS
+        AutoPeer manual review). The §10 lifecycle includes `CANCELLED`.
+        GAP-ANALYSIS open questions state that cancellation and timeout
+        states require explicit mapping before any hold can be released —
+        this operation must not release holds until that mapping is approved
+        under D01.
+      x-awaiting-d01: true
+      x-d01-questions:
+        - explicit mapping of cancellation and timeout states before any
+          hold is released
+        - sandbox access for the cancellation path
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: deposit_id
+          in: path
+          required: true
+          description: Internal deposit identifier.
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Cancellation requested; state transition follows §10 once mapped.
+        "404":
+          description: Deposit not found or not visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /withdrawals:
+    post:
+      tags: [withdrawals]
+      operationId: createWithdrawal
+      summary: Create a withdrawal.
+      description: |
+        Starts the §11 lifecycle: verify eligibility, reserve, screen,
+        submit, verify, settle. The command must reserve funds before any
+        provider submission and keep holds while provider status is
+        uncertain (§11). Partial settlement, timeout, review, cancellation
+        and reconciliation are handled per §11; the command surface for
+        those events is fixed by the Phase 01 API-CONTRACT and
+        STATE-MACHINES deliverables and is not asserted here.
+
+        Screening, provider submission and settle verification are
+        provider-verified steps gated on D01.
+      x-awaiting-d01: true
+      x-d01-questions:
+        - sandbox access for the withdrawal submission path
+        - final provider statuses for withdrawal verification and settlement
+        - how manual withdrawals affect operator credit (BO manual open
+          question)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalCreate"
+      responses:
+        "201":
+          description: |
+            Withdrawal created; resource reflects the §11 lifecycle position.
+            Field set beyond the common resource fields is not fixed by
+            GAP-ANALYSIS/MASTER-PROMPT.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Withdrawal"
+        "422":
+          description: |
+            Explicit unsupported-asset error (MASTER-PROMPT §25) or an
+            eligibility violation. Payload fields are fixed by API-CONTRACT.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnsupportedAssetError"
+
+  /withdrawals/{withdrawal_id}:
+    get:
+      tags: [withdrawals]
+      operationId: getWithdrawal
+      summary: Read withdrawal status.
+      description: |
+        Returns the withdrawal resource. The customer manual documents
+        "withdrawal" and the BO manual "withdrawal management" as the
+        external counterparts (GAP-ANALYSIS). The status value set is not
+        enumerated by §11; which provider statuses are final, and how
+        cancellation/timeout states map, is open under D01. Holds stay in
+        place while provider status is uncertain (§11).
+      x-awaiting-d01: true
+      x-d01-questions:
+        - final provider statuses for withdrawals
+        - cancellation and timeout state mapping before any hold release
+      parameters:
+        - name: withdrawal_id
+          in: path
+          required: true
+          description: Internal withdrawal identifier (§9 ID mapping).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Withdrawal found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Withdrawal"
+        "404":
+          description: Withdrawal not found or not visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT bearer authentication (MASTER-PROMPT §2 JWT/RBAC, §30 JWT
+        validation). Exact claims, scopes and object-level checks are fixed
+        by the identity design and API-CONTRACT, not here.
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Explicit idempotency key for financial commands (MASTER-PROMPT §25
+        requires idempotency; ARCHITECTURE.md requires an explicit key on
+        REST command contracts). Required-or-optional status, replay window
+        and conflict behaviour are fixed by API-CONTRACT — not asserted
+        here.
+      schema:
+        type: string
+
+  schemas:
+    HealthStatus:
+      type: object
+      description: Minimal probe payload; exact fields fixed by API-CONTRACT.
+      properties:
+        status:
+          type: string
+          description: Process/dependency state as reported by the probe.
+
+    Error:
+      type: object
+      description: |
+        Error envelope. GAP-ANALYSIS and MASTER-PROMPT do not fix error
+        payload field names; the API-CONTRACT deliverable does. This
+        skeleton intentionally declares no properties.
+
+    UnsupportedAssetError:
+      type: object
+      description: |
+        Explicit unsupported-asset error required by MASTER-PROMPT §25 for
+        deposit/withdrawal creation with an asset that is not authorized.
+        Field names are not fixed by GAP-ANALYSIS/MASTER-PROMPT; the
+        API-CONTRACT deliverable fixes them. D02 (asset currencies, atomic
+        precision, issuance, transfer, conversion and redeemability
+        policies) decides which assets are authorized at all.
+
+    DepositCreate:
+      type: object
+      description: |
+        Minimal creation body supported by the sources. §10 requires a
+        unique payment reference and verification before posting; §9
+        requires verifying amount, currency and final status before
+        posting. Additional body fields (asset selection, references from
+        the customer manual, etc.) are fixed by API-CONTRACT once D02
+        approves asset policies.
+      properties:
+        reference:
+          type: string
+          description: |
+            Payment reference; must be unique (MASTER-PROMPT §10 "Validate
+            unique payment references").
+        amount:
+          type: string
+          description: |
+            Exact monetary amount as a decimal string. Exact representation
+            and atomic precision are D02-dependent (ARCHITECTURE.md: checked
+            exact representation; D02 approves atomic precision).
+        currency:
+          type: string
+          description: |
+            Asset/currency code. Approved currency list is D02-dependent
+            (DECISIONS-REQUIRED D02).
+
+    Deposit:
+      type: object
+      description: |
+        Deposit resource. States are exactly the MASTER-PROMPT §10 list.
+        ID fields follow the §9 mapping (internal, provider, subtransaction,
+        settlement, ledger); provider-side IDs appear only once the adapter
+        has interacted with the provider, settlement/ledger IDs only once
+        settlement has posted (ADR-0001: only settlement posts ledger
+        entries).
+      properties:
+        id:
+          type: string
+          description: Internal deposit identifier (§9 internal ID).
+        status:
+          type: string
+          enum:
+            - CREATED
+            - PENDING_PAYMENT
+            - VERIFYING
+            - PARTIALLY_CONFIRMED
+            - CONFIRMED
+            - COMPLETED
+            - FAILED
+            - EXPIRED
+            - CANCELLED
+            - ON_HOLD
+          description: Deposit state (MASTER-PROMPT §10).
+        reference:
+          type: string
+          description: Unique payment reference (§10).
+        amount:
+          type: string
+          description: Exact amount (D02 atomic precision pending).
+        currency:
+          type: string
+          description: Asset/currency code (D02 approved list pending).
+        provider_id:
+          type: string
+          nullable: true
+          description: Provider-side identifier (§9 provider ID mapping).
+        subtransaction_id:
+          type: string
+          nullable: true
+          description: Provider subtransaction identifier (§9).
+        settlement_id:
+          type: string
+          nullable: true
+          description: |
+            Settlement record identifier (§9). Present only after the
+            settlement posting that created it (ADR-0001).
+        ledger_id:
+          type: string
+          nullable: true
+          description: Ledger identifier of the posted entries (§9).
+
+    WithdrawalCreate:
+      type: object
+      description: |
+        Minimal creation body supported by the sources. §11 requires
+        eligibility verification, reservation and screening before
+        submission. Additional body fields are fixed by API-CONTRACT once D02
+        approves asset policies.
+      properties:
+        amount:
+          type: string
+          description: Exact amount (D02 atomic precision pending).
+        currency:
+          type: string
+          description: Asset/currency code (D02 approved list pending).
+
+    Withdrawal:
+      type: object
+      description: |
+        Withdrawal resource. §11 gives lifecycle steps — verify
+        eligibility, reserve, screen, submit, verify, settle — and handled
+        events — partial settlement, timeout, review, cancellation,
+        reconciliation — but does not enumerate state names; `status` is
+        therefore a free string here and its closed value set belongs to the
+        STATE-MACHINES deliverable. Holds remain while provider status is
+        uncertain (§11). ID fields follow §9.
+      properties:
+        id:
+          type: string
+          description: Internal withdrawal identifier (§9 internal ID).
+        status:
+          type: string
+          description: |
+            Current lifecycle position. Value set is NOT fixed by
+            MASTER-PROMPT §11 and is intentionally not an enum in this
+            skeleton; STATE-MACHINES (Phase 01) closes it.
+        amount:
+          type: string
+          description: Exact amount (D02 atomic precision pending).
+        currency:
+          type: string
+          description: Asset/currency code (D02 approved list pending).
+        provider_id:
+          type: string
+          nullable: true
+          description: Provider-side identifier (§9 provider ID mapping).
+        subtransaction_id:
+          type: string
+          nullable: true
+          description: Provider subtransaction identifier (§9).
+        settlement_id:
+          type: string
+          nullable: true
+          description: Settlement record identifier (§9), present after posting.
+        ledger_id:
+          type: string
+          nullable: true
+          description: Ledger identifier of posted entries (§9), after posting.
