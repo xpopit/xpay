@@ -92,8 +92,17 @@ test-pg:
 		cid=$$(docker run -d --rm -e POSTGRES_PASSWORD=paymux -e POSTGRES_DB=paymux -p 127.0.0.1::5432 postgres:17); \
 		trap 'docker rm -f $$cid >/dev/null 2>&1' EXIT; \
 		port=$$(docker port $$cid 5432/tcp | head -n1 | sed 's/.*://'); \
-		for i in $$(seq 1 60); do docker exec $$cid pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done; \
 		url="postgres://postgres:paymux@127.0.0.1:$$port/paymux?sslmode=disable"; \
+		ready=0; \
+		for i in $$(seq 1 120); do \
+			if docker exec $$cid psql "postgres://postgres:paymux@127.0.0.1:5432/paymux?sslmode=disable" -v ON_ERROR_STOP=1 -Atc 'select 1' >/dev/null 2>&1; then ready=1; break; fi; \
+			sleep 1; \
+		done; \
+		if [ "$$ready" != 1 ]; then \
+			echo "test-pg: postgres:17 (container $$cid) never served a query" >&2; \
+			docker logs "$$cid" 2>&1 | tail -30 >&2 || true; \
+			exit 1; \
+		fi; \
 		rc=0; pg_reachable "$$url" || rc=$$?; \
 		if [ "$$rc" -eq 1 ]; then \
 			echo "test-pg: postgres:17 (container $$cid) is not reachable at $$url; docker context not local?" >&2; \
