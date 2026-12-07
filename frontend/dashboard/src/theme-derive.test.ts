@@ -402,7 +402,8 @@ test("whatever the seeds, every text pair reads at 4.5:1 in light and dark", () 
         ).toBeGreaterThanOrEqual(4.5);
     }
   }
-});
+  // 3000 seeded derivations: well past the 5s default on a loaded machine.
+}, 30_000);
 
 test("a dark sidebar on a light page does not push page text to white", () => {
   const { light } = derive({
@@ -501,4 +502,5 @@ test("random overrides never get through unreadable", () => {
         ).toBeGreaterThanOrEqual(4.5);
     }
   }
-});
+  // 1500 seeded override sets: also past the 5s default on a loaded machine.
+}, 30_000);
