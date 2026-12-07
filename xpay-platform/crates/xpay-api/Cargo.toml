@@ -13,6 +13,14 @@ serde_json.workspace = true
 anyhow.workspace = true
 xpay-domain.workspace = true
 xpay-db.workspace = true
+sqlx.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rand.workspace = true
+argon2.workspace = true
+futures = "0.3"
 
 [dev-dependencies]
 tower.workspace = true

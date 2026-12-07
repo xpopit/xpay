@@ -12,7 +12,17 @@ use sqlx::Row;
 use std::path::Path;
 use thiserror::Error;
 
-use xpay_domain::OutboxEvent;
+use xpay_domain::{DomainError, OutboxEvent};
+
+pub mod identity;
+pub mod settlement;
+
+pub use settlement::{ClaimedEvent, ALLOWED_ASSETS};
+
+pub use identity::{
+    hash_password, hash_token, new_token, verify_password, ActivationResult, UserRow, WalletRow,
+    MIN_PASSWORD_LEN, TOKEN_TTL_SECONDS,
+};
 
 /// Errors produced while connecting or querying.
 #[derive(Debug, Error)]
@@ -28,6 +38,9 @@ pub enum DbError {
 
     #[error("failed to prepare sqlite storage path: {0}")]
     Storage(String),
+
+    #[error("{0}")]
+    Domain(#[from] DomainError),
 }
 
 /// Either engine behind the demo default (SQLite) or the compatibility

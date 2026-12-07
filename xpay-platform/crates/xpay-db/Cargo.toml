@@ -7,6 +7,14 @@ edition.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
 xpay-domain.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rand.workspace = true
+argon2.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

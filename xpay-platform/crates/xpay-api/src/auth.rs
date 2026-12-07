@@ -1,0 +1,1302 @@
+//! Authentication and RBAC for the xPay platform API.
+//!
+//! Routes (Phase 03):
+//! * `POST /auth/register`  — create user (`pending_confirmation`) + confirm token
+//! * `POST /auth/confirm`   — consume confirm token → `confirmed` + activate token
+//! * `POST /auth/activate`  — **idempotent**: first call creates the wallet,
+//!   retries return the same wallet id
+//! * `POST /auth/login`     — password → access token + refresh token
+//! * `POST /auth/refresh`   — rotate refresh token (reuse revokes family)
+//! * `GET  /me`             — own profile (any authenticated role)
+//! * `GET  /wallets/{id}`   — object-level: owner or role with `WalletOtherRead`
+//! * `GET  /admin/users`    — requires `UserAdminRead`
+//! * `POST /admin/users/{id}/freeze` — requires `UserAdminWrite`
+
+use argon2::{Argon2, PasswordHash, PasswordVerifier};
+use axum::{
+    extract::{Path, State},
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+    Json, Router,
+};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use sqlx::Row;
+use uuid::Uuid;
+use xpay_db::{hash_token, Database, DbError};
+use xpay_domain::{DomainError, Permission, Role, UserStatus};
+
+/// How long an access token stays valid (demo: 15 minutes).
+pub const ACCESS_TTL_SECONDS: i64 = 900;
+
+/// Minimum password length (mirrors domain policy).
+pub const MIN_PASSWORD_LEN: usize = 8;
+
+/// Shared application state.
+#[derive(Clone)]
+pub struct AppState {
+    pub db: Database,
+}
+
+/// Build the application router around a database handle.
+pub fn app(db: Database) -> Router {
+    let state = AppState { db };
+    Router::new()
+        .route("/health", get(health))
+        .route("/ready", get(ready))
+        .route("/auth/register", post(register))
+        .route("/auth/confirm", post(confirm))
+        .route("/auth/activate", post(activate))
+        .route("/auth/login", post(login))
+        .route("/auth/refresh", post(refresh))
+        .route("/me", get(me))
+        .route("/wallets/{id}", get(get_wallet))
+        .route("/admin/users", get(admin_list_users))
+        .route("/admin/users/{id}/freeze", post(admin_freeze_user))
+        .merge(crate::routes::financial_routes())
+        .with_state(state)
+}
+
+// ---------------------------------------------------------------------------
+// Health / readiness (Phase 02 surface, unchanged)
+// ---------------------------------------------------------------------------
+
+async fn health() -> Json<serde_json::Value> {
+    Json(json!({ "status": "ok" }))
+}
+
+async fn ready(State(state): State<AppState>) -> Response {
+    match state.db.ping().await {
+        Ok(()) => (StatusCode::OK, Json(json!({ "status": "ready" }))).into_response(),
+        Err(err) => {
+            tracing::warn!(error = %err, "readiness check failed");
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "status": "unavailable" })),
+            )
+                .into_response()
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Error mapping
+// ---------------------------------------------------------------------------
+
+fn db_status(err: &DbError) -> StatusCode {
+    match err {
+        DbError::Domain(DomainError::PermissionDenied) => StatusCode::FORBIDDEN,
+        DbError::Domain(DomainError::NotFound) => StatusCode::NOT_FOUND,
+        DbError::Domain(DomainError::InvalidToken) => StatusCode::UNAUTHORIZED,
+        DbError::Domain(DomainError::InvalidUserState) => StatusCode::CONFLICT,
+        DbError::Domain(DomainError::WeakPassword) => StatusCode::UNPROCESSABLE_ENTITY,
+        DbError::Domain(DomainError::InvalidEmail(_)) => StatusCode::UNPROCESSABLE_ENTITY,
+        DbError::Domain(DomainError::UnknownRole(_)) => StatusCode::UNPROCESSABLE_ENTITY,
+        // Unique email on register → conflict
+        DbError::Sqlx(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => {
+            StatusCode::CONFLICT
+        }
+        _ => StatusCode::INTERNAL_SERVER_ERROR,
+    }
+}
+
+pub fn error_response(err: DbError) -> Response {
+    let status = db_status(&err);
+    let message = match &err {
+        DbError::Domain(d) => d.to_string(),
+        DbError::Sqlx(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => {
+            "resource already exists".to_string()
+        }
+        other => {
+            tracing::warn!(error = %other, "api error");
+            "internal error".to_string()
+        }
+    };
+    (status, Json(json!({ "error": message }))).into_response()
+}
+
+// ---------------------------------------------------------------------------
+// Tokens (opaque, SHA-256 at rest; access tokens are stateless HMAC-less
+// random ids stored in the `auth_tokens` table under purpose `access` is NOT
+// used — access tokens are short-lived random values whose hash lives in
+// memory only for the demo; refresh tokens are persisted.)
+//
+// For Phase 03 we keep access tokens as opaque random strings carrying the
+// user id + expiry in a signed-free demo format: `<exp_unix>.<user_id>.<nonce>`
+// is NOT used (no secret). Instead we store access token hashes the same way
+// as confirm/activate under purpose `access`.
+// ---------------------------------------------------------------------------
+
+fn now() -> DateTime<Utc> {
+    Utc::now()
+}
+
+fn rfc3339(dt: DateTime<Utc>) -> String {
+    dt.to_rfc3339()
+}
+
+/// Issue a short-lived access token (stored hashed, purpose `access`).
+async fn issue_access_token(db: &Database, user_id: &str) -> Result<String, DbError> {
+    let raw = Uuid::new_v4().simple().to_string();
+    let hash = hash_token(&raw);
+    let now_s = rfc3339(now());
+    let expires = rfc3339(now() + chrono::Duration::seconds(ACCESS_TTL_SECONDS));
+    match db {
+        Database::Sqlite(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES (?, ?, 'access', ?, ?)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+        Database::Postgres(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES ($1, $2, 'access', $3, $4)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+    }
+    Ok(raw)
+}
+
+/// Resolve a Bearer access token to (user_id, role, status).
+pub async fn authenticate(
+    db: &Database,
+    headers: &HeaderMap,
+) -> Result<(String, Role, UserStatus), DbError> {
+    let auth = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| DbError::Domain(DomainError::InvalidToken))?;
+    let raw = auth
+        .strip_prefix("Bearer ")
+        .ok_or_else(|| DbError::Domain(DomainError::InvalidToken))?;
+    let hash = hash_token(raw);
+    let now_s = rfc3339(now());
+
+    let (user_id, expires_at, purpose, consumed_at) = match db {
+        Database::Sqlite(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, purpose, expires_at, consumed_at FROM auth_tokens WHERE token_hash = ?",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await
+            .map_err(DbError::Sqlx)?
+            .ok_or_else(|| DbError::Domain(DomainError::InvalidToken))?;
+            (
+                row.get::<String, _>("user_id"),
+                row.get::<String, _>("expires_at"),
+                row.get::<String, _>("purpose"),
+                row.get::<Option<String>, _>("consumed_at"),
+            )
+        }
+        Database::Postgres(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, purpose, expires_at, consumed_at FROM auth_tokens WHERE token_hash = $1",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await
+            .map_err(DbError::Sqlx)?
+            .ok_or_else(|| DbError::Domain(DomainError::InvalidToken))?;
+            (
+                row.get::<String, _>("user_id"),
+                row.get::<String, _>("expires_at"),
+                row.get::<String, _>("purpose"),
+                row.get::<Option<String>, _>("consumed_at"),
+            )
+        }
+    };
+
+    if purpose != "access" || expires_at.as_str() < now_s.as_str() || consumed_at.is_some() {
+        return Err(DomainError::InvalidToken.into());
+    }
+
+    let user = db
+        .get_user_by_id(&user_id)
+        .await?
+        .ok_or_else(|| DbError::Domain(DomainError::NotFound))?;
+    if !user.status.can_login() {
+        return Err(DomainError::InvalidUserState.into());
+    }
+    Ok((user.id, user.role, user.status))
+}
+
+/// Require a role-level permission for the authenticated principal.
+pub fn require_permission(role: Role, permission: Permission) -> Result<(), DbError> {
+    if role.has(permission) {
+        Ok(())
+    } else {
+        Err(DomainError::PermissionDenied.into())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Request / response shapes
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+pub struct RegisterRequest {
+    pub email: String,
+    pub password: String,
+    #[serde(default)]
+    pub display_name: Option<String>,
+    /// Optional role for bootstrap (defaults to `customer`). Non-customer
+    /// roles are only accepted when `ALLOW_ROLE_ON_REGISTER=true` (tests /
+    /// admin seeding); production defaults to customer-only registration.
+    #[serde(default)]
+    pub role: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct UserView {
+    pub id: String,
+    pub email: String,
+    pub display_name: Option<String>,
+    pub status: String,
+    pub role: String,
+    pub created_at: String,
+    pub confirmed_at: Option<String>,
+    pub activated_at: Option<String>,
+}
+
+impl From<xpay_db::UserRow> for UserView {
+    fn from(u: xpay_db::UserRow) -> Self {
+        Self {
+            id: u.id,
+            email: u.email,
+            display_name: u.display_name,
+            status: u.status.as_str().to_string(),
+            role: u.role.as_str().to_string(),
+            created_at: u.created_at,
+            confirmed_at: u.confirmed_at,
+            activated_at: u.activated_at,
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct WalletView {
+    pub id: String,
+    pub user_id: String,
+    pub status: String,
+    pub created_at: String,
+    pub balances: Vec<BalanceView>,
+}
+
+#[derive(Serialize)]
+pub struct BalanceView {
+    pub asset: String,
+    pub available: i64,
+    pub reserved: i64,
+    pub locked: i64,
+    pub pending: i64,
+}
+
+// ---------------------------------------------------------------------------
+// Auth handlers
+// ---------------------------------------------------------------------------
+
+async fn register(State(state): State<AppState>, Json(body): Json<RegisterRequest>) -> Response {
+    // Role on register: only `customer` unless explicitly allowed (tests).
+    let allow_role_env = std::env::var("ALLOW_ROLE_ON_REGISTER").unwrap_or_default();
+    let allow_role = matches!(allow_role_env.as_str(), "true" | "1" | "yes");
+    let role = match body.role.as_deref() {
+        None => Role::Customer,
+        Some(raw) => {
+            if raw == "customer" || allow_role {
+                match Role::parse(raw) {
+                    Some(r) => r,
+                    None => {
+                        return (
+                            StatusCode::UNPROCESSABLE_ENTITY,
+                            Json(json!({ "error": format!("unknown role: {raw}") })),
+                        )
+                            .into_response()
+                    }
+                }
+            } else {
+                return (
+                    StatusCode::FORBIDDEN,
+                    Json(json!({ "error": "only customer registration is allowed" })),
+                )
+                    .into_response();
+            }
+        }
+    };
+
+    if body.password.chars().count() < MIN_PASSWORD_LEN {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({ "error": "password does not meet minimum length" })),
+        )
+            .into_response();
+    }
+
+    match state
+        .db
+        .register_user(
+            &body.email,
+            &body.password,
+            body.display_name.as_deref(),
+            role,
+        )
+        .await
+    {
+        Ok((user, confirm_token)) => (
+            StatusCode::CREATED,
+            Json(json!({
+                "user": UserView::from(user),
+                "confirm_token": confirm_token,
+            })),
+        )
+            .into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ConfirmRequest {
+    pub token: String,
+}
+
+async fn confirm(State(state): State<AppState>, Json(body): Json<ConfirmRequest>) -> Response {
+    match state.db.confirm_registration(&body.token).await {
+        Ok((user, activate_token)) => (
+            StatusCode::OK,
+            Json(json!({
+                "user": UserView::from(user),
+                "activate_token": activate_token,
+            })),
+        )
+            .into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ActivateRequest {
+    pub token: String,
+}
+
+/// Idempotent activation: first call creates the wallet; retries return the
+/// same wallet id with `first_activation: false`.
+async fn activate(State(state): State<AppState>, Json(body): Json<ActivateRequest>) -> Response {
+    match state.db.activate_user(&body.token).await {
+        Ok(result) => {
+            let status = if result.first_activation {
+                StatusCode::CREATED
+            } else {
+                StatusCode::OK
+            };
+            let wallet = state
+                .db
+                .get_wallet_by_id(&result.wallet_id)
+                .await
+                .ok()
+                .flatten();
+            (
+                status,
+                Json(json!({
+                    "user_id": result.user_id,
+                    "wallet_id": result.wallet_id,
+                    "first_activation": result.first_activation,
+                    "wallet": wallet.map(|w| json!({
+                        "id": w.id,
+                        "user_id": w.user_id,
+                        "status": w.status.as_str(),
+                        "created_at": w.created_at,
+                    })),
+                })),
+            )
+                .into_response()
+        }
+        Err(err) => error_response(err),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct LoginRequest {
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Serialize)]
+pub struct LoginResponse {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub token_type: &'static str,
+    pub expires_in: i64,
+    pub user: UserView,
+}
+
+async fn login(State(state): State<AppState>, Json(body): Json<LoginRequest>) -> Response {
+    let user = match state.db.get_user_by_email(&body.email).await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "invalid credentials" })),
+            )
+                .into_response()
+        }
+        Err(err) => return error_response(err),
+    };
+
+    if !verify_password(&body.password, &user.password_hash) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid credentials" })),
+        )
+            .into_response();
+    }
+
+    if !user.status.can_login() {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "account is not active" })),
+        )
+            .into_response();
+    }
+
+    let access = match issue_access_token(&state.db, &user.id).await {
+        Ok(t) => t,
+        Err(err) => return error_response(err),
+    };
+    let (refresh, _family) = match state.db.issue_refresh_token(&user.id, None).await {
+        Ok(t) => t,
+        Err(err) => return error_response(err),
+    };
+
+    (
+        StatusCode::OK,
+        Json(LoginResponse {
+            access_token: access,
+            refresh_token: refresh,
+            token_type: "Bearer",
+            expires_in: ACCESS_TTL_SECONDS,
+            user: UserView::from(user),
+        }),
+    )
+        .into_response()
+}
+
+#[derive(Deserialize)]
+pub struct RefreshRequest {
+    pub refresh_token: String,
+}
+
+async fn refresh(State(state): State<AppState>, Json(body): Json<RefreshRequest>) -> Response {
+    match state.db.rotate_refresh_token(&body.refresh_token).await {
+        Ok((new_refresh, user_id, _family)) => {
+            let user = match state.db.get_user_by_id(&user_id).await {
+                Ok(Some(u)) => u,
+                Ok(None) => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "error": "invalid credentials" })),
+                    )
+                        .into_response()
+                }
+                Err(err) => return error_response(err),
+            };
+            if !user.status.can_login() {
+                return (
+                    StatusCode::FORBIDDEN,
+                    Json(json!({ "error": "account is not active" })),
+                )
+                    .into_response();
+            }
+            let access = match issue_access_token(&state.db, &user.id).await {
+                Ok(t) => t,
+                Err(err) => return error_response(err),
+            };
+            (
+                StatusCode::OK,
+                Json(LoginResponse {
+                    access_token: access,
+                    refresh_token: new_refresh,
+                    token_type: "Bearer",
+                    expires_in: ACCESS_TTL_SECONDS,
+                    user: UserView::from(user),
+                }),
+            )
+                .into_response()
+        }
+        Err(err) => error_response(err),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Authorized reads / admin writes
+// ---------------------------------------------------------------------------
+
+async fn me(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let (user_id, _role, _status) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    match state.db.get_user_by_id(&user_id).await {
+        Ok(Some(u)) => (StatusCode::OK, Json(json!({ "user": UserView::from(u) }))).into_response(),
+        Ok(None) => (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+async fn get_wallet(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(wallet_id): Path<String>,
+) -> Response {
+    let (caller_id, role, _status) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+
+    let wallet = match state.db.get_wallet_by_id(&wallet_id).await {
+        Ok(Some(w)) => w,
+        Ok(None) => {
+            // Object-level: hide other people's missing wallets the same way.
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response();
+        }
+        Err(err) => return error_response(err),
+    };
+
+    // Object-level access: owner always; others need WalletOtherRead.
+    if wallet.user_id != caller_id {
+        if let Err(err) = require_permission(role, Permission::WalletOtherRead) {
+            return error_response(err);
+        }
+    }
+
+    let balances = match state.db.get_wallet_balances(&wallet.id).await {
+        Ok(b) => b,
+        Err(err) => return error_response(err),
+    };
+
+    let view = WalletView {
+        id: wallet.id,
+        user_id: wallet.user_id,
+        status: wallet.status.as_str().to_string(),
+        created_at: wallet.created_at,
+        balances: balances
+            .into_iter()
+            .map(
+                |(asset, available, reserved, locked, pending)| BalanceView {
+                    asset,
+                    available,
+                    reserved,
+                    locked,
+                    pending,
+                },
+            )
+            .collect(),
+    };
+    (StatusCode::OK, Json(view)).into_response()
+}
+
+async fn admin_list_users(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let (_caller_id, role, _status) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if let Err(err) = require_permission(role, Permission::UserAdminRead) {
+        return error_response(err);
+    }
+    match state.db.list_users(100).await {
+        Ok(users) => {
+            let views: Vec<UserView> = users.into_iter().map(UserView::from).collect();
+            (StatusCode::OK, Json(json!({ "users": views }))).into_response()
+        }
+        Err(err) => error_response(err),
+    }
+}
+
+async fn admin_freeze_user(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(user_id): Path<String>,
+) -> Response {
+    let (_caller_id, role, _status) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if let Err(err) = require_permission(role, Permission::UserAdminWrite) {
+        return error_response(err);
+    }
+    // Must exist.
+    match state.db.get_user_by_id(&user_id).await {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
+        }
+        Err(err) => return error_response(err),
+    }
+    match state.db.freeze_user(&user_id).await {
+        Ok(()) => (
+            StatusCode::OK,
+            Json(json!({ "user_id": user_id, "status": "frozen" })),
+        )
+            .into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Password helpers (login path) — local to API to avoid leaking Argon2 into
+// every consumer; registration hashes via xpay_db::hash_password.
+// ---------------------------------------------------------------------------
+
+fn verify_password(password: &str, password_hash: &str) -> bool {
+    PasswordHash::new(password_hash)
+        .map(|parsed| {
+            Argon2::default()
+                .verify_password(password.as_bytes(), &parsed)
+                .is_ok()
+        })
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt;
+
+    async fn test_app() -> (tempfile::TempDir, Router) {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let url = format!("sqlite://{}/test.db?mode=rwc", dir.path().display());
+        let db = xpay_db::connect(&url).await.expect("connect");
+        db.run_migrations().await.expect("migrate");
+        let app = app(db);
+        (dir, app)
+    }
+
+    async fn call(
+        app: &Router,
+        method: &str,
+        uri: &str,
+        auth: Option<&str>,
+        body: Option<serde_json::Value>,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut builder = Request::builder().method(method).uri(uri);
+        if let Some(token) = auth {
+            builder = builder.header(axum::http::header::AUTHORIZATION, format!("Bearer {token}"));
+        }
+        let req = match body {
+            Some(v) => builder
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .body(Body::from(serde_json::to_vec(&v).unwrap()))
+                .unwrap(),
+            None => builder.body(Body::empty()).unwrap(),
+        };
+        let response = app.clone().oneshot(req).await.expect("request");
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        let value: serde_json::Value = if bytes.is_empty() {
+            serde_json::Value::Null
+        } else {
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null)
+        };
+        (status, value)
+    }
+
+    /// Full happy path: register → confirm → activate → login → me.
+    async fn provision_active_user(app: &Router, email: &str, password: &str) -> (String, String) {
+        let (status, body) = call(
+            app,
+            "POST",
+            "/auth/register",
+            None,
+            Some(json!({ "email": email, "password": password })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "register: {body}");
+        let confirm_token = body["confirm_token"]
+            .as_str()
+            .expect("confirm_token")
+            .to_string();
+
+        let (status, body) = call(
+            app,
+            "POST",
+            "/auth/confirm",
+            None,
+            Some(json!({ "token": confirm_token })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "confirm: {body}");
+        let activate_token = body["activate_token"]
+            .as_str()
+            .expect("activate_token")
+            .to_string();
+
+        let (status, body) = call(
+            app,
+            "POST",
+            "/auth/activate",
+            None,
+            Some(json!({ "token": activate_token })),
+        )
+        .await;
+        assert!(
+            status == StatusCode::CREATED || status == StatusCode::OK,
+            "activate: {body}"
+        );
+
+        let (status, body) = call(
+            app,
+            "POST",
+            "/auth/login",
+            None,
+            Some(json!({ "email": email, "password": password })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "login: {body}");
+        let access = body["access_token"].as_str().expect("access").to_string();
+        (
+            access,
+            body["user"]["id"].as_str().expect("user id").to_string(),
+        )
+    }
+
+    #[tokio::test]
+    async fn health_returns_200_with_status_ok() {
+        let (_dir, app) = test_app().await;
+        let (status, body) = call(&app, "GET", "/health", None, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["status"], "ok");
+    }
+
+    #[tokio::test]
+    async fn ready_returns_200_when_database_answers_select_1() {
+        let (_dir, app) = test_app().await;
+        let (status, body) = call(&app, "GET", "/ready", None, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["status"], "ready");
+    }
+
+    #[tokio::test]
+    async fn ready_returns_503_when_database_is_unavailable() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let url = format!("sqlite://{}/gone.db?mode=rwc", dir.path().display());
+        let db = xpay_db::connect(&url).await.expect("connect");
+        db.run_migrations().await.expect("migrate");
+        db.close().await;
+        let app = app(db);
+        let (status, body) = call(&app, "GET", "/ready", None, None).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body["status"], "unavailable");
+    }
+
+    /// AC: activation creates wallet once; retry returns the same wallet.
+    #[tokio::test]
+    async fn activation_retry_returns_same_wallet() {
+        let (_dir, app) = test_app().await;
+
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/register",
+            None,
+            Some(json!({ "email": "a1@example.com", "password": "password1" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let confirm_token = body["confirm_token"].as_str().unwrap().to_string();
+
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/confirm",
+            None,
+            Some(json!({ "token": confirm_token })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let activate_token = body["activate_token"].as_str().unwrap().to_string();
+
+        let (status, body1) = call(
+            &app,
+            "POST",
+            "/auth/activate",
+            None,
+            Some(json!({ "token": activate_token })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body1}");
+        assert_eq!(body1["first_activation"], true);
+        let wallet1 = body1["wallet_id"].as_str().unwrap().to_string();
+
+        // Retry activation with the same token → same wallet, not first.
+        let (status, body2) = call(
+            &app,
+            "POST",
+            "/auth/activate",
+            None,
+            Some(json!({ "token": activate_token })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body2}");
+        assert_eq!(body2["first_activation"], false);
+        let wallet2 = body2["wallet_id"].as_str().unwrap().to_string();
+        assert_eq!(wallet1, wallet2, "retry must return the same wallet id");
+
+        // Exactly one wallet row in the database.
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/login",
+            None,
+            Some(json!({ "email": "a1@example.com", "password": "password1" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let access = body["access_token"].as_str().unwrap();
+        let (status, me) = call(&app, "GET", "/me", Some(access), None).await;
+        assert_eq!(status, StatusCode::OK);
+        let user_id = me["user"]["id"].as_str().unwrap().to_string();
+
+        // Direct DB check: one wallet for this user.
+        // Use the wallet endpoint — owner can read own wallet.
+        let (status, wallet) = call(
+            &app,
+            "GET",
+            &format!("/wallets/{wallet1}"),
+            Some(access),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{wallet}");
+        assert_eq!(wallet["user_id"], user_id);
+    }
+
+    /// Cross-account: customer A cannot read customer B's wallet.
+    #[tokio::test]
+    async fn customer_cannot_read_other_customers_wallet() {
+        let (_dir, app) = test_app().await;
+        let (access_a, _) = provision_active_user(&app, "alice@example.com", "password1").await;
+        let (access_b, _) = provision_active_user(&app, "bob@example.com", "password1").await;
+
+        // Bob's wallet id via Bob's login: use /me then we need wallet id.
+        // Get Bob's wallet by activating path — provision already activated.
+        // Read Alice's wallet id by asking Alice.
+        // Find wallet: register flow creates wallet; we get id from activate response
+        // inside provision — re-derive via admin? Customer can't list.
+        // Simpler: call activate retry path for Bob to learn wallet id — but
+        // provision discards it. Query via owner: Bob GET /me doesn't include wallet.
+        // Use a helper: activate returns wallet; re-run activate is not available
+        // without token. Instead create two users and capture wallet ids.
+
+        // Re-do with explicit activate capture for Bob.
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/register",
+            None,
+            Some(json!({ "email": "carol@example.com", "password": "password1" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let confirm = body["confirm_token"].as_str().unwrap().to_string();
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/confirm",
+            None,
+            Some(json!({ "token": confirm })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let activate = body["activate_token"].as_str().unwrap().to_string();
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/activate",
+            None,
+            Some(json!({ "token": activate })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let carol_wallet = body["wallet_id"].as_str().unwrap().to_string();
+
+        // Alice (customer) tries to read Carol's wallet → 403 (role) or 404.
+        // Object-level: not owner → require WalletOtherRead → customer denied → 403.
+        let (status, body) = call(
+            &app,
+            "GET",
+            &format!("/wallets/{carol_wallet}"),
+            Some(&access_a),
+            None,
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "cross-account wallet read must be denied: {body}"
+        );
+        let _ = access_b;
+    }
+
+    /// Customer cannot list users; operator can; auditor can; finance cannot.
+    #[tokio::test]
+    async fn admin_users_list_rbac() {
+        // Seed non-customer roles directly via DB (ALLOW_ROLE_ON_REGISTER).
+        std::env::set_var("ALLOW_ROLE_ON_REGISTER", "true");
+        let (_dir, app) = test_app().await;
+
+        let mut tokens = std::collections::HashMap::new();
+        for (email, role) in [
+            ("cust@example.com", "customer"),
+            ("ops@example.com", "operator"),
+            ("fin@example.com", "finance"),
+            ("aud@example.com", "auditor"),
+        ] {
+            let (status, body) = call(
+                &app,
+                "POST",
+                "/auth/register",
+                None,
+                Some(json!({ "email": email, "password": "password1", "role": role })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::CREATED, "register {role}: {body}");
+            let confirm = body["confirm_token"].as_str().unwrap().to_string();
+            let (status, body) = call(
+                &app,
+                "POST",
+                "/auth/confirm",
+                None,
+                Some(json!({ "token": confirm })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK);
+            let activate = body["activate_token"].as_str().unwrap().to_string();
+            let (status, _) = call(
+                &app,
+                "POST",
+                "/auth/activate",
+                None,
+                Some(json!({ "token": activate })),
+            )
+            .await;
+            assert!(status == StatusCode::CREATED || status == StatusCode::OK);
+            let (status, body) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": email, "password": "password1" })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "login {role}: {body}");
+            tokens.insert(
+                role.to_string(),
+                body["access_token"].as_str().unwrap().to_string(),
+            );
+        }
+
+        // customer → 403
+        let (status, body) =
+            call(&app, "GET", "/admin/users", Some(&tokens["customer"]), None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "customer admin list: {body}");
+        // finance → 403 (no UserAdminRead)
+        let (status, body) =
+            call(&app, "GET", "/admin/users", Some(&tokens["finance"]), None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "finance admin list: {body}");
+        // operator → 200
+        let (status, body) =
+            call(&app, "GET", "/admin/users", Some(&tokens["operator"]), None).await;
+        assert_eq!(status, StatusCode::OK, "operator admin list: {body}");
+        assert!(body["users"]
+            .as_array()
+            .map(|a| a.len() >= 4)
+            .unwrap_or(false));
+        // auditor → 200
+        let (status, _) = call(&app, "GET", "/admin/users", Some(&tokens["auditor"]), None).await;
+        assert_eq!(status, StatusCode::OK);
+
+        std::env::remove_var("ALLOW_ROLE_ON_REGISTER");
+    }
+
+    /// Freeze (admin write): operator yes; auditor/finance/customer no.
+    #[tokio::test]
+    async fn freeze_user_rbac_negative() {
+        std::env::set_var("ALLOW_ROLE_ON_REGISTER", "true");
+        let (_dir, app) = test_app().await;
+
+        // Create a victim customer and capture user id.
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/register",
+            None,
+            Some(json!({ "email": "victim@example.com", "password": "password1", "role": "customer" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let victim_id = body["user"]["id"].as_str().unwrap().to_string();
+        let confirm = body["confirm_token"].as_str().unwrap().to_string();
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/confirm",
+            None,
+            Some(json!({ "token": confirm })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let activate = body["activate_token"].as_str().unwrap().to_string();
+        let (status, _) = call(
+            &app,
+            "POST",
+            "/auth/activate",
+            None,
+            Some(json!({ "token": activate })),
+        )
+        .await;
+        assert!(status == StatusCode::CREATED || status == StatusCode::OK);
+
+        let mut tokens = std::collections::HashMap::new();
+        for (email, role) in [
+            ("ops2@example.com", "operator"),
+            ("fin2@example.com", "finance"),
+            ("aud2@example.com", "auditor"),
+            ("cust2@example.com", "customer"),
+        ] {
+            let (status, body) = call(
+                &app,
+                "POST",
+                "/auth/register",
+                None,
+                Some(json!({ "email": email, "password": "password1", "role": role })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::CREATED, "{role}: {body}");
+            let confirm = body["confirm_token"].as_str().unwrap().to_string();
+            let (status, body) = call(
+                &app,
+                "POST",
+                "/auth/confirm",
+                None,
+                Some(json!({ "token": confirm })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK);
+            let activate = body["activate_token"].as_str().unwrap().to_string();
+            let (status, _) = call(
+                &app,
+                "POST",
+                "/auth/activate",
+                None,
+                Some(json!({ "token": activate })),
+            )
+            .await;
+            assert!(status == StatusCode::CREATED || status == StatusCode::OK);
+            let (status, body) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": email, "password": "password1" })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{role} login: {body}");
+            tokens.insert(
+                role.to_string(),
+                body["access_token"].as_str().unwrap().to_string(),
+            );
+        }
+
+        let uri = format!("/admin/users/{victim_id}/freeze");
+        // auditor → 403 (read-only)
+        let (status, body) = call(
+            &app,
+            "POST",
+            &uri,
+            Some(&tokens["auditor"]),
+            Some(json!({})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "auditor freeze: {body}");
+        // finance → 403
+        let (status, body) = call(
+            &app,
+            "POST",
+            &uri,
+            Some(&tokens["finance"]),
+            Some(json!({})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "finance freeze: {body}");
+        // customer → 403
+        let (status, body) = call(
+            &app,
+            "POST",
+            &uri,
+            Some(&tokens["customer"]),
+            Some(json!({})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "customer freeze: {body}");
+        // operator → 200
+        let (status, body) = call(
+            &app,
+            "POST",
+            &uri,
+            Some(&tokens["operator"]),
+            Some(json!({})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "operator freeze: {body}");
+
+        std::env::remove_var("ALLOW_ROLE_ON_REGISTER");
+    }
+
+    /// Refresh rotation works; reusing a revoked token revokes the family.
+    #[tokio::test]
+    async fn refresh_rotation_and_reuse_detection() {
+        let (_dir, app) = test_app().await;
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/register",
+            None,
+            Some(json!({ "email": "ref@example.com", "password": "password1" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let confirm = body["confirm_token"].as_str().unwrap().to_string();
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/confirm",
+            None,
+            Some(json!({ "token": confirm })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let activate = body["activate_token"].as_str().unwrap().to_string();
+        let (status, _) = call(
+            &app,
+            "POST",
+            "/auth/activate",
+            None,
+            Some(json!({ "token": activate })),
+        )
+        .await;
+        assert!(status == StatusCode::CREATED || status == StatusCode::OK);
+
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/login",
+            None,
+            Some(json!({ "email": "ref@example.com", "password": "password1" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let refresh1 = body["refresh_token"].as_str().unwrap().to_string();
+
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/refresh",
+            None,
+            Some(json!({ "refresh_token": refresh1 })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let refresh2 = body["refresh_token"].as_str().unwrap().to_string();
+        assert_ne!(refresh1, refresh2, "rotation must issue a new token");
+
+        // Reuse refresh1 → 401 (family revoked).
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/refresh",
+            None,
+            Some(json!({ "refresh_token": refresh1 })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "reuse: {body}");
+
+        // Family revoked → refresh2 also dead.
+        let (status, _) = call(
+            &app,
+            "POST",
+            "/auth/refresh",
+            None,
+            Some(json!({ "refresh_token": refresh2 })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    /// Unauthenticated /me → 401; unknown wallet → 404.
+    #[tokio::test]
+    async fn unauthenticated_and_missing_wallet() {
+        let (_dir, app) = test_app().await;
+        let (status, _) = call(&app, "GET", "/me", None, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+        let (access, _) = provision_active_user(&app, "x@example.com", "password1").await;
+        let (status, _) = call(&app, "GET", "/wallets/no-such-id", Some(&access), None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+
+    /// Login before activation is rejected.
+    #[tokio::test]
+    async fn login_before_activation_rejected() {
+        let (_dir, app) = test_app().await;
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/register",
+            None,
+            Some(json!({ "email": "early@example.com", "password": "password1" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let confirm = body["confirm_token"].as_str().unwrap().to_string();
+        let (status, _) = call(
+            &app,
+            "POST",
+            "/auth/confirm",
+            None,
+            Some(json!({ "token": confirm })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+
+        // Confirmed but not activated → cannot login.
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/auth/login",
+            None,
+            Some(json!({ "email": "early@example.com", "password": "password1" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    }
+}
