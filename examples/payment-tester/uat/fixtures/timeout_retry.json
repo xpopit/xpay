@@ -1,0 +1,12 @@
+{
+  "amount": 49900,
+  "currency": "INR",
+  "order_ref": "uat-timeout-1",
+  "description": "UAT timeout then idempotent retry",
+  "return_url": "http://127.0.0.1:9090/return",
+  "customer": {
+    "name": "UAT Buyer",
+    "email": "uat-buyer@example.com",
+    "billing": { "state_code": "29", "country": "IN" }
+  }
+}

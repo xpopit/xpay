@@ -1,0 +1,49 @@
+{{define "home.html"}}
+<section class="panel">
+  <h1>สร้าง test payment</h1>
+  <p class="lead">เรียก API ของ xPay แล้วพาไปหน้า checkout (simulator) — อย่าใช้ live key</p>
+  <form method="post" action="/pay">
+    <div class="row">
+      <div>
+        <label for="amount">จำนวน (minor units)</label>
+        <input id="amount" name="amount" type="number" min="1" value="{{if .Form}}{{.Form.Amount}}{{else}}49900{{end}}" required>
+      </div>
+      <div>
+        <label for="currency">สกุลเงิน</label>
+        <input id="currency" name="currency" value="{{if .Form}}{{.Form.Currency}}{{else}}INR{{end}}" required>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="order_ref">order_ref</label>
+        <input id="order_ref" name="order_ref" placeholder="ว่าง = สุ่มอัตโนมัติ" value="{{if .Form}}{{.Form.OrderRef}}{{end}}">
+      </div>
+      <div>
+        <label for="description">คำอธิบาย</label>
+        <input id="description" name="description" value="{{if .Form}}{{.Form.Description}}{{else}}Payment tester order{{end}}">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="name">ชื่อลูกค้า</label>
+        <input id="name" name="name" value="{{if .Form}}{{.Form.Name}}{{else}}Test Buyer{{end}}">
+      </div>
+      <div>
+        <label for="email">อีเมล</label>
+        <input id="email" name="email" type="email" value="{{if .Form}}{{.Form.Email}}{{else}}buyer@example.com{{end}}">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="state_code">state_code (เช่น 29 = KA)</label>
+        <input id="state_code" name="state_code" value="{{if .Form}}{{.Form.StateCode}}{{else}}29{{end}}">
+      </div>
+      <div>
+        <label for="country">country</label>
+        <input id="country" name="country" value="{{if .Form}}{{.Form.Country}}{{else}}IN{{end}}">
+      </div>
+    </div>
+    <button type="submit">สร้างแล้วไป checkout</button>
+  </form>
+</section>
+{{end}}
