@@ -6,7 +6,7 @@ Building, testing and the architecture rules, and the public website.
 
 ```bash
 make test       # SQLite
-make test-pg    # Postgres (uses PAYMUX_TEST_POSTGRES_URL or starts postgres:17 in Docker)
+make test-pg    # Postgres (uses PAYMUX_TEST_POSTGRES_URL when something is listening on it, otherwise starts postgres:17 in Docker)
 make e2e-full   # Browser and payment flows for xPay and the pinned PayMux Thai submodule
 make ci         # gofmt, vet, API snapshot, capability matrix, staticcheck, govulncheck, both databases, cross builds, docker build
 scripts/release.sh v1.2.3   # release archives with checksums (and a cosign signature if cosign is installed)

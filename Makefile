@@ -64,17 +64,44 @@ test-memory:
 
 test-pg:
 	@set -e; \
-	if [ -n "$$PAYMUX_TEST_POSTGRES_URL" ]; then \
-		PAYMUX_REQUIRE_PG=1 go test -race -timeout 30m $(PKGS); \
-	elif command -v docker >/dev/null 2>&1; then \
+	pg_reachable() { \
+		u="$$1"; \
+		hp=$$(printf '%s\n' "$$u" | sed -n 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##p' | sed 's#^[^@/]*@##' | cut -d/ -f1); \
+		[ -n "$$hp" ] || return 2; \
+		h="$${hp%%:*}"; p="$${hp##*:}"; \
+		[ "$$h" != "$$p" ] || p=5432; \
+		if command -v nc >/dev/null 2>&1; then nc -z -w 3 "$$h" "$$p" >/dev/null 2>&1; \
+		elif command -v bash >/dev/null 2>&1; then bash -c "exec 3<>/dev/tcp/$$h/$$p" 2>/dev/null; \
+		else return 2; fi; \
+	}; \
+	reason="PAYMUX_TEST_POSTGRES_URL is unset"; \
+	url="$$PAYMUX_TEST_POSTGRES_URL"; \
+	rc=0; [ -z "$$url" ] || pg_reachable "$$url" || rc=$$?; \
+	if [ "$$rc" -eq 1 ]; then \
+		if [ -n "$${CI:-}" ] || [ -n "$${GITHUB_ACTIONS:-}" ]; then \
+			echo "test-pg: PAYMUX_TEST_POSTGRES_URL is set but nothing is listening: $$url" >&2; \
+			echo "test-pg: in CI the URL must point at a live database" >&2; \
+			exit 1; \
+		fi; \
+		echo "test-pg: PAYMUX_TEST_POSTGRES_URL is not listening ($$url); starting an ephemeral postgres:17 instead" >&2; \
+		reason="PAYMUX_TEST_POSTGRES_URL ($$url) is not listening"; \
+		url=""; \
+	fi; \
+	if [ -z "$$url" ]; then \
+		command -v docker >/dev/null 2>&1 || { echo "test-pg: $$reason and docker is unavailable to start postgres:17" >&2; exit 1; }; \
 		cid=$$(docker run -d --rm -e POSTGRES_PASSWORD=paymux -e POSTGRES_DB=paymux -p 127.0.0.1::5432 postgres:17); \
 		trap 'docker rm -f $$cid >/dev/null 2>&1' EXIT; \
 		port=$$(docker port $$cid 5432/tcp | head -n1 | sed 's/.*://'); \
 		for i in $$(seq 1 60); do docker exec $$cid pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done; \
-		PAYMUX_TEST_POSTGRES_URL="postgres://postgres:paymux@127.0.0.1:$$port/paymux?sslmode=disable" PAYMUX_REQUIRE_PG=1 go test -race -timeout 30m $(PKGS); \
-	else \
-		echo "set PAYMUX_TEST_POSTGRES_URL or install docker" >&2; exit 1; \
-	fi
+		url="postgres://postgres:paymux@127.0.0.1:$$port/paymux?sslmode=disable"; \
+		rc=0; pg_reachable "$$url" || rc=$$?; \
+		if [ "$$rc" -eq 1 ]; then \
+			echo "test-pg: postgres:17 (container $$cid) is not reachable at $$url; docker context not local?" >&2; \
+			docker logs "$$cid" 2>&1 | tail -20 >&2 || true; \
+			exit 1; \
+		fi; \
+	fi; \
+	PAYMUX_TEST_POSTGRES_URL="$$url" PAYMUX_REQUIRE_PG=1 go test -race -timeout 30m $(PKGS)
 
 test-all: test test-pg
 
