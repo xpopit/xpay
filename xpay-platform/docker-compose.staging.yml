@@ -1,0 +1,38 @@
+# Staging overlay for docker-compose.yml — separate project name, ports,
+# database credentials and volume from the dev stack (which publishes 18080
+# with the hardcoded xpay/xpay password).
+#
+#   cp .env.staging.example .env.staging && $EDITOR .env.staging
+#   docker compose --env-file .env.staging \
+#     -f docker-compose.yml -f docker-compose.staging.yml config
+#   docker compose --env-file .env.staging \
+#     -f docker-compose.yml -f docker-compose.staging.yml up -d --build
+#
+# `!override` replaces the base list instead of appending to it, so the staging
+# ports do not also publish the dev ones.
+
+name: xpay-staging
+
+services:
+  db:
+    environment:
+      POSTGRES_USER: ${STAGING_PG_USER:-xpay_staging}
+      POSTGRES_PASSWORD: ${STAGING_PG_PASSWORD:?set STAGING_PG_PASSWORD in .env.staging}
+      POSTGRES_DB: ${STAGING_PG_DB:-xpay_staging}
+    ports: !override
+      - "127.0.0.1:${STAGING_DB_PORT:-15433}:5432"
+    volumes: !override
+      - staging-pgdata:/var/lib/postgresql/data
+
+  api:
+    ports: !override
+      - "127.0.0.1:${STAGING_API_PORT:-18082}:8080"
+    environment:
+      DB_URL: ${STAGING_DB_URL:-postgres://${STAGING_PG_USER:-xpay_staging}:${STAGING_PG_PASSWORD}@db:5432/${STAGING_PG_DB:-xpay_staging}?sslmode=disable}
+
+  worker:
+    environment:
+      DB_URL: ${STAGING_DB_URL:-postgres://${STAGING_PG_USER:-xpay_staging}:${STAGING_PG_PASSWORD}@db:5432/${STAGING_PG_DB:-xpay_staging}?sslmode=disable}
+
+volumes:
+  staging-pgdata:

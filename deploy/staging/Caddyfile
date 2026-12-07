@@ -1,0 +1,51 @@
+# Staging TLS for the Paymux hub (deploy/docker-compose.staging.yml publishes
+# the hub on 127.0.0.1:18081).
+#
+# Local staging has no public DNS, so this file uses Caddy's *internal* CA
+# (`tls internal`): Caddy issues a certificate for the staging name itself and
+# signs it with a CA private to this machine. Nothing leaves the host.
+#
+#   caddy validate --config deploy/staging/Caddyfile
+#   caddy run --config deploy/staging/Caddyfile
+#   caddy trust --config deploy/staging/Caddyfile   # adds the CA to this machine's trust store
+#   curl --cacert "$(caddy file-storage --config deploy/staging/Caddyfile)/caddy.localhost.crt" \
+#        https://pay.staging.example.test/healthz
+#
+# A staging box that DOES have DNS should not use this file: copy
+# deploy/Caddyfile, replace pay.example.com with the staging host and the
+# e-mail address, and (to avoid burning Let's Encrypt production rate limits)
+# temporarily point `email`'s CA at the staging directory
+# https://acme-staging-v02.api.letsencrypt.org/directory, then remove it for
+# the real certificate.
+#
+# nginx instead of Caddy: there is no on-demand TLS here either — generate a
+# self-signed certificate with deploy/staging/gen-self-signed.sh and install
+# the CA into the test devices, or install the real staging certificate.
+
+{
+	email ops-staging@example.com
+}
+
+pay.staging.example.test {
+	# Certificate for this host only, signed by this machine's Caddy CA.
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	request_body {
+		max_size 40MB
+	}
+
+	# The staging hub (deploy/docker-compose.staging.yml, PAYMUX_STAGING_PORT).
+	reverse_proxy 127.0.0.1:18081 {
+		header_up X-Forwarded-For {remote_host}
+		health_uri /healthz
+		health_interval 15s
+	}
+}

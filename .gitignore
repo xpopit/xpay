@@ -3,6 +3,9 @@
 /bin/
 .env
 .env.test
+.env.staging
+deploy/staging.env
+xpay-platform/.env.staging
 .xpay/
 /.claude/
 /.playwright-mcp/
