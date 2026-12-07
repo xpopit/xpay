@@ -1,0 +1,34 @@
+{{define "payment.html"}}
+<section class="panel">
+  <h1>Payment <span class="mono">{{.Payment.ID}}</span></h1>
+  <p class="lead">สถานะจริงดึงจาก API — ไม่เชื่อค่าใน return URL</p>
+  <table>
+    <tr><th>status</th><td class="status {{.Payment.Status}}">{{.Payment.Status}}</td></tr>
+    <tr><th>amount</th><td>{{.Payment.Amount}} {{.Payment.Currency}}</td></tr>
+    <tr><th>received</th><td>{{.Payment.AmountReceived}}</td></tr>
+    <tr><th>refunded</th><td>{{.Payment.AmountRefunded}}</td></tr>
+    <tr><th>order_ref</th><td class="mono">{{.Payment.OrderRef}}</td></tr>
+    <tr><th>description</th><td>{{.Payment.Description}}</td></tr>
+    <tr><th>livemode</th><td>{{.Payment.LiveMode}}</td></tr>
+  </table>
+  <div class="actions">
+    {{if .Payment.CheckoutURL}}
+      <a class="btn" href="{{.Payment.CheckoutURL}}">เปิด checkout</a>
+    {{end}}
+    <a class="btn secondary" href="/payments/{{.Payment.ID}}">รีเฟรชสถานะ</a>
+    <a class="btn secondary" href="/">สร้างใหม่</a>
+  </div>
+</section>
+{{if eq .Payment.Status "succeeded"}}
+<section class="panel">
+  <h1>Refund</h1>
+  <form method="post" action="/payments/{{.Payment.ID}}/refund">
+    <label for="amount">จำนวน (ว่างหรือ 0 = ตามค่าเริ่มต้นของ API)</label>
+    <input id="amount" name="amount" type="number" min="0" placeholder="เช่น 10000">
+    <label for="reason">เหตุผล</label>
+    <input id="reason" name="reason" value="customer request">
+    <button type="submit">สร้าง refund</button>
+  </form>
+</section>
+{{end}}
+{{end}}

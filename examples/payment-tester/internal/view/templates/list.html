@@ -1,0 +1,23 @@
+{{define "list.html"}}
+<section class="panel">
+  <h1>รายการ payments ล่าสุด</h1>
+  <p class="lead">ดึงจาก GET /v1/payments ของ hub</p>
+  <table>
+    <thead>
+      <tr><th>id</th><th>status</th><th>amount</th><th>order_ref</th></tr>
+    </thead>
+    <tbody>
+      {{range .Payments}}
+      <tr>
+        <td class="mono"><a href="/payments/{{.ID}}">{{.ID}}</a></td>
+        <td class="status {{.Status}}">{{.Status}}</td>
+        <td>{{.Amount}} {{.Currency}}</td>
+        <td class="mono">{{.OrderRef}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="4">ยังไม่มี payment</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
