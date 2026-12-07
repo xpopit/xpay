@@ -84,6 +84,10 @@ fmt:
 ci:
 	scripts/ci.sh
 
+.PHONY: e2e-full
+e2e-full:
+	bash scripts/e2e-full.sh
+
 run-dev:
 	go run ./cmd/paymux
 

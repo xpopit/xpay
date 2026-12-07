@@ -1,97 +1,38 @@
----
-gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: phase_complete
-stopped_at: Phase 1 verified — all 3 plans complete, 5/5 success criteria, MEM-01..08 green
-last_updated: "2026-12-06T15:05:00.000Z"
-last_activity: 2026-12-06 — execute-phase 1 finished: 01-01 (.memory layer), 01-02 (root artifacts + CLAUDE.md pointer), 01-03 (memorycheck suite) all verified; 01-VERIFICATION.md status passed
-progress:
-  total_phases: 6
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
-  percent: 17
----
+# Repository State (repo-wide index)
 
-# Project State
+> **Source of truth — platform phases:** [`xpay-platform/.planning/STATE.md`](../xpay-platform/.planning/STATE.md).
+> This file is a repo-wide index only. Platform phase/plan status is recorded **only** in the platform STATE — never here (anti dual-source-drift rule).
+> **Source of truth — platform roadmap (phases 00–13):** [`xpay-platform/.planning/ROADMAP.md`](ROADMAP.md) (repo-level index) → [`../xpay-platform/.planning/ROADMAP.md`](../xpay-platform/.planning/ROADMAP.md).
+> **Source of truth — decisions:** [`xpay-platform/.planning/DECISIONS-REQUIRED.md`](DECISIONS-REQUIRED.md) (repo-level index) → [`../xpay-platform/.planning/DECISIONS-REQUIRED.md`](../xpay-platform/.planning/DECISIONS-REQUIRED.md).
 
-## Project Reference
+*Last updated: 2026-12-07 — Phase 01 closed, Phase 02 built (final status for this cycle).*
 
-See: .planning/PROJECT.md (updated 2026-12-06)
+## Tracks at a glance
 
-**Core value:** Token savings must never cost correctness — no lost requirements, decisions, invariants, or QA gates; every claim evidence-backed.
-**Current focus:** Phase 1 — GSD Persistent Memory
+| Track | Location | Status this cycle |
+| --- | --- | --- |
+| Legacy PayMux (Go monolith payment hub) | repo root (`go.mod`, `cmd/`, `internal/`, `connectors/`, `frontend/`) | Healthy; **untouched by this cycle** — maintenance only. Its Go gates (G02-go-vet, G03-go-test-legacy) FAIL this cycle on a container toolchain mismatch, recorded in the platform STATE gate table |
+| xpay-platform (new Rust/Axum/Tokio backend) | `xpay-platform/` | Phase 00 done; **Phase 01 closed**; **Phase 02 built — current** (`status: executing`, `current_phase: "02"`) |
 
-## Current Position
+## Legacy PayMux
 
-Phase: 1 of 6 (GSD Persistent Memory)
-Plan: 3 of 3 in current phase
-Status: Phase complete
-Last activity: 2026-12-06 — Phase 1 verified (01-VERIFICATION.md passed); `.memory/` layer live with 26 seeded records; `make test-memory` green
+- The legacy Go payment hub is **healthy and untouched by this cycle**: no feature work, no refactors, no migrations — maintenance only (bug fixes, security, CI health) if separately requested.
+- Nothing in this cycle's scope (below) modifies legacy code or CI. The documentation written this cycle is repo-level workflow documentation (`AGENTS.md`, `docs/CODING-WORKFLOW.md`, `docs/QA-PLAN.md`, `docs/PAYMENT-INVARIANTS.md`, `.agents/skills/*/SKILL.md`, `.knowledge/*/README.md`) — not legacy source.
+- Legacy gate failures this cycle are environmental, not regressions: `golang:1.25-bookworm` runs Go 1.25.14 while root `go.mod` requires ≥ 1.27.4 with `GOTOOLCHAIN=local` (reason and exact commands in the platform STATE).
 
-Progress: [█░░░░░░░░░] 17%
+## xpay-platform
 
-## Performance Metrics
+- **Phase 00 (Repository Audit): done** — both plans (00-01, 00-02) checked in [`xpay-platform/.planning/ROADMAP.md`](../xpay-platform/.planning/ROADMAP.md).
+- **Phase 01 (Architecture): CLOSED (2026-12-07)** — evidence file list (ARCHITECTURE.md, ADR 0001–0003, STATE-MACHINES, EVENT-CATALOG, openapi.yaml, schema.graphql, AUTOPEER-CROSS-REFERENCE, DATABASE-ACCEPTANCE, PHASE02-ENTRY-CRITERIA) and closure narrative in the platform STATE; plan 01-01 is checked in the platform ROADMAP.
+- **Phase 02 (Infrastructure): built — current phase.** Plan 02-01 checked (cargo gates + stack health passed). Full G01–G21 gate table with real commands, exit codes and per-gate reasons for every non-PASS lives in [`xpay-platform/.planning/STATE.md`](../xpay-platform/.planning/STATE.md). Highlights: Rust fmt/clippy/test exit 0; Compose stack up with `/health` + `/ready` green and the worker polling the outbox; legacy Go vet/test and the G21 aggregate FAIL on the Go container toolchain; payment gates G09–G18 NOT_APPLICABLE pending Phase 03–05.
+- **Phase 03 (Identity): next.**
+- Owner decision of 2026-12-06 is now **formalized as D09** (plus ADR 0002): SurrealDB/Redis/NATS/Kafka/K8s cut; storage = SQLite demo + PostgreSQL compatibility; supersedes D07's SurrealDB framing and ADR-0001's storage clauses. See [DECISIONS-REQUIRED.md](DECISIONS-REQUIRED.md).
+- For any finer detail (plan checklists, blockers, verification evidence), read the platform STATE — it is the only authoritative record of platform phase position.
 
-**Velocity:**
+## This cycle's scope — final status
 
-- Total plans completed: 0
-- Average duration: —
-- Total execution time: 0 hours
+1. **Workflow docs — done:** this repo-level planning set (`.planning/STATE.md`, `.planning/ROADMAP.md`, `.planning/DECISIONS-REQUIRED.md`) plus `AGENTS.md`, `docs/CODING-WORKFLOW.md`, `docs/QA-PLAN.md`, `docs/PAYMENT-INVARIANTS.md`, `docs/security-requirements.md`, `.agents/skills/*/SKILL.md`, `.knowledge/*/README.md`.
+2. **Phase 01 close — done:** [`xpay-platform/.planning/phases/01-architecture/01-01-PLAN.md`](../xpay-platform/.planning/phases/01-architecture/01-01-PLAN.md) fully delivered; its SurrealDB harness bullet was re-scoped to SQLite + PostgreSQL per the owner decision (now D09 / ADR 0002) — no SurrealDB infrastructure was built.
+3. **Phase 02 build — done:** [`xpay-platform/.planning/phases/02-infrastructure/02-01-PLAN.md`](../xpay-platform/.planning/phases/02-infrastructure/02-01-PLAN.md) checked; stack healthy, cargo gates green; remaining FAILs (legacy Go toolchain, G21 aggregate) recorded with reasons in the platform STATE.
 
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 1 | 3 | 3 | — |
-
-**Recent Trend:**
-
-- Last 5 plans: —
-- Trend: Stable (no data)
-
-*Updated after each plan completion*
-
-## Accumulated Context
-
-### Decisions
-
-Decisions are logged in PROJECT.md Key Decisions table.
-Recent decisions affecting current work:
-
-- Init: GSD executed via skills in ZCode (hooks are Claude-only)
-- Init: Owner chose Standard granularity, Parallel execution, Plan-check + Verifier (research off)
-- Init: Model profile = inherit (ZCode has no Sonnet/Opus)
-- Phase 00: Environment repaired (Node 24.23.0, brew kegs, context-mode setup) before audit
-- Plan 1: Owner full brief (23 sections) adopted as primary source of truth over condensed IDEA — D-01/D-02 superseded by D-08/D-09 (11-field records, 5 statuses), D-05 extended with brief §09 + 10 workflow rules (01-CONTEXT addendum)
-
-### Pending Todos
-
-None yet.
-
-### Blockers/Concerns
-
-- `hook.mjs` version-guard patch must be reverted after ZCode restart (then verify Bash)
-- RTK↔ZCode and Headroom compatibility remain unproven (Phase 4 gates)
-- context-mode 2.2.7 upgrade deferred (DEF-01) until baseline captured
-
-## Deferred Items
-
-| Category | Item | Status | Deferred At |
-|----------|------|--------|-------------|
-| Upgrade | context-mode 2.1.7 → 2.2.7 (DEF-01) | deferred | 2026-12-06 |
-| Workflow | Port GSD auto-hooks to ZCode (DEF-02) | deferred | 2026-12-06 |
-
-## Session Continuity
-
-Last session: 2026-12-06T15:05:00.000Z
-Stopped at: Phase 1 complete and verified (3/3 plans, commits a11dcd5…4ac4a37)
-Next action: Run `/gsd:plan-phase 2` (Context Optimization Skill) — CTX-01..10; Phase 2 consumes the now-stable `.memory/context-policy.yaml` keys
-
-## Quick Tasks Completed
-
-| ID | Description | Date | Commit | Directory |
-| --- | --- | --- | --- | --- |
-| 261206-x71 | Define six-phase agent memory rules | 2026-12-06 | 1443130 | [define-agent-memory-rules](quick/261206-x71-define-agent-memory-rules/) |
-| 20261207 | Add headless Android notification forwarder | 2026-12-07 | 5abc6eb | [android-notification-forwarder](quick/20261207-android-notification-forwarder/) |
+Out of scope this cycle, now next: legacy feature work (still out); platform Phase 03 Identity onward.

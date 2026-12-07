@@ -1,0 +1,187 @@
+# XPay GraphQL schema skeleton (Phase 01)
+#
+# Scope: AUTHORIZED QUERIES ONLY. Incoming financial commands stay on REST
+# (ADR-0001: "Keep incoming financial commands on REST. Use GraphQL for
+# authorized queries and SSE for client notifications"). There is therefore
+# no Mutation type in this document — adding one would violate ADR-0001.
+#
+# Query coverage is the three authorized reads named for this skeleton:
+# wallet balances, transaction history, settlement status. MASTER-PROMPT §25
+# also authorizes GraphQL for entity, ledger, audit and referral queries;
+# those are added when their Phase 01 contracts exist, not invented here.
+#
+# Every query requires an authenticated, authorized session (ADR-0001;
+# MASTER-PROMPT §2 JWT/RBAC, §25 "authorized ... queries", §30 object-level
+# access). Exact auth directives are fixed by the identity design.
+#
+# Pagination: MASTER-PROMPT §25 requires pagination, but neither §25 nor
+# GAP-ANALYSIS names its arguments or connection shape. Pagination arguments
+# are deliberately absent from this skeleton and belong to API-CONTRACT.
+#
+# Placeholder scalars: Money and DateTime are declared below with their
+# open questions. They are not built-in GraphQL scalars here because their
+# encodings are not fixed by the sources yet.
+
+"""
+Placeholder scalar for exact monetary amounts.
+
+D02 dependency (DECISIONS-REQUIRED D02): approve asset currencies, atomic
+precision, issuance, transfer, conversion and redeemability policies before
+this scalar's encoding (decimal string vs minor-unit integer vs custom
+scalar) is closed. ARCHITECTURE.md requires a checked exact representation;
+MASTER-PROMPT §6 requires exact monetary units. Until D02 closes, treat the
+wire encoding as provisional.
+
+Note (MASTER-PROMPT §6, §20, §21): the asset set may include non-redeemable
+classes (research credits, sandbox game credits) whose transferability and
+redeemability differ from wallet currencies — D02 (and D05 for games)
+decides which classes may appear in balances at all.
+"""
+scalar Money
+
+"""
+Placeholder scalar for timestamps.
+
+Encoding (RFC 3339 UTC intended) is fixed by API-CONTRACT; neither
+GAP-ANALYSIS nor MASTER-PROMPT states it for GraphQL. MASTER-PROMPT §23
+requires occurrence time on events, which is the semantic reference for
+history timestamps.
+"""
+scalar DateTime
+
+"""
+Wallet balances projection.
+
+Rebuildable projections per asset: AVAILABLE, RESERVED, LOCKED and PENDING
+(MASTER-PROMPT §8). Balances change only through settlement
+(MASTER-PROMPT §27; ADR-0001 settlement boundary).
+"""
+type WalletBalance {
+  """
+  Asset/currency code.
+
+  D02 dependency: the approved currency list, atomic precision and
+  redeemability rules are pending D02. Do not assume any currency is
+  enabled; unsupported-asset behaviour is an explicit error on REST
+  (MASTER-PROMPT §25).
+  """
+  currency: String!
+
+  """Available balance projection (§8), in Money (D02 encoding pending)."""
+  available: Money!
+
+  """Reserved balance projection (§8)."""
+  reserved: Money!
+
+  """Locked balance projection (§8)."""
+  locked: Money!
+
+  """Pending balance projection (§8)."""
+  pending: Money!
+}
+
+"""
+One append-only ledger entry as surfaced to an authorized reader.
+
+Ledger rules (MASTER-PROMPT §8): append-only balanced entries per asset,
+compensating reversals instead of mutations, idempotency. ID field names for
+settlement/ledger linkage follow §9 (internal, provider, subtransaction,
+settlement and ledger IDs).
+"""
+type LedgerEntry {
+  """Internal entry identifier."""
+  id: ID!
+
+  """
+  Settlement record this entry was posted under (§9 settlement ID).
+
+  Only settlement posts ledger entries (ADR-0001), so this is populated
+  exactly when a settlement created the entry.
+  """
+  settlementId: ID
+
+  """Ledger identifier (§9 ledger ID)."""
+  ledgerId: ID
+
+  """
+  Entry amount; sign/ balanced-pair semantics follow §8.
+
+  Money encoding is D02-dependent.
+  """
+  amount: Money!
+
+  """
+  Asset/currency of this entry (§8 per-asset entries).
+
+  D02 dependency: approved currency list pending.
+  """
+  currency: String!
+
+  """
+  Occurrence time of the entry (semantic reference: MASTER-PROMPT §23
+  occurrence time). DateTime encoding fixed by API-CONTRACT.
+  """
+  occurredAt: DateTime!
+}
+
+"""
+Settlement status read model.
+
+Settlement is the sole authorized posting boundary (MASTER-PROMPT §22;
+ADR-0001): it validates command, idempotency, transition and funds, then
+atomically posts ledger, projection, settlement and outbox in one database
+transaction.
+
+D01 dependency: provider-verified deposits/withdrawals reach settlement
+only after verification, and which provider statuses are final is open
+under D01 — settlement states fed by provider verification are therefore
+not enumerated here.
+"""
+type SettlementStatus {
+  """Internal settlement identifier (§9 settlement ID)."""
+  id: ID!
+
+  """
+  Settlement state.
+
+  Value set is intentionally NOT enumerated: it belongs to the Phase 01
+  STATE-MACHINES deliverable (MASTER-PROMPT §39). Treat as opaque until
+  that deliverable closes it.
+  """
+  status: String!
+
+  """Ledger identifier of the postings this settlement created (§9)."""
+  ledgerId: ID
+}
+
+type Query {
+  """
+  Authorized wallet balances, one entry per asset.
+
+  Read model only — mutations to balances are REST settlement commands
+  (ADR-0001). Which assets appear depends on D02-approved asset policies
+  and on what identity activation has created (ARCHITECTURE.md: identity
+  activation must create wallet/account records).
+  """
+  walletBalances: [WalletBalance!]!
+
+  """
+  Authorized transaction history: append-only ledger entries visible to the
+  caller (MASTER-PROMPT §8 statements, §25 authorized ledger queries).
+
+  Ordering, filtering and pagination are NOT specified here — §25 requires
+  pagination but names no parameters; those belong to API-CONTRACT.
+  Object-level access control (only the caller's own entries) is required
+  by §30 and is enforced server-side regardless of this field's shape.
+  """
+  transactionHistory: [LedgerEntry!]!
+
+  """
+  Settlement status for one settlement record (§22, §27 admin
+  settlements/ledger/reconciliation views).
+
+  Returns null when the settlement does not exist or is not visible to the
+  caller (object-level access, §30).
+  """
+  settlementStatus(settlementId: ID!): SettlementStatus
+}
