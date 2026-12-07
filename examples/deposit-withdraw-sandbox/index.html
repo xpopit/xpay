@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xPay Sandbox · ทดสอบฝาก–ถอน</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #080e1a;
+  --surface: #111b2c;
+  --line: #2d3c52;
+  --text: #f8fafc;
+  --muted: #a5b4c9;
+  --accent: #74edb4;
+  --error: #ffabab;
+  font: 1rem/1.55 "Fira Sans", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.shell { max-width: 64rem; margin: auto; padding: 0 clamp(1rem, 5vw, 3rem); }
+header { border-bottom: 1px solid var(--line); }
+header .shell { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height: 4rem; }
+.brand { font-size: 1.25rem; font-weight: 780; }
+.env { color: var(--accent); font-size: .9rem; }
+main { padding-block: 2.5rem 3rem !important; }
+h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.2; }
+h2 { margin: 0 0 .85rem; font-size: 1.14rem; }
+p { margin: .5rem 0; }
+.muted, small { color: var(--muted); }
+.summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1rem; margin: 1.6rem 0; }
+.panel { border: 1px solid var(--line); border-radius: 1rem; padding: 1.3rem; background: var(--surface); }
+.balance { background: linear-gradient(145deg, #142f2f, var(--surface) 75%); }
+.money { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.balance .money { font-size: clamp(1.7rem, 4vw, 3rem); line-height: 1.15; font-weight: 760; color: var(--accent); }
+legend, label { font-weight: 650; }
+fieldset { border: 0; padding: 0; margin: 0 0 .8rem; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.choices label { display: flex; align-items: center; gap: .4rem; border: 1px solid var(--line); padding: .5rem; min-height: 44px; border-radius: .5rem; cursor: pointer; }
+.choices label:has(:checked) { border-color: var(--accent); }
+input { accent-color: var(--accent); }
+input[type=text], button { display: block; width: 100%; min-height: 44px; border-radius: .5rem; padding: .55rem .75rem; font: inherit; }
+input[type=text] { margin-top: .25rem; border: 1px solid var(--line); background: var(--bg); color: inherit; }
+button { margin-top: 1rem; border: 0; background: var(--accent); color: #09201b; font-weight: 750; cursor: pointer; }
+button:hover { background: #a0f8cd; }
+:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.error { color: var(--error); }
+.success { color: var(--accent); }
+ol { list-style: none; padding: 0; margin: 0; }
+li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem; padding: .75rem .55rem; border-top: 1px solid var(--line); }
+li:target { background: #213045; border-radius: .45rem; }
+li .money { text-align: right; }
+li small { display: block; }
+@media (max-width: 40rem) { .summary { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="shell"><span class="brand">xPay Sandbox</span><span class="env">โหมดทดสอบ · THB</span></div></header>
+<main class="shell">
+  <h1>ทดสอบฝาก–ถอน</h1>
+  <p class="muted">ทำรายการด้วยยอดจำลอง ข้อมูลจะเริ่มใหม่เมื่อปิดแอปแล้วเปิดอีกครั้ง</p>
+  <div class="summary">
+    <section class="panel balance" aria-labelledby="balance">
+      <h2 id="balance">ยอดเงินทดสอบ</h2>
+      <p class="money">฿{{money .Balance}}</p>
+    </section>
+    <section class="panel" aria-labelledby="form">
+      <h2 id="form">สร้างรายการ</h2>
+      <form method="post" action="/transactions">
+        <input type="hidden" name="token" value="{{.Token}}">
+        <fieldset>
+          <legend>ประเภทรายการ</legend>
+          <div class="choices">
+            <label><input type="radio" name="kind" value="deposit" {{if ne .Kind "withdraw"}}checked{{end}}> ฝาก</label>
+            <label><input type="radio" name="kind" value="withdraw" {{if eq .Kind "withdraw"}}checked{{end}}> ถอน</label>
+          </div>
+        </fieldset>
+        <label for="amount">จำนวนเงิน (บาท)</label>
+        <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="0.00" value="{{.Amount}}" maxlength="10" required {{if .Error}}aria-describedby="form-error"{{end}}>
+        {{if .Error}}<p class="error" id="form-error" role="alert">{{.Error}}</p>{{end}}
+        <button type="submit">บันทึกรายการทดสอบ</button>
+      </form>
+    </section>
+  </div>
+  <section class="panel" aria-labelledby="history">
+    <h2 id="history">ประวัติรายการ</h2>
+    {{if .History}}
+    <ol>
+      {{range .History}}
+      <li id="tx-{{.ID}}" {{if eq $.Current .ID}}role="status"{{end}}>
+        <div>{{if eq .Kind "deposit"}}ฝาก{{else}}ถอน{{end}} <small>รายการ #{{.ID}} · {{if .Failure}}<span class="error">{{.Failure}}</span>{{else}}<span class="success">สำเร็จ</span>{{end}}</small></div>
+        <div class="money">฿{{money .Amount}}<small>คงเหลือ ฿{{money .Balance}}</small></div>
+      </li>
+      {{end}}
+    </ol>
+    {{else}}<p class="muted">ยังไม่มีรายการทดสอบ</p>{{end}}
+  </section>
+</main>
+</body>
+</html>
