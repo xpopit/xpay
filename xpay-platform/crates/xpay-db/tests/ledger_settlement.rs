@@ -1,6 +1,24 @@
 //! Ledger atomicity, idempotency, concurrent debit, reserve/release/reversal,
 //! outbox retry/restart — SQLite always; PostgreSQL when XPAY_TEST_PG_URL set.
+//!
+//! # PostgreSQL test isolation
+//!
+//! Every settlement in this file legs through the single global
+//! `SYSTEM_TREASURY` account, and [`Database::account_net`] sums
+//! `ledger_entries` for a whole account across the *entire* database. When
+//! these tests shared one PostgreSQL database, the default (parallel) test
+//! runner let a sibling test's treasury posting land inside
+//! `rebuild_matches_live_projection`, so `wallet + treasury != 0`. The old
+//! "wipe every table first" reset had the same race: it deleted rows a
+//! sibling test was still asserting on.
+//!
+//! So each test now gets a **private database** (see [`pg_fixture`]): tests
+//! stay fully parallel and cannot observe each other's rows at all. Only if
+//! the role may not `CREATE DATABASE` do we fall back to the shared database,
+//! which is then held exclusively behind [`SHARED_PG_GATE`] and wiped by
+//! [`reset_shared_pg`] before the body runs.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use xpay_db::{connect, Database};
@@ -22,11 +40,149 @@ fn pg_url() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-async fn pg_db() -> Option<Database> {
-    let url = pg_url()?;
-    let db = connect(&url).await.expect("connect pg");
+/// Serializes the PostgreSQL phase of tests that must fall back to the one
+/// database shared by this binary. Held for the whole PG section — connect
+/// included — so no test can observe another test's wipe or postings.
+static SHARED_PG_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Unique suffix for private database names inside this process. A test that
+/// panics before teardown leaves its own database behind, but the next run
+/// gets a new pid and therefore new names — nothing is reused or dropped
+/// underfoot, even if two suites run at once.
+static PG_DB_SEQ: AtomicUsize = AtomicUsize::new(0);
+
+/// Connect to `database` on the server described by `base_url`, keeping the
+/// credentials and query parameters of the configured URL.
+async fn connect_pg(base_url: &str, database: &str) -> Result<sqlx::postgres::PgPool, String> {
+    let options = base_url
+        .parse::<sqlx::postgres::PgConnectOptions>()
+        .map_err(|err| format!("parse XPAY_TEST_PG_URL: {err}"))?
+        .database(database);
+    sqlx::postgres::PgPoolOptions::new()
+        .max_connections(5)
+        .connect_with(options)
+        .await
+        .map_err(|err| format!("connect to database {database}: {err}"))
+}
+
+/// Best-effort drop of a private test database; `FORCE` severs any connection
+/// that outlived its pool.
+async fn drop_pg_database(base_url: &str, name: &str) {
+    let Ok(admin) = connect_pg(base_url, "postgres").await else {
+        return;
+    };
+    let _ = sqlx::query(&format!("DROP DATABASE \"{name}\" WITH (FORCE)"))
+        .execute(&admin)
+        .await;
+    admin.close().await;
+}
+
+/// Wipe every application table so a *shared* database starts the test clean.
+/// `ledger_entries` is in the list on purpose: `SYSTEM_TREASURY` is a global
+/// account whose net lives there, and `rebuild_matches_live_projection`
+/// asserts `wallet_net + treasury_net == 0`.
+async fn reset_shared_pg(db: &Database) {
+    let Database::Postgres(pool) = db else {
+        return;
+    };
+    for stmt in [
+        "DELETE FROM wallet_balances",
+        "DELETE FROM wallets",
+        "DELETE FROM refresh_tokens",
+        "DELETE FROM auth_tokens",
+        "DELETE FROM consumer_events",
+        "DELETE FROM ledger_entries",
+        "DELETE FROM settlements",
+        "DELETE FROM deposits",
+        "DELETE FROM withdrawals",
+        "DELETE FROM outbox_events",
+        "DELETE FROM idempotency_keys",
+        "DELETE FROM users",
+    ] {
+        sqlx::query(stmt).execute(pool).await.expect("reset");
+    }
+}
+
+/// The PostgreSQL side of one test.
+///
+/// * **Private** (preferred): a database created for this test alone, so the
+///   tests keep running in parallel and can never see each other's rows.
+/// * **Shared** (fallback when the role may not `CREATE DATABASE`): the base
+///   `XPAY_TEST_PG_URL` database, exclusive behind [`SHARED_PG_GATE`] and
+///   wiped by [`reset_shared_pg`] before the body runs.
+struct PgFixture {
+    db: Database,
+    /// Private database name, dropped by [`PgFixture::teardown`].
+    private: Option<String>,
+    base_url: String,
+    /// Set only by the shared fallback.
+    gate: Option<tokio::sync::MutexGuard<'static, ()>>,
+}
+
+impl PgFixture {
+    /// Close the pool, drop a private database, and only then release the
+    /// shared-database gate — the gate stays held until we are done with the
+    /// database it protects.
+    async fn teardown(self) {
+        let PgFixture {
+            db,
+            private,
+            base_url,
+            gate,
+        } = self;
+        db.close().await;
+        if let Some(name) = private {
+            drop_pg_database(&base_url, &name).await;
+        }
+        drop(gate);
+    }
+}
+
+/// Open PostgreSQL for one test, or `None` when `XPAY_TEST_PG_URL` is unset.
+async fn pg_fixture() -> Option<PgFixture> {
+    let base_url = pg_url()?;
+
+    // Preferred path: a database this test owns outright.
+    let name = format!(
+        "xpay_ls_{}_{}",
+        std::process::id(),
+        PG_DB_SEQ.fetch_add(1, Ordering::Relaxed)
+    );
+    if let Ok(admin) = connect_pg(&base_url, "postgres").await {
+        let created = sqlx::query(&format!("CREATE DATABASE \"{name}\""))
+            .execute(&admin)
+            .await
+            .is_ok();
+        admin.close().await;
+        if created {
+            if let Ok(pool) = connect_pg(&base_url, &name).await {
+                let db = Database::Postgres(pool);
+                if db.run_migrations().await.is_ok() {
+                    return Some(PgFixture {
+                        db,
+                        private: Some(name),
+                        base_url,
+                        gate: None,
+                    });
+                }
+                db.close().await;
+            }
+            // Provisioning failed after the CREATE — do not leave it behind.
+            drop_pg_database(&base_url, &name).await;
+        }
+    }
+
+    // Fallback: the one shared database, one test at a time.
+    let gate = SHARED_PG_GATE.lock().await;
+    let db = connect(&base_url).await.expect("connect pg");
     db.run_migrations().await.expect("migrate pg");
-    Some(db)
+    reset_shared_pg(&db).await;
+    Some(PgFixture {
+        db,
+        private: None,
+        base_url,
+        gate: Some(gate),
+    })
 }
 
 async fn for_each_engine<F, Fut>(f: F)
@@ -36,29 +192,12 @@ where
 {
     let (_d, sqlite) = sqlite_db().await;
     f(sqlite).await;
-    if let Some(pg) = pg_db().await {
-        // Clear shared PG fixtures.
-        if let Database::Postgres(pool) = &pg {
-            for stmt in [
-                "DELETE FROM wallet_balances",
-                "DELETE FROM wallets",
-                "DELETE FROM refresh_tokens",
-                "DELETE FROM auth_tokens",
-                "DELETE FROM consumer_events",
-                "DELETE FROM ledger_entries",
-                "DELETE FROM settlements",
-                "DELETE FROM deposits",
-                "DELETE FROM withdrawals",
-                "DELETE FROM outbox_events",
-                "DELETE FROM idempotency_keys",
-                "DELETE FROM users",
-            ] {
-                sqlx::query(stmt).execute(pool).await.expect("reset");
-            }
-        }
-        f(pg.clone()).await;
-        pg.close().await;
-    }
+
+    let Some(fixture) = pg_fixture().await else {
+        return;
+    };
+    f(fixture.db.clone()).await;
+    fixture.teardown().await;
 }
 
 /// Provision wallet with initial available balance via settlement credit.
