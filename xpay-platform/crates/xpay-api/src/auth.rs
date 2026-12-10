@@ -38,11 +38,32 @@ pub const MIN_PASSWORD_LEN: usize = 8;
 #[derive(Clone)]
 pub struct AppState {
     pub db: Database,
+    /// TXT lookup for custom-domain verification (injectable in tests).
+    pub txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
 }
 
-/// Build the application router around a database handle.
+/// Build the application router around a database handle, wiring the
+/// system DNS resolver for domain verification.
 pub fn app(db: Database) -> Router {
-    let state = AppState { db };
+    let txt: std::sync::Arc<dyn crate::tenancy::TxtResolver> =
+        match crate::tenancy::SystemTxtResolver::new() {
+            Ok(r) => std::sync::Arc::new(r),
+            Err(err) => {
+                // No system resolver config: domain verify will fail closed
+                // with the lookup error; everything else keeps working.
+                tracing::warn!(error = %err, "system TXT resolver unavailable");
+                std::sync::Arc::new(crate::tenancy::UnavailableTxtResolver(err))
+            }
+        };
+    app_with_resolver(db, txt)
+}
+
+/// Build the router with an injected TXT resolver (tests use a stub).
+pub fn app_with_resolver(
+    db: Database,
+    txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
+) -> Router {
+    let state = AppState { db, txt };
     Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -55,9 +76,12 @@ pub fn app(db: Database) -> Router {
         .route("/wallets/{id}", get(get_wallet))
         .route("/admin/users", get(admin_list_users))
         .route("/admin/users/{id}/freeze", post(admin_freeze_user))
-        // Phase 14 tenancy (D10): onboarding + membership reads
+        // Phase 14 tenancy (D10): onboarding + membership reads.
+        // `/tenants/{id}/members` is registered by crate::tenancy together
+        // with its POST sibling (axum rejects overlapping paths on merge).
         .route("/tenants", get(list_tenants).post(create_tenant_route))
-        .route("/tenants/{id}/members", get(list_tenant_members_route))
+        .merge(crate::billing::billing_routes())
+        .merge(crate::tenancy::tenancy_routes())
         .merge(crate::routes::financial_routes())
         .with_state(state)
 }
@@ -97,6 +121,12 @@ fn db_status(err: &DbError) -> StatusCode {
         DbError::Domain(DomainError::WeakPassword) => StatusCode::UNPROCESSABLE_ENTITY,
         DbError::Domain(DomainError::InvalidEmail(_)) => StatusCode::UNPROCESSABLE_ENTITY,
         DbError::Domain(DomainError::UnknownRole(_)) => StatusCode::UNPROCESSABLE_ENTITY,
+        DbError::Domain(DomainError::QuotaExceeded { .. }) => StatusCode::PAYMENT_REQUIRED,
+        // InvalidConfig covers caller-supplied shape errors (bad amount,
+        // unknown tenant role, unknown plan field, …) — a client fix, not
+        // a server fault.
+        DbError::Domain(DomainError::InvalidConfig { .. }) => StatusCode::UNPROCESSABLE_ENTITY,
+        DbError::Domain(DomainError::LastOwner) => StatusCode::CONFLICT,
         // Unique email on register → conflict
         DbError::Sqlx(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => {
             StatusCode::CONFLICT
@@ -694,7 +724,7 @@ async fn admin_freeze_user(
 // Tenancy (Phase 14, D10): create tenant, list memberships, list members
 // ---------------------------------------------------------------------------
 
-fn tenant_json(t: &xpay_db::TenantRow, membership_role: &str) -> serde_json::Value {
+pub(crate) fn tenant_json(t: &xpay_db::TenantRow, membership_role: &str) -> serde_json::Value {
     json!({
         "id": t.id,
         "slug": t.slug,
@@ -787,7 +817,7 @@ async fn list_tenants(State(state): State<AppState>, headers: HeaderMap) -> Resp
 
 /// `GET /tenants/{id}/members` — members of a tenant; non-members get 404
 /// (existence hidden), members without owner/admin get 403.
-async fn list_tenant_members_route(
+pub(crate) async fn list_tenant_members_route(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(tenant_id): Path<String>,

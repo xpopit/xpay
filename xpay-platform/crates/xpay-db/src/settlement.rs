@@ -1000,8 +1000,26 @@ impl Database {
         }
         let id = Uuid::new_v4().to_string();
         let now = now_rfc3339();
+        let period = crate::billing::current_period_ym();
+        let limit = self.quota_limit(tenant_id, "deposits_count").await?;
+        // One transaction: quota bump (row lock = race-safe check), insert,
+        // volume meter. Over-quota rolls back and writes nothing (402).
         match self {
             Database::Sqlite(pool) => {
+                let mut tx = pool.begin().await.map_err(map_sqlx)?;
+                let used = self
+                    .bump_usage(tenant_id, &period, "deposits_count", 1, &mut tx)
+                    .await?;
+                if let Some(limit) = limit {
+                    if used > limit {
+                        tx.rollback().await.map_err(map_sqlx)?;
+                        return Err(DomainError::QuotaExceeded {
+                            metric: "deposits_count".into(),
+                            limit,
+                        }
+                        .into());
+                    }
+                }
                 sqlx::query(
                     "INSERT INTO deposits (id, user_id, tenant_id, status, reference, amount, currency, created_at, updated_at) \
                      VALUES (?, ?, ?, 'CREATED', ?, ?, ?, ?, ?)",
@@ -1014,11 +1032,28 @@ impl Database {
                 .bind(currency)
                 .bind(&now)
                 .bind(&now)
-                .execute(pool)
+                .execute(&mut *tx)
                 .await
                 .map_err(map_sqlx)?;
+                self.bump_usage(tenant_id, &period, "deposits_volume", amount, &mut tx)
+                    .await?;
+                tx.commit().await.map_err(map_sqlx)?;
             }
             Database::Postgres(pool) => {
+                let mut tx = pool.begin().await.map_err(map_sqlx)?;
+                let used = self
+                    .bump_usage_pg(tenant_id, &period, "deposits_count", 1, &mut tx)
+                    .await?;
+                if let Some(limit) = limit {
+                    if used > limit {
+                        tx.rollback().await.map_err(map_sqlx)?;
+                        return Err(DomainError::QuotaExceeded {
+                            metric: "deposits_count".into(),
+                            limit,
+                        }
+                        .into());
+                    }
+                }
                 sqlx::query(
                     "INSERT INTO deposits (id, user_id, tenant_id, status, reference, amount, currency, created_at, updated_at) \
                      VALUES ($1, $2, $3, 'CREATED', $4, $5, $6, $7, $8)",
@@ -1031,9 +1066,12 @@ impl Database {
                 .bind(currency)
                 .bind(&now)
                 .bind(&now)
-                .execute(pool)
+                .execute(&mut *tx)
                 .await
                 .map_err(map_sqlx)?;
+                self.bump_usage_pg(tenant_id, &period, "deposits_volume", amount, &mut tx)
+                    .await?;
+                tx.commit().await.map_err(map_sqlx)?;
             }
         }
         self.get_deposit(&id, tenant_id)
@@ -1156,8 +1194,25 @@ impl Database {
         }
         let id = Uuid::new_v4().to_string();
         let now = now_rfc3339();
+        let period = crate::billing::current_period_ym();
+        let limit = self.quota_limit(tenant_id, "withdrawals_count").await?;
+        // Same transactional pattern as create_deposit (plan 02).
         match self {
             Database::Sqlite(pool) => {
+                let mut tx = pool.begin().await.map_err(map_sqlx)?;
+                let used = self
+                    .bump_usage(tenant_id, &period, "withdrawals_count", 1, &mut tx)
+                    .await?;
+                if let Some(limit) = limit {
+                    if used > limit {
+                        tx.rollback().await.map_err(map_sqlx)?;
+                        return Err(DomainError::QuotaExceeded {
+                            metric: "withdrawals_count".into(),
+                            limit,
+                        }
+                        .into());
+                    }
+                }
                 sqlx::query(
                     "INSERT INTO withdrawals (id, user_id, tenant_id, status, amount, currency, created_at, updated_at) \
                      VALUES (?, ?, ?, 'REQUESTED', ?, ?, ?, ?)",
@@ -1169,11 +1224,28 @@ impl Database {
                 .bind(currency)
                 .bind(&now)
                 .bind(&now)
-                .execute(pool)
+                .execute(&mut *tx)
                 .await
                 .map_err(map_sqlx)?;
+                self.bump_usage(tenant_id, &period, "withdrawals_volume", amount, &mut tx)
+                    .await?;
+                tx.commit().await.map_err(map_sqlx)?;
             }
             Database::Postgres(pool) => {
+                let mut tx = pool.begin().await.map_err(map_sqlx)?;
+                let used = self
+                    .bump_usage_pg(tenant_id, &period, "withdrawals_count", 1, &mut tx)
+                    .await?;
+                if let Some(limit) = limit {
+                    if used > limit {
+                        tx.rollback().await.map_err(map_sqlx)?;
+                        return Err(DomainError::QuotaExceeded {
+                            metric: "withdrawals_count".into(),
+                            limit,
+                        }
+                        .into());
+                    }
+                }
                 sqlx::query(
                     "INSERT INTO withdrawals (id, user_id, tenant_id, status, amount, currency, created_at, updated_at) \
                      VALUES ($1, $2, $3, 'REQUESTED', $4, $5, $6, $7)",
@@ -1185,9 +1257,12 @@ impl Database {
                 .bind(currency)
                 .bind(&now)
                 .bind(&now)
-                .execute(pool)
+                .execute(&mut *tx)
                 .await
                 .map_err(map_sqlx)?;
+                self.bump_usage_pg(tenant_id, &period, "withdrawals_volume", amount, &mut tx)
+                    .await?;
+                tx.commit().await.map_err(map_sqlx)?;
             }
         }
         self.get_withdrawal(&id, tenant_id)

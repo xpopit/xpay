@@ -5,6 +5,8 @@
 //! SSE event stream.
 
 pub mod auth;
+pub mod billing;
 pub mod routes;
+pub mod tenancy;
 
-pub use auth::{app, AppState};
+pub use auth::{app, app_with_resolver, AppState};

@@ -38,6 +38,36 @@ pub struct MembershipRow {
     pub created_at: String,
 }
 
+/// A custom-domain row (`tenant_domains`).
+#[derive(Debug, Clone)]
+pub struct TenantDomainRow {
+    pub domain: String,
+    pub tenant_id: String,
+    pub verified_at: Option<String>,
+    pub verification_token: String,
+    pub created_at: String,
+}
+
+fn domain_from_sqlite(row: &sqlx::sqlite::SqliteRow) -> TenantDomainRow {
+    TenantDomainRow {
+        domain: row.get("domain"),
+        tenant_id: row.get("tenant_id"),
+        verified_at: row.get("verified_at"),
+        verification_token: row.get("verification_token"),
+        created_at: row.get("created_at"),
+    }
+}
+
+fn domain_from_pg(row: &sqlx::postgres::PgRow) -> TenantDomainRow {
+    TenantDomainRow {
+        domain: row.get("domain"),
+        tenant_id: row.get("tenant_id"),
+        verified_at: row.get("verified_at"),
+        verification_token: row.get("verification_token"),
+        created_at: row.get("created_at"),
+    }
+}
+
 fn tenant_from_sqlite(row: &sqlx::sqlite::SqliteRow) -> TenantRow {
     TenantRow {
         id: row.get("id"),
@@ -371,6 +401,297 @@ impl Database {
                     .collect())
             }
         }
+    }
+    /// Add an existing active user to a tenant (14-04, direct add — no
+    /// invite token until a delivery channel is decided). Errors:
+    /// `InvalidConfig` for an unknown role, `InvalidUserState` when the
+    /// target user is not active, unique-violation (mapped to conflict by
+    /// the API) when the membership already exists.
+    pub async fn add_member(
+        &self,
+        tenant_id: &str,
+        user_id: &str,
+        role: &str,
+    ) -> Result<MembershipRow, DbError> {
+        if !matches!(role, "owner" | "admin" | "member") {
+            return Err(DomainError::InvalidConfig {
+                field: "role",
+                reason: format!("unknown tenant role {role}"),
+            }
+            .into());
+        }
+        // Target must be an active platform user.
+        let target = self
+            .get_user_by_id(user_id)
+            .await?
+            .ok_or_else(|| DbError::Domain(DomainError::NotFound))?;
+        if !target.status.can_login() {
+            return Err(DomainError::InvalidUserState.into());
+        }
+        let now = chrono::Utc::now().to_rfc3339();
+        match self {
+            Database::Sqlite(pool) => {
+                sqlx::query(
+                    "INSERT INTO tenant_members (tenant_id, user_id, role, status, created_at)                      VALUES (?, ?, ?, 'active', ?)",
+                )
+                .bind(tenant_id)
+                .bind(user_id)
+                .bind(role)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(map_err)?;
+            }
+            Database::Postgres(pool) => {
+                sqlx::query(
+                    "INSERT INTO tenant_members (tenant_id, user_id, role, status, created_at)                      VALUES ($1, $2, $3, 'active', $4)",
+                )
+                .bind(tenant_id)
+                .bind(user_id)
+                .bind(role)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(map_err)?;
+            }
+        }
+        self.get_membership(tenant_id, user_id)
+            .await?
+            .ok_or_else(|| DbError::Domain(DomainError::NotFound))
+    }
+
+    /// Remove a membership. Refuses to remove the last `owner` (conflict);
+    /// a missing membership is `NotFound`.
+    pub async fn remove_member(&self, tenant_id: &str, user_id: &str) -> Result<(), DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                let mut tx = pool.begin().await.map_err(map_err)?;
+                let role = sqlx::query(
+                    "SELECT role FROM tenant_members WHERE tenant_id = ? AND user_id = ?",
+                )
+                .bind(tenant_id)
+                .bind(user_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(map_err)?
+                .map(|r| r.get::<String, _>("role"));
+                let Some(role) = role else {
+                    return Err(DomainError::NotFound.into());
+                };
+                if role == "owner" {
+                    let owners: i64 = sqlx::query_scalar(
+                        "SELECT COUNT(*) FROM tenant_members WHERE tenant_id = ? AND role = 'owner'",
+                    )
+                    .bind(tenant_id)
+                    .fetch_one(&mut *tx)
+                    .await
+                    .map_err(map_err)?;
+                    if owners <= 1 {
+                        return Err(DomainError::LastOwner.into());
+                    }
+                }
+                sqlx::query("DELETE FROM tenant_members WHERE tenant_id = ? AND user_id = ?")
+                    .bind(tenant_id)
+                    .bind(user_id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(map_err)?;
+                tx.commit().await.map_err(map_err)?;
+            }
+            Database::Postgres(pool) => {
+                let mut tx = pool.begin().await.map_err(map_err)?;
+                let role = sqlx::query(
+                    "SELECT role FROM tenant_members WHERE tenant_id = $1 AND user_id = $2",
+                )
+                .bind(tenant_id)
+                .bind(user_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(map_err)?
+                .map(|r| r.get::<String, _>("role"));
+                let Some(role) = role else {
+                    return Err(DomainError::NotFound.into());
+                };
+                if role == "owner" {
+                    let owners: i64 = sqlx::query_scalar(
+                        "SELECT COUNT(*) FROM tenant_members WHERE tenant_id = $1 AND role = 'owner'",
+                    )
+                    .bind(tenant_id)
+                    .fetch_one(&mut *tx)
+                    .await
+                    .map_err(map_err)?;
+                    if owners <= 1 {
+                        return Err(DomainError::LastOwner.into());
+                    }
+                }
+                sqlx::query("DELETE FROM tenant_members WHERE tenant_id = $1 AND user_id = $2")
+                    .bind(tenant_id)
+                    .bind(user_id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(map_err)?;
+                tx.commit().await.map_err(map_err)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Claim a custom domain for a tenant (14-03). The domain is globally
+    /// unique — a claim by another tenant is a unique violation (conflict
+    /// at the API layer).
+    pub async fn create_domain(
+        &self,
+        tenant_id: &str,
+        domain: &str,
+        verification_token: &str,
+    ) -> Result<TenantDomainRow, DbError> {
+        let now = chrono::Utc::now().to_rfc3339();
+        match self {
+            Database::Sqlite(pool) => {
+                sqlx::query(
+                    "INSERT INTO tenant_domains (domain, tenant_id, verified_at, verification_token, created_at) \
+                     VALUES (?, ?, NULL, ?, ?)",
+                )
+                .bind(domain)
+                .bind(tenant_id)
+                .bind(verification_token)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(map_err)?;
+            }
+            Database::Postgres(pool) => {
+                sqlx::query(
+                    "INSERT INTO tenant_domains (domain, tenant_id, verified_at, verification_token, created_at) \
+                     VALUES ($1, $2, NULL, $3, $4)",
+                )
+                .bind(domain)
+                .bind(tenant_id)
+                .bind(verification_token)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(map_err)?;
+            }
+        }
+        self.get_domain(domain)
+            .await?
+            .ok_or_else(|| DbError::Domain(DomainError::NotFound))
+    }
+
+    /// One domain row by its (globally unique) domain name.
+    pub async fn get_domain(&self, domain: &str) -> Result<Option<TenantDomainRow>, DbError> {
+        const COLS: &str = "domain, tenant_id, verified_at, verification_token, created_at";
+        match self {
+            Database::Sqlite(pool) => {
+                let row = sqlx::query(&format!(
+                    "SELECT {COLS} FROM tenant_domains WHERE domain = ?"
+                ))
+                .bind(domain)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(row.as_ref().map(domain_from_sqlite))
+            }
+            Database::Postgres(pool) => {
+                let row = sqlx::query(&format!(
+                    "SELECT {COLS} FROM tenant_domains WHERE domain = $1"
+                ))
+                .bind(domain)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(row.as_ref().map(domain_from_pg))
+            }
+        }
+    }
+
+    /// All domains claimed by a tenant, oldest first.
+    pub async fn list_domains(&self, tenant_id: &str) -> Result<Vec<TenantDomainRow>, DbError> {
+        const COLS: &str = "domain, tenant_id, verified_at, verification_token, created_at";
+        match self {
+            Database::Sqlite(pool) => {
+                let rows = sqlx::query(&format!(
+                    "SELECT {COLS} FROM tenant_domains WHERE tenant_id = ? ORDER BY created_at, domain"
+                ))
+                .bind(tenant_id)
+                .fetch_all(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(rows.iter().map(domain_from_sqlite).collect())
+            }
+            Database::Postgres(pool) => {
+                let rows = sqlx::query(&format!(
+                    "SELECT {COLS} FROM tenant_domains WHERE tenant_id = $1 ORDER BY created_at, domain"
+                ))
+                .bind(tenant_id)
+                .fetch_all(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(rows.iter().map(domain_from_pg).collect())
+            }
+        }
+    }
+
+    /// Stamp `verified_at` (idempotent — keeps the first stamp) for a
+    /// domain owned by the tenant. Returns false when the row is not the
+    /// tenant's (existence hidden by the caller).
+    pub async fn mark_domain_verified(
+        &self,
+        tenant_id: &str,
+        domain: &str,
+    ) -> Result<bool, DbError> {
+        let now = chrono::Utc::now().to_rfc3339();
+        let affected = match self {
+            Database::Sqlite(pool) => sqlx::query(
+                "UPDATE tenant_domains SET verified_at = COALESCE(verified_at, ?) \
+                     WHERE domain = ? AND tenant_id = ?",
+            )
+            .bind(&now)
+            .bind(domain)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+            Database::Postgres(pool) => sqlx::query(
+                "UPDATE tenant_domains SET verified_at = COALESCE(verified_at, $1) \
+                     WHERE domain = $2 AND tenant_id = $3",
+            )
+            .bind(&now)
+            .bind(domain)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+        };
+        Ok(affected == 1)
+    }
+
+    /// Remove a domain claim. `false` when it is not the tenant's row.
+    pub async fn delete_domain(&self, tenant_id: &str, domain: &str) -> Result<bool, DbError> {
+        let affected = match self {
+            Database::Sqlite(pool) => {
+                sqlx::query("DELETE FROM tenant_domains WHERE domain = ? AND tenant_id = ?")
+                    .bind(domain)
+                    .bind(tenant_id)
+                    .execute(pool)
+                    .await
+                    .map_err(map_err)?
+                    .rows_affected()
+            }
+            Database::Postgres(pool) => {
+                sqlx::query("DELETE FROM tenant_domains WHERE domain = $1 AND tenant_id = $2")
+                    .bind(domain)
+                    .bind(tenant_id)
+                    .execute(pool)
+                    .await
+                    .map_err(map_err)?
+                    .rows_affected()
+            }
+        };
+        Ok(affected == 1)
     }
 }
 
