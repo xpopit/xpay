@@ -20,7 +20,7 @@ export default function Page() {
         </h1>
         <p className="lead">
           {
-            "Choose a provider for what it actually supports. Paymux keeps provider-specific differences visible."
+            "Choose a provider for what it actually supports. xPay keeps provider-specific differences visible."
           }
         </p>
       </section>
@@ -122,7 +122,7 @@ export default function Page() {
         </div>
         <p>
           {
-            "Whop acts as merchant of record; Paymux does not issue GST invoices for Whop payments. Payment methods, currencies and mandate caps also vary by connector."
+            "Whop acts as merchant of record; xPay does not issue GST invoices for Whop payments. Payment methods, currencies and mandate caps also vary by connector."
           }
         </p>
         <SiteLink className="text-link" href="/docs/capabilities">

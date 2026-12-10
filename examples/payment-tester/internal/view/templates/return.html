@@ -1,0 +1,24 @@
+{{define "return.html"}}
+<section class="panel">
+  <h1>กลับจาก checkout</h1>
+  <p class="lead">ค่า <span class="mono">status</span> ใน URL เป็นแค่ convenience — ยืนยันด้วย API ด้านล่าง</p>
+  <table>
+    <tr><th>query status</th><td class="status {{.Return.Status}}">{{.Return.Status}}</td></tr>
+    <tr><th>payment id</th><td class="mono">{{.Return.PaymentID}}</td></tr>
+  </table>
+</section>
+{{if .Payment}}
+<section class="panel">
+  <h1>สถานะจาก API</h1>
+  <table>
+    <tr><th>status</th><td class="status {{.Payment.Status}}">{{.Payment.Status}}</td></tr>
+    <tr><th>amount</th><td>{{.Payment.Amount}} {{.Payment.Currency}}</td></tr>
+    <tr><th>received</th><td>{{.Payment.AmountReceived}}</td></tr>
+  </table>
+  <div class="actions">
+    <a class="btn" href="/payments/{{.Payment.ID}}">ดูรายละเอียด / refund</a>
+    <a class="btn secondary" href="/">สร้างใหม่</a>
+  </div>
+</section>
+{{end}}
+{{end}}

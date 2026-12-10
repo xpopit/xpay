@@ -1,0 +1,35 @@
+{
+  "folders": [
+    {
+      "name": "xPay · main",
+      "path": "."
+    },
+    {
+      "name": "frontend",
+      "path": "../xPay-frontend"
+    },
+    {
+      "name": "backend",
+      "path": "../xPay-backend"
+    },
+    {
+      "name": "connectors",
+      "path": "../xPay-connectors"
+    },
+    {
+      "name": "modules",
+      "path": "../xPay-modules"
+    },
+    {
+      "name": "payment-tester",
+      "path": "../xPay-payment-tester"
+    }
+  ],
+  "settings": {
+    "git.autoRepositoryDetection": true,
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/.xpay": true
+    }
+  }
+}

@@ -353,7 +353,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-chromium-${{ hashFiles('frontend/bun.lock') }}
       - run: bun install --cwd frontend --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium
+      - run: bun x playwright install --with-deps chromium
         working-directory: frontend
       - run: bun run --cwd frontend test:home
       - name: Save the Go cache (main only)

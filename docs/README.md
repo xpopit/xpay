@@ -1,10 +1,14 @@
-# Paymux documentation
+# xPay documentation
 
-Paymux is a self-hosted payment hub between your applications and payment providers. It gives each application one API for payments and related operations while preserving provider-specific capabilities and limitations.
+xPay is a self-hosted payment hub between your applications and payment providers. It gives each application one API for payments and related operations while preserving provider-specific capabilities and limitations.
 
 These guides describe the implementation in this repository. Connector capability declarations are not evidence of live-provider certification: consult the [provider verification checklist](provider-verification.md) before production use.
 
 ## Start here
+
+- [MASTER PROMPT — XPay Platform](MASTER-PROMPT-XPAY-PLATFORM.md)
+
+[คู่มือใช้งานภาษาไทย](xpay-guide-th.md) สำหรับ Docker, PromptPay Checkout, เว็บทดสอบฝาก–ถอน และ SMS Monitor
 
 1. [Installation](installation.md): build or download the hub and understand the separate public website.
 2. [Simulator quickstart](quickstart.md): create an app, receive an event, make a test payment, and issue a refund without a bank account.
@@ -39,6 +43,7 @@ These guides describe the implementation in this repository. Connector capabilit
 - [Access control](access-control.md): roles, API key scopes, payouts, logs, key rotation and single sign-on.
 - [Connecting an AI client (MCP)](mcp.md): the OAuth MCP endpoint, consent, scopes, refund caps, the IP allowlist and revocation.
 - [Development](development.md): building, testing, architecture rules and the public website.
+- [Dev worktrees](dev-worktrees.md): sibling checkouts for frontend / backend / modules over SSH.
 
 ## API reference and examples
 

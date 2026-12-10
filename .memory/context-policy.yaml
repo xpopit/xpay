@@ -1,0 +1,147 @@
+# context-policy.yaml — brief §09 policy shape + D-05 task classes + owner workflow rules.
+# NOTE: token budgets below are Phase 6 calibration starting values, not fixed limits.
+version: 1
+
+runtime:
+  agent: zcode
+  workflow: gsd
+
+context:
+  strategy: adaptive
+
+  budgets:
+    small_task: 4000
+    bug_fix: 8000
+    feature: 16000
+    architecture: 32000
+    refactoring: 48000
+    full_audit: 64000
+
+  reserve_output_tokens: true
+
+  protected:
+    - mandatory_rules
+    - owner_decisions
+    - security_constraints
+    - business_invariants
+    - active_requirements
+    - acceptance_criteria
+    - failing_assertions
+    - active_task_state
+
+  compression:
+    enabled: true
+    deduplicate: true
+    preserve_source_references: true
+    preserve_raw_artifacts: true
+    fixed_compression_ratio: false
+
+  checkpoint:
+    before_compaction: true
+    after_task: true
+    after_verification: true
+    before_session_end: true
+
+retrieval:
+  strategy: hybrid
+  initial_top_k: 5
+  adaptive_top_k: true
+  verified_first: true
+  validate_revision: true
+
+qa:
+  require_evidence: true
+  pass_only: true
+
+task_classes:
+  research:
+    budget_tokens: 80000
+    mandatory_load:
+      - AGENTS.md
+      - .planning/STATE.md
+      - .planning/ROADMAP.md
+      - .planning/REQUIREMENTS.md
+    retrieval_depth:
+      - requirements
+      - decisions
+      - exact-text
+      - semantic
+      - full-file
+  implement:
+    budget_tokens: 60000
+    mandatory_load:
+      - AGENTS.md
+      - .planning/STATE.md
+      - .planning/phases/*/*-PLAN.md
+    retrieval_depth:
+      - requirements
+      - decisions
+      - symbol
+      - definition-reference
+      - exact-text
+  debug:
+    budget_tokens: 40000
+    mandatory_load:
+      - AGENTS.md
+      - .planning/STATE.md
+      - .planning/phases/*/*-PLAN.md
+    retrieval_depth:
+      - decisions
+      - symbol
+      - definition-reference
+      - exact-text
+      - full-file
+  review:
+    budget_tokens: 40000
+    mandatory_load:
+      - AGENTS.md
+      - .planning/STATE.md
+      - .planning/phases/*/*-PLAN.md
+    retrieval_depth:
+      - requirements
+      - decisions
+      - symbol
+      - definition-reference
+      - dependency-graph
+      - change-impact
+  qa:
+    budget_tokens: 30000
+    mandatory_load:
+      - AGENTS.md
+      - .planning/STATE.md
+      - .planning/REQUIREMENTS.md
+    retrieval_depth:
+      - requirements
+      - decisions
+      - exact-text
+  checkpoint:
+    budget_tokens: 50000
+    mandatory_load:
+      - AGENTS.md
+      - .planning/STATE.md
+      - .planning/ROADMAP.md
+    retrieval_depth:
+      - requirements
+      - decisions
+
+workflow_rules:
+  - rule: source-code
+    mechanism: AgenticCodebase symbol-first retrieval before full-file reads
+  - rule: cli-output
+    mechanism: RTK filter over CLI output with exit codes and errors preserved
+  - rule: work-history
+    mechanism: GSD STATE.md as work history, not chat history
+  - rule: requirements
+    mechanism: REQ-ID lookup in .planning/REQUIREMENTS.md
+  - rule: error-log
+    mechanism: retrieve only the relevant error and stack trace
+  - rule: past-solutions
+    mechanism: memory RAG over verified records first
+  - rule: context-full
+    mechanism: checkpoint, then continue in a fresh context
+  - rule: cross-session
+    mechanism: resume from GSD STATE.md and plan artifacts
+  - rule: repeated-work
+    mechanism: skill plus verified case for repeated work
+  - rule: repeated-prompt
+    mechanism: prompt caching when the provider supports it

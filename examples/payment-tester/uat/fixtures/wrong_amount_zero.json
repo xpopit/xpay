@@ -1,0 +1,6 @@
+{
+  "amount": 0,
+  "currency": "INR",
+  "order_ref": "uat-bad-amount-zero",
+  "description": "UAT wrong amount: zero"
+}

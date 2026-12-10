@@ -1,0 +1,34 @@
+---
+description: Six-phase agent memory workflow and acceptance criteria for xPay
+alwaysApply: true
+---
+
+# Agent memory workflow
+
+Follow AGENTS.md and use .planning/ROADMAP.md and .planning/STATE.md for GSD implementation status. Map the phases below to GSD by deliverable.
+
+## Phase 1 — Persistent Task State
+
+- Save a checkpoint in .memory/checkpoints/ before context reset or handoff and after verification. Record the current goal, requirement IDs, plan step, Git revision, decisions, verification evidence, blockers, and next action.
+- Record explicit Owner Decisions in .memory/DECISIONS.jsonl with source and revision. Preserve Core Rules from AGENTS.md and .memory/INVARIANTS.md. Resume from GSD state and validate the checkpoint against the current checkout.
+
+## Phase 2 — Token Optimization
+
+- Use RTK for supported commands and verify that it preserves exit status and diagnostic details. Enable Headroom only after verifying compatibility with the active runtime and provider. Fall back to ordinary command output and context handling if verification fails.
+- Preserve Protected Context from .memory/context-policy.yaml, including mandatory rules, owner decisions, security constraints, business invariants, active requirements, acceptance criteria, failing assertions, and active task state. Keep source references and measure token use against a baseline.
+
+## Phase 3 — Shared Memory MCP
+
+- Build a Go MCP server backed by PostgreSQL and pgvector for storing and searching project memory. Scope reads and writes to the authorized project, keep source and verification metadata, and exclude secrets and payment data from memory ingestion.
+
+## Phase 4 — Code Intelligence
+
+- Query AgenticCodebase for symbols, definitions, references, and dependencies. Combine exact-text and semantic retrieval in Hybrid Search. Use dependency and reference results to assess Change Impact, and confirm findings against the current checkout when an index is stale or unavailable.
+
+## Phase 5 — Local Memory Agent
+
+- Run Qwen3 on AI Box for Extraction, Classification, and Summarization. Treat generated records as candidates, keep their source references, and verify them before promotion to shared memory. Apply project data exclusions before sending inputs to AI Box.
+
+## Phase 6 — Memory QA
+
+- Test checkpoint/resume, project isolation, retrieval relevance and freshness, Protected Context retention, and unavailable-tool fallbacks. Record test results and compare token use with a baseline. Mark a phase verified only when its acceptance criteria pass with recorded evidence.

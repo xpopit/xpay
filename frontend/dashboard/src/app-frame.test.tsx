@@ -26,7 +26,7 @@ test("the title bar holds the brand, the tabs and the controls", async () => {
   expect(bar).not.toBeNull();
   expect(within(bar).getByRole("tablist")).toBeTruthy();
   expect(
-    within(bar).getByRole("link", { name: "Paymux overview" }),
+    within(bar).getByRole("link", { name: "xPay overview" }),
   ).toBeTruthy();
   expect(
     within(bar).getByRole("button", { name: "Search and commands" }),
@@ -46,7 +46,7 @@ test("the sidebar drops the brand card and the tagline", async () => {
   expect(side.textContent).not.toContain("Payment workspace");
   expect(side.textContent).not.toContain("Self-hosted infrastructure");
   expect(document.body.textContent).not.toContain("Your infrastructure");
-  expect(document.body.textContent).not.toContain("Paymux control plane");
+  expect(document.body.textContent).not.toContain("xPay control plane");
 });
 
 test("the sidebar can still be collapsed from the title bar", async () => {

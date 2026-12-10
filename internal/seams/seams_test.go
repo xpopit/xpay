@@ -1,6 +1,8 @@
 package seams
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -58,4 +60,31 @@ func TestRepoHasNoViolations(t *testing.T) {
 	if len(v) != 0 {
 		t.Fatalf("violations: %+v", v)
 	}
+}
+
+func TestCheckStopsAtNestedModule(t *testing.T) {
+	root := t.TempDir()
+	nested := filepath.Join(root, "nested")
+	if err := os.Mkdir(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		filepath.Join(root, "go.mod"):   "module example.com/root\n",
+		filepath.Join(nested, "go.mod"): "module example.com/nested\n",
+		filepath.Join(nested, "db.go"):  "package nested\nimport \"database/sql\"\n",
+	}
+	for path, data := range files {
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	violations, err := Check(root, "example.com/root")
+	if err != nil || len(violations) != 0 {
+		t.Fatalf("parent scan: violations=%+v, err=%v", violations, err)
+	}
+	violations, err = Check(nested, "example.com/nested")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantOne(t, violations, "sql-outside-store")
 }

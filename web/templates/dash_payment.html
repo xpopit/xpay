@@ -1,4 +1,4 @@
-{{define "title"}}{{.Title}} - Paymux{{end}}
+{{define "title"}}{{.Title}} - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css">{{end}}
 {{define "mainclass"}}dash{{end}}
 {{define "pt_mark"}}{{if eq . "pass"}}<span aria-hidden="true">✓</span> {{else if eq . "fail"}}<span aria-hidden="true">✕</span> {{end}}{{end}}
@@ -18,7 +18,7 @@
 <section class="payment-timeline">
 <header class="pt-head">
 <div class="pt-head-main">
-<h1 class="pt-heading"><span class="pt-amount">{{.Amount}}</span> <span class="status status-{{.StatusClass}}">{{.Status}}</span>{{if .Fraud}} <span class="risk-tag risk-tag-bad">Fraud</span>{{end}}{{if .Held}} <span class="risk-tag risk-tag-bad" title="The card is authorized but not charged until Paymux captures it">Held{{if .HeldBy}} until {{.HeldBy}}{{end}}</span>{{end}} <span class="mode mode-{{.Mode}}">{{.Mode}}</span></h1>
+<h1 class="pt-heading"><span class="pt-amount">{{.Amount}}</span> <span class="status status-{{.StatusClass}}">{{.Status}}</span>{{if .Fraud}} <span class="risk-tag risk-tag-bad">Fraud</span>{{end}}{{if .Held}} <span class="risk-tag risk-tag-bad" title="The card is authorized but not charged until xPay captures it">Held{{if .HeldBy}} until {{.HeldBy}}{{end}}</span>{{end}} <span class="mode mode-{{.Mode}}">{{.Mode}}</span></h1>
 <p class="pt-id"><code>{{.ID}}</code>{{if .OrderRef}} · <code>{{.OrderRef}}</code>{{end}} · {{.App}} · {{.Created}}</p>
 <p class="pt-chips">
 <span class="pt-hchip" title="Paid with">{{template "pt_i" "card"}}{{with .Glance.PaidWith}}{{.}}{{else}}Not tried yet{{end}}{{with .Glance.PaidWithNote}} <small>{{.}}</small>{{end}}</span>
@@ -167,7 +167,7 @@
 </form>
 <form method="post" action="/dashboard/payments/{{.ID}}/simulate-refund" class="stack">
 <input type="hidden" name="csrf" value="{{$.CSRF}}">
-<p class="muted">Or refund it the way a person would in the provider's own dashboard: Paymux is not asked, and books the refund when it hears of it.</p>
+<p class="muted">Or refund it the way a person would in the provider's own dashboard: xPay is not asked, and books the refund when it hears of it.</p>
 <select name="attempt_id" class="field" aria-label="Attempt to refund">{{range .SimAttempts}}<option value="{{.ID}}">{{.Label}}</option>{{end}}</select>
 <input class="field" name="amount" inputmode="decimal" placeholder="Amount in {{.Currency}} (blank = what is left)">
 <button class="btn" type="submit">Refund from the provider's dashboard</button>

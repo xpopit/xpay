@@ -30,7 +30,7 @@ test("every published guide renders with working anchors in both themes", async 
     ).toHaveCount(1);
     await expect(page).toHaveTitle(
       new RegExp(
-        `${guide.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*Paymux documentation`,
+        `${guide.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*xPay documentation`,
       ),
     );
     const anchors = await page

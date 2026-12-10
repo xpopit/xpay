@@ -145,10 +145,6 @@ html.dark p code {
   background: var(--canvas);
   color: var(--ink);
 }
-html.dark .site-head .logo > span {
-  background: #2458d8;
-  color: white;
-}
 .site-head .site-theme-toggle:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;

@@ -23,10 +23,9 @@
 .react-wordmark {
   font: inherit;
 }
-.app-shell .react-logo > span {
+.app-shell .react-logo > img {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
   flex-shrink: 0;
 }
 .app-shell .react-sidebar .react-navigation {
@@ -762,14 +761,9 @@
   font-size: 15px;
   letter-spacing: -0.4px;
 }
-.app-shell .titlebar-brand .react-logo > span {
+.app-shell .titlebar-brand .react-logo > img {
   width: 20px;
   height: 20px;
-  border-radius: 5px;
-}
-.app-shell .titlebar-brand .react-logo svg {
-  width: 14px;
-  height: 14px;
 }
 .app-shell .titlebar-brand .desktop-sidebar-trigger {
   height: 28px;

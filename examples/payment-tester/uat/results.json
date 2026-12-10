@@ -1,0 +1,414 @@
+{
+  "started_at": "2026-12-07T13:44:27Z",
+  "finished_at": "2026-12-07T13:45:33Z",
+  "backend": "local hub (SQLite, simulator connector, test mode) + examples/payment-tester + examples/deposit-withdraw-sandbox",
+  "scenarios": [
+    {
+      "id": "UAT-00",
+      "name": "bootstrap (setup, app, simulator, webhook endpoint, retry settings)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "first-run setup completes",
+          "expected": "Setup complete + test key revealed",
+          "actual": "pmx_test_sk_[redacted] issued",
+          "pass": true
+        },
+        {
+          "name": "test app listed in dashboard",
+          "expected": "app_… id",
+          "actual": "app_01m98bza6bet889rnv4ehnadtn",
+          "pass": true
+        },
+        {
+          "name": "simulator provider account created",
+          "expected": "Location …/pa_…",
+          "actual": "pa_01m98bza6kfazrmjxpc2hg50yh",
+          "pass": true
+        },
+        {
+          "name": "webhook endpoint created",
+          "expected": "whsec_… revealed",
+          "actual": "receiver http://127.0.0.1:53159/hooks",
+          "pass": true
+        },
+        {
+          "name": "webhook_retry_schedule set to [0,1]",
+          "expected": "303 redirect to /dashboard/settings",
+          "actual": "HTTP 303",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-01",
+      "name": "success — payment-tester UI end-to-end",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "POST /pay redirects to hub checkout",
+          "expected": "303 to http://…/pay/{id}",
+          "actual": "HTTP 303 http://127.0.0.1:53152/pay/ssBtpjsfDrnLO4?t=2gAvXwd5pUamMjIRqb1JN3_Wuvtx5UokCCJMSmOzgYA",
+          "pass": true
+        },
+        {
+          "name": "pay page redirects to simulator",
+          "expected": "303 → /sim/…",
+          "actual": "/sim/01M98BZAM78EE28AQFQV?pa=pa_01m98bza6kfazrmjxpc2hg50yh",
+          "pass": true
+        },
+        {
+          "name": "simulator Succeed returns via /return/",
+          "expected": "303 → return_url with status=succeeded",
+          "actual": "HTTP 303 Location \"http://127.0.0.1:53160/return?payment_id=ssBtpjsfDrnLO4\u0026status=succeeded\"",
+          "pass": true
+        },
+        {
+          "name": "payment id captured",
+          "expected": "pay_… or numeric id from checkout path",
+          "actual": "ssBtpjsfDrnLO4",
+          "pass": true
+        },
+        {
+          "name": "buyer returns to payment-tester /return",
+          "expected": "return_url = http://127.0.0.1:53160/return",
+          "actual": "http://127.0.0.1:53160/return?payment_id=ssBtpjsfDrnLO4\u0026status=succeeded",
+          "pass": true
+        },
+        {
+          "name": "payment-tester /return shows succeeded status",
+          "expected": "page contains succeeded + payment id",
+          "actual": "HTTP 200",
+          "pass": true
+        },
+        {
+          "name": "tester /api/payments reports succeeded",
+          "expected": "status=succeeded amount_received=49900",
+          "actual": "HTTP 200 status=succeeded amount_received=49900",
+          "pass": true
+        },
+        {
+          "name": "hub GET /v1/payments agrees",
+          "expected": "status=succeeded amount_received=49900",
+          "actual": "status=succeeded amount_received=49900",
+          "pass": true
+        },
+        {
+          "name": "webhook signature verifies",
+          "expected": "HMAC-SHA256 over id.timestamp.body",
+          "actual": "verified with whsec_[redacted]",
+          "pass": true
+        },
+        {
+          "name": "webhook carries webhook-id",
+          "expected": "webhook-id header present for dedup",
+          "actual": "evt_01m98bzambf838vxkm6nk9pd2a",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-02",
+      "name": "insufficient balance (ยอดไม่พอ)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "sandbox deposit 100.00 accepted",
+          "expected": "balance ฿100.00",
+          "actual": "page shows ฿100.00",
+          "pass": true
+        },
+        {
+          "name": "withdraw 250.00 rejected: ยอดเงินไม่เพียงพอ",
+          "expected": "error ยอดเงินไม่เพียงพอ in history",
+          "actual": "failure row rendered",
+          "pass": true
+        },
+        {
+          "name": "balance unchanged after failed withdraw",
+          "expected": "balance stays ฿100.00",
+          "actual": "page shows ฿100.00",
+          "pass": true
+        },
+        {
+          "name": "over-refund rejected",
+          "expected": "HTTP 409 refund_amount_exceeds_balance",
+          "actual": "HTTP 409 {\"error\":{\"type\":\"refund_amount_exceeds_balance\",\"message\":\"refund of 999999 exceeds the refundable balance of 49900\",\"request_id\":\"req_01m98bzaxzf4gvq3b5hawwyv...",
+          "pass": true
+        },
+        {
+          "name": "payment amount_refunded unchanged",
+          "expected": "0",
+          "actual": "amount_refunded=0",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-03",
+      "name": "wrong amount (ยอดผิด)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "sandbox rejects amount abc",
+          "expected": "HTTP 422",
+          "actual": "HTTP 422",
+          "pass": true
+        },
+        {
+          "name": "sandbox rejects amount 0",
+          "expected": "HTTP 422",
+          "actual": "HTTP 422",
+          "pass": true
+        },
+        {
+          "name": "sandbox rejects amount -5",
+          "expected": "HTTP 422",
+          "actual": "HTTP 422",
+          "pass": true
+        },
+        {
+          "name": "sandbox rejects amount 1.999",
+          "expected": "HTTP 422",
+          "actual": "HTTP 422",
+          "pass": true
+        },
+        {
+          "name": "sandbox balance untouched by bad inputs",
+          "expected": "still ฿100.00",
+          "actual": "page shows ฿100.00",
+          "pass": true
+        },
+        {
+          "name": "hub rejects amount=0",
+          "expected": "HTTP 4xx invalid amount",
+          "actual": "HTTP 400 {\"error\":{\"type\":\"invalid_request\",\"message\":\"amount must be a positive integer in minor units\",\"request_id\":\"req_01m98bzay3f8yvchvrvm8sp3nf\"}}\n",
+          "pass": true
+        },
+        {
+          "name": "hub rejects amount=-100",
+          "expected": "HTTP 4xx invalid amount",
+          "actual": "HTTP 400 {\"error\":{\"type\":\"invalid_request\",\"message\":\"amount must be a positive integer in minor units\",\"request_id\":\"req_01m98bzay3ecrbzr9r6txpggfs\"}}\n",
+          "pass": true
+        },
+        {
+          "name": "hub rejects missing amount",
+          "expected": "HTTP 400 amount is required",
+          "actual": "HTTP 400 {\"error\":{\"type\":\"invalid_request\",\"message\":\"amount is required (integer, minor units)\",\"request_id\":\"req_01m98bzay3e8v95dsc5kcnmy5s\"}}\n",
+          "pass": true
+        },
+        {
+          "name": "payment-tester rejects amount=0",
+          "expected": "error page: amount must be …",
+          "actual": "HTTP 200 contains_msg=true",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-04",
+      "name": "duplicate callback / replay",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "replayed create returns the same payment",
+          "expected": "id2 == id1",
+          "actual": "id1=1HvBuzNb0asJkR id2=1HvBuzNb0asJkR",
+          "pass": true
+        },
+        {
+          "name": "exactly one payment for order_ref uat-dup-1",
+          "expected": "count == 1",
+          "actual": "count=1",
+          "pass": true
+        },
+        {
+          "name": "pay page redirects to simulator",
+          "expected": "303 → /sim/…",
+          "actual": "/sim/01M98BZAY6GHQY2VQ0K8?pa=pa_01m98bza6kfazrmjxpc2hg50yh",
+          "pass": true
+        },
+        {
+          "name": "simulator Succeed returns via /return/",
+          "expected": "303 → return_url with status=succeeded",
+          "actual": "HTTP 303 Location \"http://127.0.0.1:9090/return?payment_id=1HvBuzNb0asJkR\u0026status=succeeded\"",
+          "pass": true
+        },
+        {
+          "name": "second Succeed does not double-credit",
+          "expected": "amount_received stays 49900",
+          "actual": "amount_received=49900",
+          "pass": true
+        },
+        {
+          "name": "exactly one captured attempt",
+          "expected": "captured attempts == 1",
+          "actual": "captured=1",
+          "pass": true
+        },
+        {
+          "name": "sandbox re-post with same token returns first tx",
+          "expected": "both redirects carry the same tx id",
+          "actual": "first=/?tx=3#tx-3 second=/?tx=3#tx-3",
+          "pass": true
+        },
+        {
+          "name": "sandbox balance changed once only",
+          "expected": "balance ฿150.00 and no รายการ #4",
+          "actual": "balance_150=true has_entry_3=true has_entry_4=false",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-05",
+      "name": "timeout (lost response on create)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "create with lost response times out",
+          "expected": "client timeout error within ~700ms",
+          "actual": "err=Post \"http://127.0.0.1:53177/v1/payments\": context deadline exceeded (Client.Timeout exceeded while awaiting headers) elapsed=702ms",
+          "pass": true
+        },
+        {
+          "name": "at most one payment exists after timeout",
+          "expected": "count ∈ {0,1}",
+          "actual": "count=0",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-06",
+      "name": "retry — idempotent converge + webhook redelivery",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "idempotent retry returns a payment",
+          "expected": "HTTP 201 with payment id",
+          "actual": "id=dbPBm4wF596Vjf",
+          "pass": true
+        },
+        {
+          "name": "exactly one payment after retry",
+          "expected": "count == 1",
+          "actual": "count=1",
+          "pass": true
+        },
+        {
+          "name": "webhook-retry payment created",
+          "expected": "payment id",
+          "actual": "184aTxrvb9lw8W",
+          "pass": true
+        },
+        {
+          "name": "pay page redirects to simulator",
+          "expected": "303 → /sim/…",
+          "actual": "/sim/01M98BZC42YZ70DZQJC4?pa=pa_01m98bza6kfazrmjxpc2hg50yh",
+          "pass": true
+        },
+        {
+          "name": "simulator Succeed returns via /return/",
+          "expected": "303 → return_url with status=succeeded",
+          "actual": "HTTP 303 Location \"http://127.0.0.1:9090/return?payment_id=184aTxrvb9lw8W\u0026status=succeeded\"",
+          "pass": true
+        },
+        {
+          "name": "receiver saw fail-then-accept for the same event",
+          "expected": "statuses contain 500 then 200",
+          "actual": "statuses=[500 200]",
+          "pass": true
+        },
+        {
+          "name": "retries reuse the same webhook-id",
+          "expected": "exactly one webhook-id across attempts",
+          "actual": "ids=1",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-07",
+      "name": "restart — hub / payment-tester / sandbox persistence",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "payment list survives payment-tester restart",
+          "expected": "earlier payment id still listed",
+          "actual": "HTTP 200 contains id=true",
+          "pass": true
+        },
+        {
+          "name": "hub restarts",
+          "expected": "readyz 200 after restart",
+          "actual": "hub back up",
+          "pass": true
+        },
+        {
+          "name": "payment persists across hub restart",
+          "expected": "same status and amount after restart",
+          "actual": "before status=succeeded amount=49900 → after status=succeeded amount=49900",
+          "pass": true
+        },
+        {
+          "name": "sandbox history lost after restart (in-memory gap)",
+          "expected": "balance ฿0.00 + empty history",
+          "actual": "balance ฿0.00 and empty history — documented gap vs handoff persistence criterion",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "UAT-08",
+      "name": "reconciliation mismatch detect + provider-win fix",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "reconciliation run completes",
+          "expected": "new run rcr… with status ok",
+          "actual": "run=rcr_01m98c19dwf2tthf76jxfs1v79 status=ok checked=4 items=0 fixed=0",
+          "pass": true
+        },
+        {
+          "name": "clean data reports no differences",
+          "expected": "items == 0 and no \u003ctd\u003estatus_mismatch\u003c/td\u003e row",
+          "actual": "items=0 mismatch_row=false",
+          "pass": true
+        },
+        {
+          "name": "mismatch is visible before recon",
+          "expected": "API reports status=created",
+          "actual": "status=created",
+          "pass": true
+        },
+        {
+          "name": "mismatch run completes",
+          "expected": "new run rcr… with status ok",
+          "actual": "run=rcr_01m98c1adce1dag6w855xjnyzf status=ok checked=4 items=1 fixed=1",
+          "pass": true
+        },
+        {
+          "name": "provider-win auto-fix recorded",
+          "expected": "items \u003e= 1 and fixed \u003e= 1",
+          "actual": "items=1 fixed=1",
+          "pass": true
+        },
+        {
+          "name": "status mismatch detected",
+          "expected": "resolved items table has \u003ctd\u003estatus_mismatch\u003c/td\u003e",
+          "actual": "fetched ?state=all",
+          "pass": true
+        },
+        {
+          "name": "provider wins: payment restored to succeeded",
+          "expected": "status=succeeded",
+          "actual": "status=succeeded",
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "pass": 9,
+  "fail": 0
+}

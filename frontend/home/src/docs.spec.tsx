@@ -66,7 +66,7 @@ describe("documentation experience", () => {
       screen.getByRole("link", { name: "Webhooks" }).getAttribute("href"),
     ).toBe("/docs/webhooks");
     expect(document.title).toBe(
-      "Application integration · Paymux documentation",
+      "Application integration · xPay documentation",
     );
   });
   it("searches body content and shows a usable empty state", async () => {
@@ -86,7 +86,7 @@ describe("documentation experience", () => {
     });
     fireEvent.click(result);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Paymux documentation",
+      "xPay documentation",
     );
     fireEvent.change(search, { target: { value: "not-a-real-topic" } });
     expect(screen.getByRole("status").textContent).toContain("0 guides");
@@ -94,7 +94,7 @@ describe("documentation experience", () => {
       screen.getByRole("button", { name: "Clear documentation search" }),
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Paymux documentation",
+      "xPay documentation",
     );
   });
   it("supports mobile disclosure, adjacent guides and an unknown slug", async () => {

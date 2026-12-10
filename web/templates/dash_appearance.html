@@ -1,4 +1,4 @@
-{{define "title"}}Appearance - Paymux{{end}}
+{{define "title"}}Appearance - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css">{{end}}
 {{define "mainclass"}}dash{{end}}
 {{define "content"}}{{template "dash_open" .}}
@@ -39,7 +39,7 @@
 </ul>
 
 {{if .CanManage}}<h3 id="import">Import a theme</h3>
-<p class="muted">Upload a <code>theme.json</code> exported from another Paymux (up to 64 KB). Only that file is read: stylesheets, templates and images are not imported.</p>
+<p class="muted">Upload a <code>theme.json</code> exported from another xPay (up to 64 KB). Only that file is read: stylesheets, templates and images are not imported.</p>
 {{with .ImportForm}}{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}{{end}}
 <form method="post" action="/dashboard/appearance/themes/import" enctype="multipart/form-data" class="stack">
 <input type="hidden" name="csrf" value="{{.CSRF}}">

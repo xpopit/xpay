@@ -60,7 +60,7 @@ s_react() {
 }
 
 s_playwright() {
-	(cd frontend && bunx playwright install chromium-headless-shell >/dev/null)
+	(cd frontend && bun x playwright install chromium-headless-shell >/dev/null)
 }
 
 s_website() {
@@ -215,7 +215,10 @@ s_redact() {
 
 s_test_sqlite() {
 	step "make test (SQLite)"
-	make test
+	# SQLite only. A PAYMUX_TEST_POSTGRES_URL left in the environment would turn
+	# this step into a second PostgreSQL run, and fail it outright when the
+	# database behind that URL is gone. PostgreSQL runs in s_test_pg.
+	env -u PAYMUX_TEST_POSTGRES_URL make test
 }
 
 s_test_pg() {

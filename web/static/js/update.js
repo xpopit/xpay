@@ -14,10 +14,10 @@
         location.reload();
         return;
       }
-      if (label && s.state === "restarting") label.textContent = s.to + " is installed. Paymux is restarting onto it; this page reloads when it is back.";
+      if (label && s.state === "restarting") label.textContent = s.to + " is installed. xPay is restarting onto it; this page reloads when it is back.";
     } catch (e) {
       down = true;
-      if (label) label.textContent = "Paymux is restarting...";
+      if (label) label.textContent = "xPay is restarting...";
     }
     setTimeout(tick, 1500);
   }

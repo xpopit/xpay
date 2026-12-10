@@ -1,4 +1,4 @@
-{{define "title"}}{{.Title}} - Paymux{{end}}
+{{define "title"}}{{.Title}} - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css">{{end}}
 {{define "mainclass"}}dash{{end}}
 {{define "content"}}{{template "dash_open" .}}
@@ -26,7 +26,7 @@
 <input type="hidden" name="csrf" value="{{$.CSRF}}">
 <label>Certificate file (PKCS#12, .p12 or .pfx)<input class="field" type="file" name="dsc" accept=".p12,.pfx" required></label>
 <label>Password of the file<input class="field" type="password" name="dsc_password" autocomplete="off" required></label>
-<p class="muted">The file is kept encrypted and is never shown again. It must use the older 3DES encryption most certifying authorities issue; if Paymux says it cannot read it, export it again with <code>openssl pkcs12 -export -legacy</code>.</p>
+<p class="muted">The file is kept encrypted and is never shown again. It must use the older 3DES encryption most certifying authorities issue; if xPay says it cannot read it, export it again with <code>openssl pkcs12 -export -legacy</code>.</p>
 <button class="btn" type="submit">{{if .DSCSubject}}Replace{{else}}Upload{{end}} certificate</button>
 </form>
 {{if .DSCSubject}}<form method="post" action="/dashboard/tax-entities/{{.ID}}/dsc/remove"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn danger" type="submit">Remove certificate</button></form>{{end}}{{end}}

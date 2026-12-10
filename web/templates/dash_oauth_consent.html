@@ -1,8 +1,8 @@
-{{define "title"}}Connect {{.Consent.Client}} to Paymux - Paymux{{end}}
+{{define "title"}}Connect {{.Consent.Client}} to xPay - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css">{{end}}
 {{define "mainclass"}}dash{{end}}
 {{define "content"}}{{template "dash_open" .}}
-{{with .Consent}}<h1>Connect {{.Client}} to Paymux</h1>
+{{with .Consent}}<h1>Connect {{.Client}} to xPay</h1>
 <p>It will send you back to <strong>{{.Host}}</strong>. Only continue if you started this from that app.</p>
 {{if .FirstTime}}<p class="notice" role="status">First time this app connects.</p>{{end}}
 <form method="post" action="/dashboard/oauth/authorize" class="stack" data-native>

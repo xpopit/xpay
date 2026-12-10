@@ -24,7 +24,7 @@ var settingsStoreCall = regexp.MustCompile(`store\.(Get|Set|Seed|Delete)(Org|App
 const maxMainLines = 25
 
 // Check scans root (a module root) for seam violations. It skips testdata/
-// directories (relative to root) and _test.go files.
+// directories, nested Go modules, and _test.go files.
 func Check(root, modulePath string) ([]Violation, error) {
 	var out []Violation
 	fset := token.NewFileSet()
@@ -40,6 +40,15 @@ func Check(root, modulePath string) ([]Violation, error) {
 		if d.IsDir() {
 			if d.Name() == "testdata" || (rel != "." && strings.HasPrefix(d.Name(), ".")) {
 				return filepath.SkipDir
+			}
+			if rel != "." {
+				_, err := os.Stat(filepath.Join(path, "go.mod"))
+				switch {
+				case err == nil:
+					return filepath.SkipDir
+				case !os.IsNotExist(err):
+					return err
+				}
 			}
 			return nil
 		}

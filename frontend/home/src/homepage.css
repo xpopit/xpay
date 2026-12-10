@@ -179,13 +179,7 @@ html.dark .paymux-home {
   box-shadow: 0 0 0 6px #24483f30;
 }
 .hub-logo {
-  display: grid;
-  place-items: center;
-  background: #bbebc7;
-  color: #18372c;
-  border-radius: 7px;
-  width: 43px;
-  height: 43px;
+  flex-shrink: 0;
 }
 .routing-hub strong {
   font-size: 26px;

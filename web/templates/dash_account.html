@@ -1,4 +1,4 @@
-{{define "title"}}Your sessions - Paymux{{end}}
+{{define "title"}}Your sessions - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css">{{end}}
 {{define "mainclass"}}dash{{end}}
 {{define "content"}}{{template "dash_open" .}}
@@ -47,7 +47,7 @@
 </form>
 
 <h2>Sign-in approval</h2>
-<p class="muted">Each sign-in must also be approved by replying to a Telegram message with this PIN. Anyone in that chat can see a PIN until Paymux removes it.</p>
+<p class="muted">Each sign-in must also be approved by replying to a Telegram message with this PIN. Anyone in that chat can see a PIN until xPay removes it.</p>
 <form method="post" action="/dashboard/account/signin-pin" class="stack">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>PIN (6 to 12 digits)<input class="field" name="pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required></label>

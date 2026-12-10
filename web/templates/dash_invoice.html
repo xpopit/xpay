@@ -1,4 +1,4 @@
-{{define "title"}}{{.Title}} - Paymux{{end}}
+{{define "title"}}{{.Title}} - xPay{{end}}
 {{define "head"}}<link rel="stylesheet" href="/assets/css/dash.css">{{end}}
 {{define "mainclass"}}dash{{end}}
 {{define "content"}}{{template "dash_open" .}}
@@ -57,7 +57,7 @@
 
 <h3>Emails</h3>
 <div class="table-scroll"><table class="grid"><thead><tr><th>To</th><th>Status</th><th>When</th><th></th></tr></thead>
-<tbody>{{range .Sends}}<tr><td>{{.To}}</td><td>{{.Status}}</td><td>{{.At}}</td><td>{{.Error}}</td></tr>{{else}}<tr><td colspan="4" class="muted">Not emailed by Paymux.</td></tr>{{end}}</tbody></table></div>
+<tbody>{{range .Sends}}<tr><td>{{.To}}</td><td>{{.Status}}</td><td>{{.At}}</td><td>{{.Error}}</td></tr>{{else}}<tr><td colspan="4" class="muted">Not emailed by xPay.</td></tr>{{end}}</tbody></table></div>
 {{if .CanResend}}<form method="post" action="/dashboard/{{if eq .Kind "credit_note"}}credit-notes{{else}}invoices{{end}}/{{.ID}}/resend" class="stack">
 <input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn" type="submit">Resend email</button></form>{{end}}
 

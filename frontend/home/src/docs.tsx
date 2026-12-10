@@ -110,7 +110,7 @@ export default function Documentation() {
   useEffect(() => {
     setQuery("");
     setNavigationOpen(false);
-    document.title = `${guide?.title ?? "Guide not found"} · Paymux documentation`;
+    document.title = `${guide?.title ?? "Guide not found"} · xPay documentation`;
   }, [pathname, guide]);
   // Keep /docs#routing and /docs#webhooks links from older site versions useful.
   // The guide's headings exist once its text has arrived.

@@ -463,7 +463,7 @@ func TestProviderPageTogglesMerchantOfRecord(t *testing.T) {
 		page := "/dashboard/providers/" + pa.ID
 		owner := e.roleClient("admin")
 		body := e.pageOK(owner, page)
-		has(t, body, `action="`+page+`/mor"`, "Paymux issues the GST invoice (the provider is not merchant of record on this account)")
+		has(t, body, `action="`+page+`/mor"`, "xPay issues the GST invoice (the provider is not merchant of record on this account)")
 		tok := csrfOf(t, body)
 
 		viewer := e.roleClient("viewer")
