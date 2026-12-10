@@ -69,6 +69,7 @@ impl LedgerRow for sqlx::sqlite::SqliteRow {
             entry_type: self.get("entry_type"),
             reverses_entry_id: self.get("reverses_entry_id"),
             user_id: self.get("user_id"),
+            tenant_id: self.get("tenant_id"),
             created_at: self.get("created_at"),
         }
     }
@@ -91,6 +92,7 @@ impl LedgerRow for sqlx::postgres::PgRow {
             entry_type: self.get("entry_type"),
             reverses_entry_id: self.get("reverses_entry_id"),
             user_id: self.get("user_id"),
+            tenant_id: self.get("tenant_id"),
             created_at: self.get("created_at"),
         }
     }
@@ -104,6 +106,7 @@ impl DepositRow for sqlx::sqlite::SqliteRow {
         Deposit {
             id: self.get("id"),
             user_id: self.get("user_id"),
+            tenant_id: self.get("tenant_id"),
             status: self.get("status"),
             reference: self.get("reference"),
             amount: self.get("amount"),
@@ -123,6 +126,7 @@ impl DepositRow for sqlx::postgres::PgRow {
         Deposit {
             id: self.get("id"),
             user_id: self.get("user_id"),
+            tenant_id: self.get("tenant_id"),
             status: self.get("status"),
             reference: self.get("reference"),
             amount: self.get("amount"),
@@ -145,6 +149,7 @@ impl WithdrawalRow for sqlx::sqlite::SqliteRow {
         Withdrawal {
             id: self.get("id"),
             user_id: self.get("user_id"),
+            tenant_id: self.get("tenant_id"),
             status: self.get("status"),
             amount: self.get("amount"),
             currency: self.get("currency"),
@@ -163,6 +168,7 @@ impl WithdrawalRow for sqlx::postgres::PgRow {
         Withdrawal {
             id: self.get("id"),
             user_id: self.get("user_id"),
+            tenant_id: self.get("tenant_id"),
             status: self.get("status"),
             amount: self.get("amount"),
             currency: self.get("currency"),
@@ -177,9 +183,35 @@ impl WithdrawalRow for sqlx::postgres::PgRow {
 }
 
 impl Database {
-    /// Atomically post a settlement (ADR-0001 §22).
+    /// Tenant of a wallet account, or `None` when no such wallet exists
+    /// (settlement legs may reference synthetic demo accounts).
+    async fn wallet_tenant(&self, wallet_id: &str) -> Result<Option<String>, DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                let row = sqlx::query("SELECT tenant_id FROM wallets WHERE id = ?")
+                    .bind(wallet_id)
+                    .fetch_optional(pool)
+                    .await
+                    .map_err(map_sqlx)?;
+                Ok(row.map(|r| r.get::<String, _>("tenant_id")))
+            }
+            Database::Postgres(pool) => {
+                let row = sqlx::query("SELECT tenant_id FROM wallets WHERE id = $1")
+                    .bind(wallet_id)
+                    .fetch_optional(pool)
+                    .await
+                    .map_err(map_sqlx)?;
+                Ok(row.map(|r| r.get::<String, _>("tenant_id")))
+            }
+        }
+    }
+
+    /// Atomically post a settlement in the caller's tenant (ADR-0001 §22;
+    /// D10 tenancy: legs may only move wallets of `tenant_id`, and a
+    /// replaying idempotency key owned by another tenant is a conflict).
     pub async fn post_settlement(
         &self,
+        tenant_id: &str,
         cmd: &SettlementCommand,
     ) -> Result<SettlementOutcome, DbError> {
         legs_balance(&cmd.legs).map_err(DbError::Domain)?;
@@ -194,10 +226,29 @@ impl Database {
             .into());
         }
 
+        // Cross-tenant write guard: a known wallet must belong to the
+        // caller's tenant. Unknown (synthetic demo) accounts keep the
+        // pre-tenancy demo semantics. NotFound hides existence.
+        for leg in &cmd.legs {
+            if leg.account_id == SYSTEM_TREASURY {
+                continue;
+            }
+            if let Some(wallet_tenant) = self.wallet_tenant(&leg.account_id).await? {
+                if wallet_tenant != tenant_id {
+                    return Err(DomainError::NotFound.into());
+                }
+            }
+        }
+
         // Replay fast path.
-        if let Some((status, request_json, result_json)) =
+        if let Some((status, request_json, result_json, stored_tenant)) =
             self.get_settlement_by_key(&cmd.idempotency_key).await?
         {
+            if stored_tenant != tenant_id {
+                // Key exists but belongs to another tenant: never leak its
+                // stored result across tenants.
+                return Err(DomainError::IdempotencyConflict.into());
+            }
             let stored: serde_json::Value =
                 serde_json::from_str(&request_json).unwrap_or(serde_json::Value::Null);
             let incoming = serde_json::to_value(cmd).unwrap_or(serde_json::Value::Null);
@@ -259,6 +310,7 @@ impl Database {
         let outbox_payload = serde_json::json!({
             "settlement_id": settlement_id,
             "ledger_id": ledger_id,
+            "tenant_id": tenant_id,
             "idempotency_key": cmd.idempotency_key,
             "correlation_id": cmd.correlation_id,
             "meta": cmd.meta,
@@ -271,11 +323,12 @@ impl Database {
             Database::Sqlite(pool) => {
                 let mut tx = pool.begin().await.map_err(map_sqlx)?;
                 sqlx::query(
-                    "INSERT INTO settlements (id, idempotency_key, command_type, status, request_json, result_json, created_at) \
-                     VALUES (?, ?, ?, 'posted', ?, ?, ?)",
+                    "INSERT INTO settlements (id, idempotency_key, tenant_id, command_type, status, request_json, result_json, created_at) \
+                     VALUES (?, ?, ?, ?, 'posted', ?, ?, ?)",
                 )
                 .bind(&settlement_id)
                 .bind(&cmd.idempotency_key)
+                .bind(tenant_id)
                 .bind(&cmd.command_type)
                 .bind(&request_json)
                 .bind(&result_json)
@@ -293,8 +346,8 @@ impl Database {
                 for (eid, leg) in &entries {
                     sqlx::query(
                         "INSERT INTO ledger_entries \
-                         (id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, created_at) \
-                         VALUES (?, ?, ?, ?, ?, ?, ?, 'post', NULL, ?, ?)",
+                         (id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, tenant_id, created_at) \
+                         VALUES (?, ?, ?, ?, ?, ?, ?, 'post', NULL, ?, ?, ?)",
                     )
                     .bind(eid)
                     .bind(&settlement_id)
@@ -304,6 +357,7 @@ impl Database {
                     .bind(leg.bucket.as_str())
                     .bind(leg.delta)
                     .bind(&leg.user_id)
+                    .bind(tenant_id)
                     .bind(&now)
                     .execute(&mut *tx)
                     .await
@@ -330,11 +384,12 @@ impl Database {
             Database::Postgres(pool) => {
                 let mut tx = pool.begin().await.map_err(map_sqlx)?;
                 sqlx::query(
-                    "INSERT INTO settlements (id, idempotency_key, command_type, status, request_json, result_json, created_at) \
-                     VALUES ($1, $2, $3, 'posted', $4, $5, $6)",
+                    "INSERT INTO settlements (id, idempotency_key, tenant_id, command_type, status, request_json, result_json, created_at) \
+                     VALUES ($1, $2, $3, $4, 'posted', $5, $6, $7)",
                 )
                 .bind(&settlement_id)
                 .bind(&cmd.idempotency_key)
+                .bind(tenant_id)
                 .bind(&cmd.command_type)
                 .bind(&request_json)
                 .bind(&result_json)
@@ -352,8 +407,8 @@ impl Database {
                 for (eid, leg) in &entries {
                     sqlx::query(
                         "INSERT INTO ledger_entries \
-                         (id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, created_at) \
-                         VALUES ($1, $2, $3, $4, $5, $6, $7, 'post', NULL, $8, $9)",
+                         (id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, tenant_id, created_at) \
+                         VALUES ($1, $2, $3, $4, $5, $6, $7, 'post', NULL, $8, $9, $10)",
                     )
                     .bind(eid)
                     .bind(&settlement_id)
@@ -363,6 +418,7 @@ impl Database {
                     .bind(leg.bucket.as_str())
                     .bind(leg.delta)
                     .bind(&leg.user_id)
+                    .bind(tenant_id)
                     .bind(&now)
                     .execute(&mut *tx)
                     .await
@@ -494,13 +550,15 @@ impl Database {
     /// Reverse a settlement by appending compensating entries (one tx).
     pub async fn reverse_settlement(
         &self,
+        tenant_id: &str,
         original_settlement_id: &str,
         idempotency_key: &str,
     ) -> Result<SettlementOutcome, DbError> {
         let originals = self
             .ledger_entries_for_settlement(original_settlement_id)
             .await?;
-        if originals.is_empty() {
+        if originals.is_empty() || originals.iter().any(|e| e.tenant_id != tenant_id) {
+            // Missing, or posted in another tenant — existence hidden.
             return Err(DomainError::NotFound.into());
         }
         let mut legs = Vec::new();
@@ -524,7 +582,7 @@ impl Database {
             event_type: "settlement.reversed".into(),
             meta: serde_json::json!({ "reverses_settlement_id": original_settlement_id }),
         };
-        let outcome = self.post_settlement(&cmd).await?;
+        let outcome = self.post_settlement(tenant_id, &cmd).await?;
         // Tag new entries as reversals linking back to originals.
         for (new_id, old) in outcome.entry_ids.iter().zip(originals.iter()) {
             match self {
@@ -652,7 +710,7 @@ impl Database {
         &self,
         settlement_id: &str,
     ) -> Result<Vec<LedgerEntry>, DbError> {
-        const COLS: &str = "id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, created_at";
+        const COLS: &str = "id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, tenant_id, created_at";
         match self {
             Database::Sqlite(pool) => {
                 let rows = sqlx::query(&format!(
@@ -677,18 +735,20 @@ impl Database {
         }
     }
 
-    /// Statement for one user (ownership).
+    /// Statement for one user inside one tenant (ownership + D10 tenancy).
     pub async fn ledger_entries_for_user(
         &self,
+        tenant_id: &str,
         user_id: &str,
         limit: i64,
     ) -> Result<Vec<LedgerEntry>, DbError> {
-        const COLS: &str = "id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, created_at";
+        const COLS: &str = "id, settlement_id, ledger_id, asset, account_id, bucket, delta, entry_type, reverses_entry_id, user_id, tenant_id, created_at";
         match self {
             Database::Sqlite(pool) => {
                 let rows = sqlx::query(&format!(
-                    "SELECT {COLS} FROM ledger_entries WHERE user_id = ? ORDER BY created_at, id LIMIT ?"
+                    "SELECT {COLS} FROM ledger_entries WHERE tenant_id = ? AND user_id = ? ORDER BY created_at, id LIMIT ?"
                 ))
+                .bind(tenant_id)
                 .bind(user_id)
                 .bind(limit)
                 .fetch_all(pool)
@@ -698,8 +758,9 @@ impl Database {
             }
             Database::Postgres(pool) => {
                 let rows = sqlx::query(&format!(
-                    "SELECT {COLS} FROM ledger_entries WHERE user_id = $1 ORDER BY created_at, id LIMIT $2"
+                    "SELECT {COLS} FROM ledger_entries WHERE tenant_id = $1 AND user_id = $2 ORDER BY created_at, id LIMIT $3"
                 ))
+                .bind(tenant_id)
                 .bind(user_id)
                 .bind(limit)
                 .fetch_all(pool)
@@ -710,15 +771,15 @@ impl Database {
         }
     }
 
-    /// (status, request_json, result_json) by idempotency key.
+    /// (status, request_json, result_json, tenant_id) by idempotency key.
     pub async fn get_settlement_by_key(
         &self,
         key: &str,
-    ) -> Result<Option<(String, String, String)>, DbError> {
+    ) -> Result<Option<(String, String, String, String)>, DbError> {
         let loaded = match self {
             Database::Sqlite(pool) => {
                 sqlx::query(
-                    "SELECT status, request_json, result_json FROM settlements WHERE idempotency_key = ?",
+                    "SELECT status, request_json, result_json, tenant_id FROM settlements WHERE idempotency_key = ?",
                 )
                 .bind(key)
                 .fetch_optional(pool)
@@ -729,12 +790,13 @@ impl Database {
                         r.get::<String, _>("status"),
                         r.get::<String, _>("request_json"),
                         r.get::<String, _>("result_json"),
+                        r.get::<String, _>("tenant_id"),
                     )
                 })
             }
             Database::Postgres(pool) => {
                 sqlx::query(
-                    "SELECT status, request_json, result_json FROM settlements WHERE idempotency_key = $1",
+                    "SELECT status, request_json, result_json, tenant_id FROM settlements WHERE idempotency_key = $1",
                 )
                 .bind(key)
                 .fetch_optional(pool)
@@ -745,6 +807,7 @@ impl Database {
                         r.get::<String, _>("status"),
                         r.get::<String, _>("request_json"),
                         r.get::<String, _>("result_json"),
+                        r.get::<String, _>("tenant_id"),
                     )
                 })
             }
@@ -921,6 +984,7 @@ impl Database {
 
     pub async fn create_deposit(
         &self,
+        tenant_id: &str,
         user_id: &str,
         reference: &str,
         amount: i64,
@@ -939,11 +1003,12 @@ impl Database {
         match self {
             Database::Sqlite(pool) => {
                 sqlx::query(
-                    "INSERT INTO deposits (id, user_id, status, reference, amount, currency, created_at, updated_at) \
-                     VALUES (?, ?, 'CREATED', ?, ?, ?, ?, ?)",
+                    "INSERT INTO deposits (id, user_id, tenant_id, status, reference, amount, currency, created_at, updated_at) \
+                     VALUES (?, ?, ?, 'CREATED', ?, ?, ?, ?, ?)",
                 )
                 .bind(&id)
                 .bind(user_id)
+                .bind(tenant_id)
                 .bind(reference)
                 .bind(amount)
                 .bind(currency)
@@ -955,11 +1020,12 @@ impl Database {
             }
             Database::Postgres(pool) => {
                 sqlx::query(
-                    "INSERT INTO deposits (id, user_id, status, reference, amount, currency, created_at, updated_at) \
-                     VALUES ($1, $2, 'CREATED', $3, $4, $5, $6, $7)",
+                    "INSERT INTO deposits (id, user_id, tenant_id, status, reference, amount, currency, created_at, updated_at) \
+                     VALUES ($1, $2, $3, 'CREATED', $4, $5, $6, $7, $8)",
                 )
                 .bind(&id)
                 .bind(user_id)
+                .bind(tenant_id)
                 .bind(reference)
                 .bind(amount)
                 .bind(currency)
@@ -970,43 +1036,52 @@ impl Database {
                 .map_err(map_sqlx)?;
             }
         }
-        self.get_deposit(&id)
+        self.get_deposit(&id, tenant_id)
             .await?
             .ok_or_else(|| DbError::Domain(DomainError::NotFound))
     }
 
-    pub async fn get_deposit(&self, id: &str) -> Result<Option<Deposit>, DbError> {
-        const COLS: &str = "id, user_id, status, reference, amount, currency, provider_id, subtransaction_id, settlement_id, ledger_id, created_at, updated_at";
+    /// Read one deposit inside a tenant; another tenant's deposit reads as
+    /// `None` (existence hidden).
+    pub async fn get_deposit(&self, id: &str, tenant_id: &str) -> Result<Option<Deposit>, DbError> {
+        const COLS: &str = "id, user_id, tenant_id, status, reference, amount, currency, provider_id, subtransaction_id, settlement_id, ledger_id, created_at, updated_at";
         match self {
             Database::Sqlite(pool) => {
-                let row = sqlx::query(&format!("SELECT {COLS} FROM deposits WHERE id = ?"))
-                    .bind(id)
-                    .fetch_optional(pool)
-                    .await
-                    .map_err(map_sqlx)?;
+                let row = sqlx::query(&format!(
+                    "SELECT {COLS} FROM deposits WHERE id = ? AND tenant_id = ?"
+                ))
+                .bind(id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_sqlx)?;
                 Ok(row.map(|r| r.to_deposit()))
             }
             Database::Postgres(pool) => {
-                let row = sqlx::query(&format!("SELECT {COLS} FROM deposits WHERE id = $1"))
-                    .bind(id)
-                    .fetch_optional(pool)
-                    .await
-                    .map_err(map_sqlx)?;
+                let row = sqlx::query(&format!(
+                    "SELECT {COLS} FROM deposits WHERE id = $1 AND tenant_id = $2"
+                ))
+                .bind(id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_sqlx)?;
                 Ok(row.map(|r| r.to_deposit()))
             }
         }
     }
 
-    pub async fn cancel_deposit(&self, id: &str) -> Result<Deposit, DbError> {
+    pub async fn cancel_deposit(&self, id: &str, tenant_id: &str) -> Result<Deposit, DbError> {
         let now = now_rfc3339();
         match self {
             Database::Sqlite(pool) => {
                 sqlx::query(
                     "UPDATE deposits SET status = 'CANCELLED', updated_at = ? \
-                     WHERE id = ? AND status IN ('CREATED', 'PENDING_PAYMENT')",
+                     WHERE id = ? AND tenant_id = ? AND status IN ('CREATED', 'PENDING_PAYMENT')",
                 )
                 .bind(&now)
                 .bind(id)
+                .bind(tenant_id)
                 .execute(pool)
                 .await
                 .map_err(map_sqlx)?;
@@ -1014,30 +1089,32 @@ impl Database {
             Database::Postgres(pool) => {
                 sqlx::query(
                     "UPDATE deposits SET status = 'CANCELLED', updated_at = $1 \
-                     WHERE id = $2 AND status IN ('CREATED', 'PENDING_PAYMENT')",
+                     WHERE id = $2 AND tenant_id = $3 AND status IN ('CREATED', 'PENDING_PAYMENT')",
                 )
                 .bind(&now)
                 .bind(id)
+                .bind(tenant_id)
                 .execute(pool)
                 .await
                 .map_err(map_sqlx)?;
             }
         }
-        self.get_deposit(id)
+        self.get_deposit(id, tenant_id)
             .await?
             .ok_or_else(|| DbError::Domain(DomainError::NotFound))
     }
 
-    pub async fn upload_deposit_slip(&self, id: &str) -> Result<Deposit, DbError> {
+    pub async fn upload_deposit_slip(&self, id: &str, tenant_id: &str) -> Result<Deposit, DbError> {
         let now = now_rfc3339();
         match self {
             Database::Sqlite(pool) => {
                 sqlx::query(
                     "UPDATE deposits SET status = 'VERIFYING', updated_at = ? \
-                     WHERE id = ? AND status IN ('CREATED', 'PENDING_PAYMENT')",
+                     WHERE id = ? AND tenant_id = ? AND status IN ('CREATED', 'PENDING_PAYMENT')",
                 )
                 .bind(&now)
                 .bind(id)
+                .bind(tenant_id)
                 .execute(pool)
                 .await
                 .map_err(map_sqlx)?;
@@ -1045,16 +1122,17 @@ impl Database {
             Database::Postgres(pool) => {
                 sqlx::query(
                     "UPDATE deposits SET status = 'VERIFYING', updated_at = $1 \
-                     WHERE id = $2 AND status IN ('CREATED', 'PENDING_PAYMENT')",
+                     WHERE id = $2 AND tenant_id = $3 AND status IN ('CREATED', 'PENDING_PAYMENT')",
                 )
                 .bind(&now)
                 .bind(id)
+                .bind(tenant_id)
                 .execute(pool)
                 .await
                 .map_err(map_sqlx)?;
             }
         }
-        self.get_deposit(id)
+        self.get_deposit(id, tenant_id)
             .await?
             .ok_or_else(|| DbError::Domain(DomainError::NotFound))
     }
@@ -1063,6 +1141,7 @@ impl Database {
 
     pub async fn create_withdrawal(
         &self,
+        tenant_id: &str,
         user_id: &str,
         amount: i64,
         currency: &str,
@@ -1080,11 +1159,12 @@ impl Database {
         match self {
             Database::Sqlite(pool) => {
                 sqlx::query(
-                    "INSERT INTO withdrawals (id, user_id, status, amount, currency, created_at, updated_at) \
-                     VALUES (?, ?, 'REQUESTED', ?, ?, ?, ?)",
+                    "INSERT INTO withdrawals (id, user_id, tenant_id, status, amount, currency, created_at, updated_at) \
+                     VALUES (?, ?, ?, 'REQUESTED', ?, ?, ?, ?)",
                 )
                 .bind(&id)
                 .bind(user_id)
+                .bind(tenant_id)
                 .bind(amount)
                 .bind(currency)
                 .bind(&now)
@@ -1095,11 +1175,12 @@ impl Database {
             }
             Database::Postgres(pool) => {
                 sqlx::query(
-                    "INSERT INTO withdrawals (id, user_id, status, amount, currency, created_at, updated_at) \
-                     VALUES ($1, $2, 'REQUESTED', $3, $4, $5, $6)",
+                    "INSERT INTO withdrawals (id, user_id, tenant_id, status, amount, currency, created_at, updated_at) \
+                     VALUES ($1, $2, $3, 'REQUESTED', $4, $5, $6, $7)",
                 )
                 .bind(&id)
                 .bind(user_id)
+                .bind(tenant_id)
                 .bind(amount)
                 .bind(currency)
                 .bind(&now)
@@ -1109,28 +1190,40 @@ impl Database {
                 .map_err(map_sqlx)?;
             }
         }
-        self.get_withdrawal(&id)
+        self.get_withdrawal(&id, tenant_id)
             .await?
             .ok_or_else(|| DbError::Domain(DomainError::NotFound))
     }
 
-    pub async fn get_withdrawal(&self, id: &str) -> Result<Option<Withdrawal>, DbError> {
-        const COLS: &str = "id, user_id, status, amount, currency, provider_id, subtransaction_id, settlement_id, ledger_id, created_at, updated_at";
+    /// Read one withdrawal inside a tenant; another tenant's withdrawal
+    /// reads as `None` (existence hidden).
+    pub async fn get_withdrawal(
+        &self,
+        id: &str,
+        tenant_id: &str,
+    ) -> Result<Option<Withdrawal>, DbError> {
+        const COLS: &str = "id, user_id, tenant_id, status, amount, currency, provider_id, subtransaction_id, settlement_id, ledger_id, created_at, updated_at";
         match self {
             Database::Sqlite(pool) => {
-                let row = sqlx::query(&format!("SELECT {COLS} FROM withdrawals WHERE id = ?"))
-                    .bind(id)
-                    .fetch_optional(pool)
-                    .await
-                    .map_err(map_sqlx)?;
+                let row = sqlx::query(&format!(
+                    "SELECT {COLS} FROM withdrawals WHERE id = ? AND tenant_id = ?"
+                ))
+                .bind(id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_sqlx)?;
                 Ok(row.map(|r| r.to_withdrawal()))
             }
             Database::Postgres(pool) => {
-                let row = sqlx::query(&format!("SELECT {COLS} FROM withdrawals WHERE id = $1"))
-                    .bind(id)
-                    .fetch_optional(pool)
-                    .await
-                    .map_err(map_sqlx)?;
+                let row = sqlx::query(&format!(
+                    "SELECT {COLS} FROM withdrawals WHERE id = $1 AND tenant_id = $2"
+                ))
+                .bind(id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_sqlx)?;
                 Ok(row.map(|r| r.to_withdrawal()))
             }
         }

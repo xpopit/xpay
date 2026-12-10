@@ -403,6 +403,8 @@ fn openapi_declared_paths_exist() {
             assert!(openapi.contains("/deposits/{deposit_id}/cancel:"));
             assert!(openapi.contains("/withdrawals:"));
             assert!(openapi.contains("/withdrawals/{withdrawal_id}:"));
+            assert!(openapi.contains("/tenants:"));
+            assert!(openapi.contains("/tenants/{tenant_id}/members:"));
 
             // Probe each path: unauthenticated non-health must not 404
             // (401/405/422 all prove the route exists).
@@ -417,6 +419,9 @@ fn openapi_declared_paths_exist() {
                 ("GET", "/withdrawals/does-not-exist"),
                 ("POST", "/graphql"),
                 ("GET", "/events/stream"),
+                ("GET", "/tenants"),
+                ("POST", "/tenants"),
+                ("GET", "/tenants/does-not-exist/members"),
             ];
             for (m, uri) in probes {
                 let (s, _, text) = call(&app, m, uri, None, None).await;
@@ -437,4 +442,251 @@ fn graphql_schema_fields_covered() {
     assert!(schema.contains("transactionHistory"));
     assert!(schema.contains("settlementStatus"));
     assert!(!schema.contains("type Mutation"), "ADR-0001: no mutations");
+}
+
+// ---------------------------------------------------------------------------
+// Phase 14 tenancy (D10): tenant context, isolation, onboarding
+// ---------------------------------------------------------------------------
+
+/// Same `call` shape plus an `X-Tenant-ID` header.
+async fn call_tenant(
+    app: &axum::Router,
+    method: &str,
+    uri: &str,
+    auth: Option<&str>,
+    tenant: Option<&str>,
+    body: Option<serde_json::Value>,
+) -> (StatusCode, serde_json::Value, String) {
+    let mut builder = Request::builder().method(method).uri(uri);
+    if let Some(t) = auth {
+        builder = builder.header(axum::http::header::AUTHORIZATION, format!("Bearer {t}"));
+    }
+    if let Some(t) = tenant {
+        builder = builder.header("x-tenant-id", t);
+    }
+    let req = match body {
+        Some(v) => builder
+            .header(axum::http::header::CONTENT_TYPE, "application/json")
+            .body(Body::from(serde_json::to_vec(&v).unwrap()))
+            .unwrap(),
+        None => builder.body(Body::empty()).unwrap(),
+    };
+    let resp = app.clone().oneshot(req).await.expect("request");
+    let status = resp.status();
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+        .await
+        .expect("body");
+    let text = String::from_utf8_lossy(&bytes).to_string();
+    let value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
+    (status, value, text)
+}
+
+/// X-Tenant-ID naming a tenant the caller is not a member of → 403, and the
+/// default (no header) path still works for the caller's own tenant.
+#[test]
+fn tenant_header_requires_active_membership() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (access, _) = provision(&app, "hdr@example.com").await;
+
+            // Foreign/unknown tenant → 403 (existence hidden behind denial).
+            let (s, _b, text) = call_tenant(
+                &app,
+                "POST",
+                "/deposits",
+                Some(&access),
+                Some("not-a-member"),
+                Some(json!({ "reference": "HDR-1", "amount": "5", "currency": "USDS" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "non-member tenant: {text}");
+
+            // Own default tenant (no header) → deposit created.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/deposits",
+                Some(&access),
+                Some(json!({ "reference": "HDR-2", "amount": "5", "currency": "USDS" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "default tenant: {text}");
+            let id = b["id"].as_str().unwrap().to_string();
+
+            // Reading it back under the same explicit personal tenant works:
+            // the activate response carries tenant_id.
+            let (s, b, _) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "hdr@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK);
+            let _ = b;
+
+            // Own tenant explicitly → allowed.
+            // (Membership exists for the personal tenant; resolve it via /tenants.)
+            let (s, b, text) = call(&app, "GET", "/tenants", Some(&access), None).await;
+            assert_eq!(s, StatusCode::OK, "{text}");
+            let tenants = b["tenants"].as_array().expect("tenants array");
+            assert!(!tenants.is_empty(), "personal tenant listed");
+            let personal = tenants[0]["id"].as_str().unwrap().to_string();
+
+            let (s, _b, text) = call_tenant(
+                &app,
+                "GET",
+                &format!("/deposits/{id}"),
+                Some(&access),
+                Some(&personal),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "own tenant read: {text}");
+
+            // A tenant id that does not exist → 403 as well.
+            let (s, _b, text) = call_tenant(
+                &app,
+                "GET",
+                &format!("/deposits/{id}"),
+                Some(&access),
+                Some("00000000-0000-0000-0000-000000000000"),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "unknown tenant: {text}");
+        });
+}
+
+/// Onboarding: POST /tenants creates an owner membership; GET /tenants and
+/// GET /tenants/{id}/members reflect it; foreign tenants read as 404.
+#[test]
+fn tenant_onboarding_create_list_members() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (access_a, _) = provision(&app, "own-ta@example.com").await;
+            let (access_b, _) = provision(&app, "own-tb@example.com").await;
+
+            // Create a second tenant.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/tenants",
+                Some(&access_a),
+                Some(json!({ "name": "Acme Shop", "slug": "acme-shop" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "{text}");
+            assert_eq!(b["slug"], "acme-shop");
+            assert_eq!(b["role"], "owner");
+            let acme = b["id"].as_str().unwrap().to_string();
+
+            // Duplicate slug → conflict.
+            let (s, _b, _) = call(
+                &app,
+                "POST",
+                "/tenants",
+                Some(&access_b),
+                Some(json!({ "name": "Dup", "slug": "acme-shop" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT);
+
+            // A lists own tenants: personal + acme.
+            let (s, b, text) = call(&app, "GET", "/tenants", Some(&access_a), None).await;
+            assert_eq!(s, StatusCode::OK, "{text}");
+            let tenants = b["tenants"].as_array().expect("array");
+            assert_eq!(tenants.len(), 2, "{b}");
+            assert!(tenants.iter().any(|t| t["id"] == acme));
+
+            // Members of acme: A as owner.
+            let (s, b, text) = call(
+                &app,
+                "GET",
+                &format!("/tenants/{acme}/members"),
+                Some(&access_a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{text}");
+            let members = b["members"].as_array().expect("array");
+            assert_eq!(members.len(), 1);
+            assert_eq!(members[0]["role"], "owner");
+            assert_eq!(members[0]["email"], "own-ta@example.com");
+
+            // B (non-member) → 404, existence hidden.
+            let (s, _b, text) = call(
+                &app,
+                "GET",
+                &format!("/tenants/{acme}/members"),
+                Some(&access_b),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "non-member: {text}");
+
+            // Invalid slug → 422.
+            let (s, _b, _) = call(
+                &app,
+                "POST",
+                "/tenants",
+                Some(&access_a),
+                Some(json!({ "name": "Bad", "slug": "Bad Slug!" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+        });
+}
+
+/// Activation response exposes the personal tenant id (clients need it for
+/// X-Tenant-ID).
+#[test]
+fn activation_exposes_tenant_id() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (s, b, _) = call(
+                &app,
+                "POST",
+                "/auth/register",
+                None,
+                Some(json!({ "email": "tid@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED);
+            let confirm = b["confirm_token"].as_str().unwrap().to_string();
+            let (s, b, _) = call(
+                &app,
+                "POST",
+                "/auth/confirm",
+                None,
+                Some(json!({ "token": confirm })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK);
+            let activate = b["activate_token"].as_str().unwrap().to_string();
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/activate",
+                None,
+                Some(json!({ "token": activate })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "{text}");
+            let tenant = b["tenant_id"].as_str().expect("tenant_id in activate");
+            assert!(tenant.starts_with("t_"), "personal tenant id: {tenant}");
+        });
 }

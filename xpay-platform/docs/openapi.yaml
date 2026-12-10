@@ -360,6 +360,106 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /tenants:
+    get:
+      tags: [tenancy]
+      operationId: listTenants
+      summary: List the caller's tenants.
+      description: |
+        Returns every tenant the authenticated caller is a member of, with
+        the membership role (Phase 14 tenancy, owner decision D10). The
+        default active tenant (used when no X-Tenant-ID header is sent) is
+        the caller's first active membership — the personal tenant created
+        at activation.
+      responses:
+        "200":
+          description: Memberships with tenant rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tenants:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Tenant"
+        "401":
+          description: Missing or invalid bearer token.
+    post:
+      tags: [tenancy]
+      operationId: createTenant
+      summary: Create a tenant (caller becomes owner).
+      description: |
+        Self-serve onboarding: any authenticated user creates a tenant and
+        receives an `owner` membership in the same transaction (Phase 14,
+        D10). Invite/join flows are 14-02 scope. Duplicate slugs conflict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: Display name (1..=128 chars).
+                  minLength: 1
+                  maxLength: 128
+                slug:
+                  type: string
+                  description: |
+                    URL-safe identifier `[a-z0-9-]{1,64}`; generated when
+                    omitted.
+                  pattern: "^[a-z0-9-]{1,64}$"
+      responses:
+        "201":
+          description: Tenant created; caller is owner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "401":
+          description: Missing or invalid bearer token.
+        "409":
+          description: Slug already taken.
+        "422":
+          description: Invalid name or slug.
+
+  /tenants/{tenant_id}/members:
+    get:
+      tags: [tenancy]
+      operationId: listTenantMembers
+      summary: List members of a tenant.
+      description: |
+        Owner/admin membership required. Non-members receive 404 so tenant
+        existence stays hidden (Phase 14, D10).
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          description: Tenant identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Members with emails and tenant roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TenantMember"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Caller is a member but not owner/admin.
+        "404":
+          description: Not found, or caller is not a member of the tenant.
+
 components:
   securitySchemes:
     bearerAuth:
@@ -386,6 +486,51 @@ components:
         type: string
 
   schemas:
+    Tenant:
+      type: object
+      description: |
+        A tenant row plus the caller's membership role (Phase 14 tenancy,
+        D10: shared schema + tenant_id isolation).
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          description: "`active` | `suspended`"
+        plan:
+          type: string
+          description: |
+            Billing plan; `free` until the D10 plan catalog lands (14-02).
+        role:
+          type: string
+          description: "Caller's membership role: `owner` | `admin` | `member`"
+        created_at:
+          type: string
+
+    TenantMember:
+      type: object
+      description: One membership joined with the member's user directory row.
+      properties:
+        user_id:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          description: "`owner` | `admin` | `member`"
+        status:
+          type: string
+          description: "`invited` | `active` | `suspended`"
+        created_at:
+          type: string
+
     HealthStatus:
       type: object
       description: Minimal probe payload; exact fields fixed by API-CONTRACT.

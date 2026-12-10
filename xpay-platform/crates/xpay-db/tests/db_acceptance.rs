@@ -593,7 +593,10 @@ async fn ac_db_01_rollback_after_partial_activation_writes() {
             "rolled-back activation must not leave user active"
         );
         assert!(
-            db.get_wallet_by_user(&user.id).await.expect("wallet lookup").is_none(),
+            db.get_wallet_by_user(&user.id, &xpay_db::Database::personal_tenant_id(&user.id))
+                .await
+                .expect("wallet lookup")
+                .is_none(),
             "no wallet after rollback"
         );
 
@@ -710,7 +713,7 @@ async fn ac_db_03_duplicate_activation_replay_single_wallet() {
 
         // Exactly one wallet row and one outbox event for this user.
         let wallet = db
-            .get_wallet_by_user(&first.user_id)
+            .get_wallet_by_user(&first.user_id, &first.tenant_id)
             .await
             .expect("lookup")
             .expect("wallet");
@@ -842,7 +845,7 @@ async fn db_concurrent_activation_single_wallet() {
         // loser re-read after the winner committed — either is safe; the
         // invariant is a single wallet row).
         let wallet = db
-            .get_wallet_by_user(&user_id)
+            .get_wallet_by_user(&user_id, &xpay_db::Database::personal_tenant_id(&user_id))
             .await
             .expect("lookup")
             .expect("exactly one wallet");

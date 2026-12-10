@@ -106,7 +106,7 @@ async fn create_deposit(
     headers: HeaderMap,
     Json(body): Json<DepositCreate>,
 ) -> Response {
-    let (user_id, _role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, _role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
@@ -116,7 +116,13 @@ async fn create_deposit(
     };
     match state
         .db
-        .create_deposit(&user_id, &body.reference, amount, &body.currency)
+        .create_deposit(
+            &tenant_id,
+            &user_id,
+            &body.reference,
+            amount,
+            &body.currency,
+        )
         .await
     {
         Ok(d) => (StatusCode::CREATED, Json(deposit_json(&d))).into_response(),
@@ -129,11 +135,11 @@ async fn get_deposit(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let (user_id, role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
-    let d = match state.db.get_deposit(&id).await {
+    let d = match state.db.get_deposit(&id, &tenant_id).await {
         Ok(Some(d)) => d,
         Ok(None) => {
             return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
@@ -152,11 +158,11 @@ async fn upload_slip(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let (user_id, _role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, _role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
-    let d = match state.db.get_deposit(&id).await {
+    let d = match state.db.get_deposit(&id, &tenant_id).await {
         Ok(Some(d)) => d,
         Ok(None) => {
             return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
@@ -166,7 +172,7 @@ async fn upload_slip(
     if d.user_id != user_id {
         return (StatusCode::FORBIDDEN, Json(json!({ "error": "forbidden" }))).into_response();
     }
-    match state.db.upload_deposit_slip(&id).await {
+    match state.db.upload_deposit_slip(&id, &tenant_id).await {
         Ok(d) => (StatusCode::OK, Json(deposit_json(&d))).into_response(),
         Err(e) => error_response(e),
     }
@@ -177,11 +183,11 @@ async fn cancel_deposit(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let (user_id, _role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, _role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
-    let d = match state.db.get_deposit(&id).await {
+    let d = match state.db.get_deposit(&id, &tenant_id).await {
         Ok(Some(d)) => d,
         Ok(None) => {
             return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
@@ -191,7 +197,7 @@ async fn cancel_deposit(
     if d.user_id != user_id {
         return (StatusCode::FORBIDDEN, Json(json!({ "error": "forbidden" }))).into_response();
     }
-    match state.db.cancel_deposit(&id).await {
+    match state.db.cancel_deposit(&id, &tenant_id).await {
         Ok(d) => (StatusCode::OK, Json(deposit_json(&d))).into_response(),
         Err(e) => error_response(e),
     }
@@ -212,7 +218,7 @@ async fn create_withdrawal(
     headers: HeaderMap,
     Json(body): Json<WithdrawalCreate>,
 ) -> Response {
-    let (user_id, _role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, _role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
@@ -222,7 +228,7 @@ async fn create_withdrawal(
     };
     match state
         .db
-        .create_withdrawal(&user_id, amount, &body.currency)
+        .create_withdrawal(&tenant_id, &user_id, amount, &body.currency)
         .await
     {
         Ok(w) => (StatusCode::CREATED, Json(withdrawal_json(&w))).into_response(),
@@ -235,11 +241,11 @@ async fn get_withdrawal(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let (user_id, role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
-    let w = match state.db.get_withdrawal(&id).await {
+    let w = match state.db.get_withdrawal(&id, &tenant_id).await {
         Ok(Some(w)) => w,
         Ok(None) => {
             return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
@@ -268,11 +274,11 @@ async fn reserve(
     Path(id): Path<String>,
     Json(body): Json<AmountBody>,
 ) -> Response {
-    let (user_id, _role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, _role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
-    let wallet = match state.db.get_wallet_by_id(&id).await {
+    let wallet = match state.db.get_wallet_by_id(&id, &tenant_id).await {
         Ok(Some(w)) => w,
         Ok(None) => {
             return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
@@ -298,11 +304,11 @@ async fn release(
     Path(id): Path<String>,
     Json(body): Json<AmountBody>,
 ) -> Response {
-    let (user_id, _role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, _role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
-    let wallet = match state.db.get_wallet_by_id(&id).await {
+    let wallet = match state.db.get_wallet_by_id(&id, &tenant_id).await {
         Ok(Some(w)) => w,
         Ok(None) => {
             return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
@@ -348,7 +354,7 @@ async fn post_settlement_route(
     headers: HeaderMap,
     body: Option<Json<SettlementBody>>,
 ) -> Response {
-    let (_uid, role, _st) = match authenticate(&state.db, &headers).await {
+    let (_uid, role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
@@ -405,7 +411,7 @@ async fn post_settlement_route(
         meta: serde_json::Value::Null,
     };
 
-    match state.db.post_settlement(&cmd).await {
+    match state.db.post_settlement(&tenant_id, &cmd).await {
         Ok(outcome) => {
             let status = if outcome.first_post {
                 StatusCode::CREATED
@@ -444,7 +450,7 @@ async fn graphql(
     headers: HeaderMap,
     Json(body): Json<GraphQlBody>,
 ) -> Response {
-    let (user_id, role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
@@ -462,7 +468,7 @@ async fn graphql(
     let mut data = serde_json::Map::new();
 
     if body.query.contains("walletBalances") {
-        let wallet = match state.db.get_wallet_by_user(&user_id).await {
+        let wallet = match state.db.get_wallet_by_user(&user_id, &tenant_id).await {
             Ok(w) => w,
             Err(e) => return error_response(e),
         };
@@ -484,10 +490,10 @@ async fn graphql(
     }
 
     if body.query.contains("transactionHistory") {
-        // Object-level: only the caller's entries.
+        // Object-level: only the caller's entries (tenant-scoped in SQL).
         let entries = state
             .db
-            .ledger_entries_for_user(&user_id, 100)
+            .ledger_entries_for_user(&tenant_id, &user_id, 100)
             .await
             .unwrap_or_default();
         let list: Vec<serde_json::Value> = entries
@@ -511,11 +517,12 @@ async fn graphql(
         let sid = extract_settlement_id(&body.query, body.variables.as_ref());
         let mut found = serde_json::Value::Null;
         if let Some(sid) = sid {
-            let entries = state
+            let mut entries = state
                 .db
                 .ledger_entries_for_settlement(&sid)
                 .await
                 .unwrap_or_default();
+            entries.retain(|e| e.tenant_id == tenant_id);
             if !entries.is_empty() {
                 let owns = entries
                     .iter()
@@ -576,13 +583,14 @@ async fn sse_stream(
     headers: HeaderMap,
     Query(q): Query<SseQuery>,
 ) -> Response {
-    let (user_id, role, _st) = match authenticate(&state.db, &headers).await {
+    let (user_id, role, _st, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
 
     let allow_all = role != Role::Customer;
     let filter_user = user_id.clone();
+    let filter_tenant = tenant_id.clone();
     let db = state.db.clone();
     let last = q.last_event_id.clone();
 
@@ -595,8 +603,8 @@ async fn sse_stream(
     }
 
     let stream = futures::stream::unfold(
-        (db, allow_all, filter_user, seen),
-        |(db, allow_all, filter_user, mut seen)| async move {
+        (db, allow_all, filter_user, filter_tenant, seen),
+        |(db, allow_all, filter_user, filter_tenant, mut seen)| async move {
             loop {
                 tokio::time::sleep(Duration::from_millis(300)).await;
                 let batch = match db.claim_outbox(1).await {
@@ -613,7 +621,12 @@ async fn sse_stream(
                         continue;
                     }
                     seen.push(ev.id.clone());
-                    if allow_all || event_visible_to(&ev, &filter_user) {
+                    // Own events always; tenant events only for non-customer
+                    // roles and only when the payload names the active tenant
+                    // (D10: no cross-tenant event stream).
+                    if event_visible_to(&ev, &filter_user)
+                        || (allow_all && ev.payload.contains(&filter_tenant))
+                    {
                         let _ = db.consumer_try_dedup("sse", &ev.id).await;
                         events.push(
                             Event::default()
@@ -631,7 +644,7 @@ async fn sse_stream(
                     // claim batch of 1 to keep unfold simple.
                     return Some((
                         Ok::<Event, Infallible>(first),
-                        (db, allow_all, filter_user, seen),
+                        (db, allow_all, filter_user, filter_tenant, seen),
                     ));
                 }
             }

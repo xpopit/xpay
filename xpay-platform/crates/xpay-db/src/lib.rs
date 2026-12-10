@@ -16,6 +16,7 @@ use xpay_domain::{DomainError, OutboxEvent};
 
 pub mod identity;
 pub mod settlement;
+pub mod tenancy;
 
 pub use settlement::{ClaimedEvent, ALLOWED_ASSETS};
 
@@ -23,6 +24,8 @@ pub use identity::{
     hash_password, hash_token, new_token, verify_password, ActivationResult, UserRow, WalletRow,
     MIN_PASSWORD_LEN, TOKEN_TTL_SECONDS,
 };
+
+pub use tenancy::{MembershipRow, TenantRow};
 
 /// Errors produced while connecting or querying.
 #[derive(Debug, Error)]

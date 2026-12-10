@@ -55,6 +55,9 @@ pub fn app(db: Database) -> Router {
         .route("/wallets/{id}", get(get_wallet))
         .route("/admin/users", get(admin_list_users))
         .route("/admin/users/{id}/freeze", post(admin_freeze_user))
+        // Phase 14 tenancy (D10): onboarding + membership reads
+        .route("/tenants", get(list_tenants).post(create_tenant_route))
+        .route("/tenants/{id}/members", get(list_tenant_members_route))
         .merge(crate::routes::financial_routes())
         .with_state(state)
 }
@@ -174,11 +177,15 @@ async fn issue_access_token(db: &Database, user_id: &str) -> Result<String, DbEr
     Ok(raw)
 }
 
-/// Resolve a Bearer access token to (user_id, role, status).
+/// Resolve a Bearer access token to (user_id, role, status, tenant_id).
+///
+/// Active tenant (D10 tenancy): the `X-Tenant-ID` header when present —
+/// membership in that tenant must be `active`, else permission denied —
+/// otherwise the caller's default active membership (personal tenant first).
 pub async fn authenticate(
     db: &Database,
     headers: &HeaderMap,
-) -> Result<(String, Role, UserStatus), DbError> {
+) -> Result<(String, Role, UserStatus, String), DbError> {
     let auth = headers
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
@@ -235,7 +242,30 @@ pub async fn authenticate(
     if !user.status.can_login() {
         return Err(DomainError::InvalidUserState.into());
     }
-    Ok((user.id, user.role, user.status))
+
+    // Active tenant: explicit header (membership required) or default.
+    let tenant_id = match headers
+        .get("x-tenant-id")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        Some(requested) => {
+            let requested = requested.to_string();
+            match db.get_membership(&requested, &user.id).await? {
+                Some(m) if m.status == "active" => requested,
+                // Not a member (or membership not active): deny without
+                // confirming whether the tenant exists.
+                _ => return Err(DomainError::PermissionDenied.into()),
+            }
+        }
+        None => db
+            .default_tenant_for_user(&user.id)
+            .await?
+            .ok_or_else(|| DbError::Domain(DomainError::InvalidUserState))?,
+    };
+
+    Ok((user.id, user.role, user.status, tenant_id))
 }
 
 /// Require a role-level permission for the authenticated principal.
@@ -407,7 +437,7 @@ async fn activate(State(state): State<AppState>, Json(body): Json<ActivateReques
             };
             let wallet = state
                 .db
-                .get_wallet_by_id(&result.wallet_id)
+                .get_wallet_by_id(&result.wallet_id, &result.tenant_id)
                 .await
                 .ok()
                 .flatten();
@@ -416,10 +446,12 @@ async fn activate(State(state): State<AppState>, Json(body): Json<ActivateReques
                 Json(json!({
                     "user_id": result.user_id,
                     "wallet_id": result.wallet_id,
+                    "tenant_id": result.tenant_id,
                     "first_activation": result.first_activation,
                     "wallet": wallet.map(|w| json!({
                         "id": w.id,
                         "user_id": w.user_id,
+                        "tenant_id": w.tenant_id,
                         "status": w.status.as_str(),
                         "created_at": w.created_at,
                     })),
@@ -548,7 +580,7 @@ async fn refresh(State(state): State<AppState>, Json(body): Json<RefreshRequest>
 // ---------------------------------------------------------------------------
 
 async fn me(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let (user_id, _role, _status) = match authenticate(&state.db, &headers).await {
+    let (user_id, _role, _status, _tenant) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(err) => return error_response(err),
     };
@@ -564,12 +596,12 @@ async fn get_wallet(
     headers: HeaderMap,
     Path(wallet_id): Path<String>,
 ) -> Response {
-    let (caller_id, role, _status) = match authenticate(&state.db, &headers).await {
+    let (caller_id, role, _status, tenant_id) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(err) => return error_response(err),
     };
 
-    let wallet = match state.db.get_wallet_by_id(&wallet_id).await {
+    let wallet = match state.db.get_wallet_by_id(&wallet_id, &tenant_id).await {
         Ok(Some(w)) => w,
         Ok(None) => {
             // Object-level: hide other people's missing wallets the same way.
@@ -612,7 +644,7 @@ async fn get_wallet(
 }
 
 async fn admin_list_users(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let (_caller_id, role, _status) = match authenticate(&state.db, &headers).await {
+    let (_caller_id, role, _status, _tenant) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(err) => return error_response(err),
     };
@@ -633,7 +665,7 @@ async fn admin_freeze_user(
     headers: HeaderMap,
     Path(user_id): Path<String>,
 ) -> Response {
-    let (_caller_id, role, _status) = match authenticate(&state.db, &headers).await {
+    let (_caller_id, role, _status, _tenant) = match authenticate(&state.db, &headers).await {
         Ok(v) => v,
         Err(err) => return error_response(err),
     };
@@ -654,6 +686,143 @@ async fn admin_freeze_user(
             Json(json!({ "user_id": user_id, "status": "frozen" })),
         )
             .into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy (Phase 14, D10): create tenant, list memberships, list members
+// ---------------------------------------------------------------------------
+
+fn tenant_json(t: &xpay_db::TenantRow, membership_role: &str) -> serde_json::Value {
+    json!({
+        "id": t.id,
+        "slug": t.slug,
+        "name": t.name,
+        "status": t.status,
+        "plan": t.plan,
+        "role": membership_role,
+        "created_at": t.created_at,
+    })
+}
+
+fn valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.len() <= 64
+        && slug
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+#[derive(Deserialize)]
+pub struct TenantCreateRequest {
+    pub name: String,
+    #[serde(default)]
+    pub slug: Option<String>,
+}
+
+/// `POST /tenants` — any authenticated user creates a tenant and becomes
+/// its owner (self-serve onboarding; invite/join is 14-02).
+async fn create_tenant_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<TenantCreateRequest>,
+) -> Response {
+    let (user_id, _role, _status, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let name = body.name.trim();
+    if name.is_empty() || name.len() > 128 {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({ "error": "name must be 1..=128 characters" })),
+        )
+            .into_response();
+    }
+    let slug = match body
+        .slug
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(s) => {
+            if !valid_slug(s) {
+                return (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(json!({ "error": "slug must be 1..=64 chars of [a-z0-9-]" })),
+                )
+                    .into_response();
+            }
+            s.to_string()
+        }
+        None => format!("t-{}", &Uuid::new_v4().simple().to_string()[..12]),
+    };
+    let tenant_id = Uuid::new_v4().to_string();
+    match state
+        .db
+        .create_tenant(&tenant_id, &slug, name, &user_id)
+        .await
+    {
+        Ok(t) => (StatusCode::CREATED, Json(tenant_json(&t, "owner"))).into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+/// `GET /tenants` — the caller's memberships with tenant rows.
+async fn list_tenants(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let (user_id, _role, _status, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    match state.db.list_memberships(&user_id).await {
+        Ok(rows) => {
+            let tenants: Vec<serde_json::Value> =
+                rows.iter().map(|(m, t)| tenant_json(t, &m.role)).collect();
+            (StatusCode::OK, Json(json!({ "tenants": tenants }))).into_response()
+        }
+        Err(err) => error_response(err),
+    }
+}
+
+/// `GET /tenants/{id}/members` — members of a tenant; non-members get 404
+/// (existence hidden), members without owner/admin get 403.
+async fn list_tenant_members_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tenant_id): Path<String>,
+) -> Response {
+    let (user_id, _role, _status, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let membership = match state.db.get_membership(&tenant_id, &user_id).await {
+        Ok(Some(m)) if m.status == "active" => m,
+        Ok(_) => {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
+        }
+        Err(err) => return error_response(err),
+    };
+    if membership.role != "owner" && membership.role != "admin" {
+        return (StatusCode::FORBIDDEN, Json(json!({ "error": "forbidden" }))).into_response();
+    }
+    match state.db.list_tenant_members(&tenant_id).await {
+        Ok(rows) => {
+            let members: Vec<serde_json::Value> = rows
+                .iter()
+                .map(|(m, email, display_name)| {
+                    json!({
+                        "user_id": m.user_id,
+                        "email": email,
+                        "display_name": display_name,
+                        "role": m.role,
+                        "status": m.status,
+                        "created_at": m.created_at,
+                    })
+                })
+                .collect();
+            (StatusCode::OK, Json(json!({ "members": members }))).into_response()
+        }
         Err(err) => error_response(err),
     }
 }
@@ -939,8 +1108,10 @@ mod tests {
         assert_eq!(status, StatusCode::CREATED);
         let carol_wallet = body["wallet_id"].as_str().unwrap().to_string();
 
-        // Alice (customer) tries to read Carol's wallet → 403 (role) or 404.
-        // Object-level: not owner → require WalletOtherRead → customer denied → 403.
+        // Alice (customer) tries to read Carol's wallet. D10 tenancy: Alice
+        // and Carol live in different personal tenants, so the cross-tenant
+        // read is hidden as 404 (stronger than the same-tenant role denial,
+        // which remains 403 via WalletOtherRead when tenants are shared).
         let (status, body) = call(
             &app,
             "GET",
@@ -951,8 +1122,8 @@ mod tests {
         .await;
         assert_eq!(
             status,
-            StatusCode::FORBIDDEN,
-            "cross-account wallet read must be denied: {body}"
+            StatusCode::NOT_FOUND,
+            "cross-tenant wallet read must be hidden: {body}"
         );
         let _ = access_b;
     }

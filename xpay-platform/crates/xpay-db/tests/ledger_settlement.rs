@@ -201,7 +201,14 @@ where
 }
 
 /// Provision wallet with initial available balance via settlement credit.
-async fn fund(db: &Database, wallet_id: &str, user_id: &str, amount: i64, key: &str) {
+async fn fund(
+    db: &Database,
+    tenant_id: &str,
+    wallet_id: &str,
+    user_id: &str,
+    amount: i64,
+    key: &str,
+) {
     let cmd = SettlementCommand {
         idempotency_key: key.into(),
         command_type: "deposit_credit".into(),
@@ -225,18 +232,18 @@ async fn fund(db: &Database, wallet_id: &str, user_id: &str, amount: i64, key: &
         event_type: "settlement.deposit_credit".into(),
         meta: serde_json::Value::Null,
     };
-    let out = db.post_settlement(&cmd).await.expect("fund");
+    let out = db.post_settlement(tenant_id, &cmd).await.expect("fund");
     assert!(out.first_post);
 }
 
-async fn provision_wallet(db: &Database, email: &str) -> (String, String) {
+async fn provision_wallet(db: &Database, email: &str) -> (String, String, String) {
     let (user, confirm) = db
         .register_user(email, "password1", None, xpay_domain::Role::Customer)
         .await
         .expect("register");
     let (_u, activate) = db.confirm_registration(&confirm).await.expect("confirm");
     let act = db.activate_user(&activate).await.expect("activate");
-    (user.id, act.wallet_id)
+    (user.id, act.wallet_id, act.tenant_id)
 }
 
 // ---------------------------------------------------------------------------
@@ -246,11 +253,11 @@ async fn provision_wallet(db: &Database, email: &str) -> (String, String) {
 #[tokio::test]
 async fn ledger_post_is_balanced_per_asset() {
     for_each_engine(|db| async move {
-        let (uid, wid) = provision_wallet(&db, "bal@example.com").await;
-        fund(&db, &wid, &uid, 1_000, "key-bal-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "bal@example.com").await;
+        fund(&db, &tid, &wid, &uid, 1_000, "key-bal-1").await;
 
         let entries = db
-            .ledger_entries_for_user(&uid, 100)
+            .ledger_entries_for_user(&tid, &uid, 100)
             .await
             .expect("entries");
         assert!(!entries.is_empty());
@@ -291,8 +298,8 @@ async fn ledger_post_is_balanced_per_asset() {
 #[tokio::test]
 async fn insufficient_funds_rejected_no_partial_write() {
     for_each_engine(|db| async move {
-        let (uid, wid) = provision_wallet(&db, "poor@example.com").await;
-        fund(&db, &wid, &uid, 100, "key-poor-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "poor@example.com").await;
+        fund(&db, &tid, &wid, &uid, 100, "key-poor-1").await;
 
         let cmd = SettlementCommand {
             idempotency_key: "key-poor-debit".into(),
@@ -317,7 +324,7 @@ async fn insufficient_funds_rejected_no_partial_write() {
             event_type: "settlement.withdrawal_debit".into(),
             meta: serde_json::Value::Null,
         };
-        let err = db.post_settlement(&cmd).await.expect_err("must fail");
+        let err = db.post_settlement(&tid, &cmd).await.expect_err("must fail");
         assert!(
             err.to_string().contains("insufficient"),
             "expected insufficient funds, got: {err}"
@@ -345,11 +352,11 @@ async fn insufficient_funds_rejected_no_partial_write() {
 #[tokio::test]
 async fn settlement_replay_returns_first_result_single_posting() {
     for_each_engine(|db| async move {
-        let (uid, wid) = provision_wallet(&db, "idem@example.com").await;
-        fund(&db, &wid, &uid, 500, "key-idem-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "idem@example.com").await;
+        fund(&db, &tid, &wid, &uid, 500, "key-idem-1").await;
 
         let entries_before = db
-            .ledger_entries_for_user(&uid, 1000)
+            .ledger_entries_for_user(&tid, &uid, 1000)
             .await
             .expect("before")
             .len();
@@ -378,7 +385,7 @@ async fn settlement_replay_returns_first_result_single_posting() {
             event_type: "settlement.deposit_credit".into(),
             meta: serde_json::Value::Null,
         };
-        let again = db.post_settlement(&cmd).await.expect("replay");
+        let again = db.post_settlement(&tid, &cmd).await.expect("replay");
         assert!(!again.first_post, "replay must not be first_post");
 
         let avail = db
@@ -388,7 +395,7 @@ async fn settlement_replay_returns_first_result_single_posting() {
         assert_eq!(avail, 500, "replay must not double-credit");
 
         let entries_after = db
-            .ledger_entries_for_user(&uid, 1000)
+            .ledger_entries_for_user(&tid, &uid, 1000)
             .await
             .expect("after")
             .len();
@@ -398,7 +405,10 @@ async fn settlement_replay_returns_first_result_single_posting() {
         let mut conflict = cmd.clone();
         conflict.legs[0].delta = 600;
         conflict.legs[1].delta = -600;
-        let err = db.post_settlement(&conflict).await.expect_err("conflict");
+        let err = db
+            .post_settlement(&tid, &conflict)
+            .await
+            .expect_err("conflict");
         assert!(
             err.to_string().to_lowercase().contains("conflict")
                 || err.to_string().contains("different"),
@@ -418,11 +428,11 @@ async fn settlement_replay_returns_first_result_single_posting() {
 async fn concurrent_debit_never_overdraws() {
     for_each_engine(|db| async move {
         let db = Arc::new(db);
-        let (uid, wid) = provision_wallet(&db, "race@example.com").await;
-        fund(&db, &wid, &uid, 100, "key-race-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "race@example.com").await;
+        fund(&db, &tid, &wid, &uid, 100, "key-race-1").await;
 
         // Two writers each try to debit 80 — only one can succeed.
-        let mk = |db: Arc<Database>, wid: String, uid: String, key: String| {
+        let mk = |db: Arc<Database>, tid: String, wid: String, uid: String, key: String| {
             tokio::spawn(async move {
                 let cmd = SettlementCommand {
                     idempotency_key: key,
@@ -447,13 +457,25 @@ async fn concurrent_debit_never_overdraws() {
                     event_type: "settlement.withdrawal_debit".into(),
                     meta: serde_json::Value::Null,
                 };
-                db.post_settlement(&cmd).await
+                db.post_settlement(&tid, &cmd).await
             })
         };
 
         let (r1, r2) = tokio::join!(
-            mk(Arc::clone(&db), wid.clone(), uid.clone(), "race-d1".into()),
-            mk(Arc::clone(&db), wid.clone(), uid.clone(), "race-d2".into()),
+            mk(
+                Arc::clone(&db),
+                tid.clone(),
+                wid.clone(),
+                uid.clone(),
+                "race-d1".into()
+            ),
+            mk(
+                Arc::clone(&db),
+                tid.clone(),
+                wid.clone(),
+                uid.clone(),
+                "race-d2".into()
+            ),
         );
         let o1 = r1.expect("j1");
         let o2 = r2.expect("j2");
@@ -482,8 +504,8 @@ async fn concurrent_debit_never_overdraws() {
 #[tokio::test]
 async fn reserve_release_roundtrip_and_overdraw_blocked() {
     for_each_engine(|db| async move {
-        let (uid, wid) = provision_wallet(&db, "rr@example.com").await;
-        fund(&db, &wid, &uid, 300, "key-rr-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "rr@example.com").await;
+        fund(&db, &tid, &wid, &uid, 300, "key-rr-1").await;
 
         db.reserve_funds(&wid, ASSET, 100).await.expect("reserve");
         let avail = db
@@ -529,14 +551,14 @@ async fn reserve_release_roundtrip_and_overdraw_blocked() {
 #[tokio::test]
 async fn reversal_appends_compensating_entries_and_restores_balance() {
     for_each_engine(|db| async move {
-        let (uid, wid) = provision_wallet(&db, "rev@example.com").await;
-        fund(&db, &wid, &uid, 400, "key-rev-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "rev@example.com").await;
+        fund(&db, &tid, &wid, &uid, 400, "key-rev-1").await;
 
-        let entries = db.ledger_entries_for_user(&uid, 10).await.expect("e");
+        let entries = db.ledger_entries_for_user(&tid, &uid, 10).await.expect("e");
         let sid = entries[0].settlement_id.clone();
 
         let outcome = db
-            .reverse_settlement(&sid, "key-rev-reverse")
+            .reverse_settlement(&tid, &sid, "key-rev-reverse")
             .await
             .expect("reverse");
         assert!(outcome.first_post);
@@ -572,8 +594,8 @@ async fn reversal_appends_compensating_entries_and_restores_balance() {
 #[tokio::test]
 async fn outbox_restart_resumes_and_redelivery_is_deduped() {
     for_each_engine(|db| async move {
-        let (uid, wid) = provision_wallet(&db, "obx@example.com").await;
-        fund(&db, &wid, &uid, 10, "key-obx-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "obx@example.com").await;
+        fund(&db, &tid, &wid, &uid, 10, "key-obx-1").await;
 
         // Worker "crashes" before delivery: claim then drop without publish.
         let claimed = db.claim_outbox(10).await.expect("claim");
@@ -637,8 +659,8 @@ async fn outbox_restart_resumes_and_redelivery_is_deduped() {
 async fn outbox_claim_two_pollers_no_double_delivery() {
     for_each_engine(|db| async move {
         let db = Arc::new(db);
-        let (uid, wid) = provision_wallet(&db, "two@example.com").await;
-        fund(&db, &wid, &uid, 10, "key-two-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "two@example.com").await;
+        fund(&db, &tid, &wid, &uid, 10, "key-two-1").await;
 
         let db1 = Arc::clone(&db);
         let db2 = Arc::clone(&db);
@@ -667,8 +689,8 @@ async fn outbox_claim_two_pollers_no_double_delivery() {
 #[tokio::test]
 async fn rebuild_matches_live_projection() {
     for_each_engine(|db| async move {
-        let (uid, wid) = provision_wallet(&db, "rb@example.com").await;
-        fund(&db, &wid, &uid, 1_000, "key-rb-1").await;
+        let (uid, wid, tid) = provision_wallet(&db, "rb@example.com").await;
+        fund(&db, &tid, &wid, &uid, 1_000, "key-rb-1").await;
         db.reserve_funds(&wid, ASSET, 250).await.expect("reserve");
 
         let rebuilt = db.rebuild_wallet_balances(&wid).await.expect("rebuild");
