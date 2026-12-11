@@ -32,19 +32,73 @@ Position summary only (not a copy of the table): the platform runs 14 phases, **
 
 Repo-root GSD milestone (continues numbering after memory milestone phases 1–6).
 Scope and REQ definitions: [`REQUIREMENTS.md`](REQUIREMENTS.md) section "Milestone v1.1".
-This table is the phase source of truth **for this track only** (platform 00–13 stays at its path).
-
-| # | Phase | Goal | Requirements | Success criteria |
-|---|-------|------|--------------|------------------|
-| 7 | UAT Framework & Staging | Fix the UAT environment and inventory checklists for every module | ENV-01..03, UAT-01 | 1. Staging URL documented and reachable 2. Gate run recorded with command+exit+evidence 3. Checklist inventory covers every platform area with steps+expected+evidence columns |
-| 8 | Core Money Path UAT | Prove the money path end-to-end on staging | UAT-02..06 | 1. Create→checkout→simulator→API-confirm passes 2. Refund reflected with ledger evidence 3. Dashboard walkthrough passes 4. Signed webhook delivery verified 5. Merchant completes demo from Thai guide alone |
-| 9 | Extended Modules UAT | Cover SDK/examples, connectors, billing modules, admin | UAT-07..10 | 1. SDK/examples checklists pass 2. Every connector has a passing or explicitly-reasoned skipped row 3. Subscriptions/disputes/invoices/payouts pass 4. OIDC/MCP/audit rows pass or marked not-configured with reason |
-| 10 | Thai Usage Docs | Thai usage summaries for each area, indexed and linked from checklists | DOC-01..03 | 1. Thai summary per area exists 2. `/docs` index links all of them 3. Every checklist links its doc section |
-| 11 | UI Help | Thai overview on home + contextual help in dashboard | HELP-01..03 | 1. Home shows Thai overview with doc links 2. Dashboard pages show contextual help links 3. Link check passes with zero broken links |
+This track's phase sections below are the phase source of truth **for this track only** (platform 00–13 stays at its path).
 
 **Coverage:** all 19 v1.1 requirements (ENV/UAT/DOC/HELP) mapped exactly once (see REQUIREMENTS.md Traceability).
 
 **Ordering rationale:** environment + inventory (7) before executing flows (8–9); docs (10) before UI help (11) so help links have targets.
+
+### Phase 7: UAT Framework & Staging
+
+**Goal:** Establish the standard UAT environment (staging URL + local demo reproduction) and inventory step-by-step UAT checklists for every area of xPay.
+**Requirements**: ENV-01, ENV-02, ENV-03, UAT-01
+
+**Success Criteria**:
+1. Staging URL recorded in docs and reachable, with health check evidence
+2. Existing automated gates executed against the target with command + exit code + evidence logged
+3. Local demo reproduction steps recorded (hub + simulator + payment-tester)
+4. Checklist inventory covers every area with steps, expected result, and evidence columns
+
+**Plans:** 4 plans (waves: 1 → 2 → 2 → 3)
+
+Plans:
+- [ ] 07-01-PLAN.md — staging UAT environment URL + health evidence + local demo reproduction (docs/UAT-ENV.md)
+- [ ] 07-02-PLAN.md — automated gate run record with command+exit+output (docs/UAT-GATE-RUNS.md)
+- [ ] 07-03-PLAN.md — UAT checklist inventory: header + guard + areas 1–6 (docs/UAT-CHECKLIST.md)
+- [ ] 07-04-PLAN.md — UAT checklist inventory: areas 7–10 + Phase 9 pointer rows (docs/UAT-CHECKLIST.md)
+
+### Phase 8: Core Money Path UAT
+
+**Goal:** Prove the core money path end-to-end on the target environment: create payment, checkout, simulator, API status, refund, signed webhook delivery, operator console walkthrough.
+**Requirements**: UAT-02, UAT-03, UAT-04, UAT-05, UAT-06
+
+**Success Criteria**:
+1. Create payment → checkout → simulator succeed → `GET /v1/payments/{id}` confirms status
+2. Refund reflected on payment amount with ledger evidence
+3. Console walkthrough (setup, providers, payments, apps, settings) completes without errors
+4. Outbound signed webhook verified by a receiver example; inbound provider webhook verified
+5. Merchant completes the demo using only the Thai guide, no agent assistance
+
+### Phase 9: Extended Modules UAT
+
+**Goal:** Cover SDK/examples, connectors, billing modules (subscriptions, disputes, invoices, payouts) and admin surfaces (OIDC, MCP, audit) with per-area checklists.
+**Requirements**: UAT-07, UAT-08, UAT-09, UAT-10
+
+**Success Criteria**:
+1. SDK/examples checklists pass (Go SDK, JS SDK, api-client, payment-tester, webhook receivers)
+2. Every connector has a passing row or an explicitly-reasoned skipped row
+3. Subscriptions, disputes, invoices/credit notes, payouts checklists pass
+4. OIDC/MCP/audit rows pass or are marked not-configured with reason
+
+### Phase 10: Thai Usage Docs
+
+**Goal:** Write Thai usage summaries for each area of xPay, index them in docs, and link every checklist to its doc section.
+**Requirements**: DOC-01, DOC-02, DOC-03
+
+**Success Criteria**:
+1. Thai summary exists for each area (steps + expected result + troubleshooting)
+2. `/docs` index links every Thai summary
+3. Every UAT checklist links its corresponding doc section
+
+### Phase 11: UI Help
+
+**Goal:** Add Thai overview help on the home site and contextual help links in the operator console pointing at the Thai docs.
+**Requirements**: HELP-01, HELP-02, HELP-03
+
+**Success Criteria**:
+1. Home site shows Thai overview with links to usage docs
+2. Console pages show contextual help links (Payments, Providers, Apps, Settings)
+3. Link check passes with zero broken links
 
 ## Anti-drift rule
 
