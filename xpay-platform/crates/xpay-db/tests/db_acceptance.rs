@@ -36,34 +36,150 @@ fn pg_url() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-async fn pg_db() -> Option<Database> {
-    let url = pg_url()?;
-    let db = connect(&url).await.expect("connect postgres");
-    // Clean slate: drop public schema objects by reconnecting to a fresh
-    // database name is preferred; for the shared container we re-run
-    // migrations after wiping tables via a dedicated schema.
-    // The runner creates a unique DB per run; here we just migrate.
-    db.run_migrations().await.expect("migrate postgres");
-    Some(db)
+/// Serializes the PostgreSQL phase of tests that must fall back to the one
+/// database shared by this binary. Held across connect/migrate/reset/body so
+/// `db_migration_conflict_checksum_mismatch` cannot leave a tampered
+/// `_sqlx_migrations` checksum visible to a sibling test's `run_migrations`,
+/// and `reset_shared_pg` cannot wipe rows a sibling test is asserting on.
+static SHARED_PG_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Unique suffix for private database names inside this process (see
+/// `ledger_settlement.rs`): a test that panics before teardown leaves its own
+/// database behind, but the next run gets a new pid and new names, so nothing
+/// is reused or dropped underfoot.
+static PG_DB_SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Connect to `database` on the server described by `base_url`, keeping the
+/// credentials and query parameters of the configured URL.
+async fn connect_pg(base_url: &str, database: &str) -> Result<sqlx::postgres::PgPool, String> {
+    let options = base_url
+        .parse::<sqlx::postgres::PgConnectOptions>()
+        .map_err(|err| format!("parse XPAY_TEST_PG_URL: {err}"))?
+        .database(database);
+    sqlx::postgres::PgPoolOptions::new()
+        .max_connections(5)
+        .connect_with(options)
+        .await
+        .map_err(|err| format!("connect to database {database}: {err}"))
 }
 
-/// Run `f` against every available engine (SQLite always; PG when configured).
-async fn reset_pg_public(db: &Database) {
-    if let Database::Postgres(pool) = db {
-        // Shared test database: clear identity/wallet/outbox rows so fixed
-        // fixture emails do not collide across tests in one run.
-        for stmt in [
-            "DELETE FROM wallet_balances",
-            "DELETE FROM wallets",
-            "DELETE FROM refresh_tokens",
-            "DELETE FROM auth_tokens",
-            "DELETE FROM outbox_events",
-            "DELETE FROM idempotency_keys",
-            "DELETE FROM users",
-        ] {
-            sqlx::query(stmt).execute(pool).await.expect("reset pg");
+/// Best-effort drop of a private test database; `FORCE` severs any connection
+/// that outlived its pool.
+async fn drop_pg_database(base_url: &str, name: &str) {
+    let Ok(admin) = connect_pg(base_url, "postgres").await else {
+        return;
+    };
+    let _ = sqlx::query(&format!("DROP DATABASE \"{name}\" WITH (FORCE)"))
+        .execute(&admin)
+        .await;
+    admin.close().await;
+}
+
+/// Wipe every application table so a *shared* database starts the test clean
+/// (fixed fixture emails, wallets and outbox rows included).
+async fn reset_shared_pg(db: &Database) {
+    let Database::Postgres(pool) = db else {
+        return;
+    };
+    for stmt in [
+        "DELETE FROM wallet_balances",
+        "DELETE FROM wallets",
+        "DELETE FROM refresh_tokens",
+        "DELETE FROM auth_tokens",
+        "DELETE FROM consumer_events",
+        "DELETE FROM ledger_entries",
+        "DELETE FROM settlements",
+        "DELETE FROM deposits",
+        "DELETE FROM withdrawals",
+        "DELETE FROM outbox_events",
+        "DELETE FROM idempotency_keys",
+        "DELETE FROM users",
+    ] {
+        sqlx::query(stmt).execute(pool).await.expect("reset");
+    }
+}
+
+/// The PostgreSQL side of one test.
+///
+/// * **Private** (preferred): a database created for this test alone, so the
+///   tests keep running in parallel, fixed fixture emails cannot collide, and
+///   the deliberate `_sqlx_migrations` tampering stays local to the test that
+///   performs it.
+/// * **Shared** (fallback when the role may not `CREATE DATABASE`): the base
+///   `XPAY_TEST_PG_URL` database, exclusive behind [`SHARED_PG_GATE`] and
+///   wiped by [`reset_shared_pg`] before the body runs.
+struct PgFixture {
+    db: Database,
+    /// Private database name, dropped by [`PgFixture::teardown`].
+    private: Option<String>,
+    base_url: String,
+    /// Set only by the shared fallback.
+    gate: Option<tokio::sync::MutexGuard<'static, ()>>,
+}
+
+impl PgFixture {
+    /// Close the pool, drop a private database, and only then release the
+    /// shared-database gate.
+    async fn teardown(self) {
+        let PgFixture {
+            db,
+            private,
+            base_url,
+            gate,
+        } = self;
+        db.close().await;
+        if let Some(name) = private {
+            drop_pg_database(&base_url, &name).await;
+        }
+        drop(gate);
+    }
+}
+
+/// Open PostgreSQL for one test, or `None` when `XPAY_TEST_PG_URL` is unset.
+async fn pg_fixture() -> Option<PgFixture> {
+    let base_url = pg_url()?;
+
+    // Preferred path: a database this test owns outright.
+    let name = format!(
+        "xpay_ls_{}_{}",
+        std::process::id(),
+        PG_DB_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    );
+    if let Ok(admin) = connect_pg(&base_url, "postgres").await {
+        let created = sqlx::query(&format!("CREATE DATABASE \"{name}\""))
+            .execute(&admin)
+            .await
+            .is_ok();
+        admin.close().await;
+        if created {
+            if let Ok(pool) = connect_pg(&base_url, &name).await {
+                let db = Database::Postgres(pool);
+                if db.run_migrations().await.is_ok() {
+                    return Some(PgFixture {
+                        db,
+                        private: Some(name),
+                        base_url,
+                        gate: None,
+                    });
+                }
+                db.close().await;
+            }
+            // Provisioning failed after the CREATE — do not leave it behind.
+            drop_pg_database(&base_url, &name).await;
         }
     }
+
+    // Fallback: the one shared database, one test at a time.
+    let gate = SHARED_PG_GATE.lock().await;
+    let db = connect(&base_url).await.expect("connect postgres");
+    db.run_migrations().await.expect("migrate postgres");
+    reset_shared_pg(&db).await;
+    Some(PgFixture {
+        db,
+        private: None,
+        base_url,
+        gate: Some(gate),
+    })
 }
 
 async fn for_each_engine<F, Fut>(f: F)
@@ -74,11 +190,11 @@ where
     let (_dir, sqlite) = sqlite_db().await;
     f(sqlite).await;
 
-    if let Some(pg) = pg_db().await {
-        reset_pg_public(&pg).await;
-        f(pg.clone()).await;
-        pg.close().await;
-    }
+    let Some(fixture) = pg_fixture().await else {
+        return;
+    };
+    f(fixture.db.clone()).await;
+    fixture.teardown().await;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,8 +221,12 @@ async fn db_pinned_engine_versions_match_expected() {
     println!("sqlite_version={sqlite_version}");
     db.close().await;
 
-    if let Some(pg) = pg_db().await {
-        let version: String = match &pg {
+    // Same fixture as every other case: a private database keeps this
+    // read-only probe from migrating a database a sibling test has tampered
+    // with (and from wiping one it is mid-assertion on in the shared
+    // fallback).
+    if let Some(fixture) = pg_fixture().await {
+        let version: String = match &fixture.db {
             Database::Postgres(pool) => sqlx::query_scalar("SELECT version()")
                 .fetch_one(pool)
                 .await
@@ -118,7 +238,7 @@ async fn db_pinned_engine_versions_match_expected() {
             "expected PostgreSQL 17, got: {version}"
         );
         println!("postgres_version={version}");
-        pg.close().await;
+        fixture.teardown().await;
     } else {
         println!("postgres_version=SKIPPED (XPAY_TEST_PG_URL unset)");
     }
