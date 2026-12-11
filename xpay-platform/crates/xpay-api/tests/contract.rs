@@ -403,6 +403,23 @@ fn openapi_declared_paths_exist() {
             assert!(openapi.contains("/deposits/{deposit_id}/cancel:"));
             assert!(openapi.contains("/withdrawals:"));
             assert!(openapi.contains("/withdrawals/{withdrawal_id}:"));
+            assert!(openapi.contains("/auth/register:"));
+            assert!(openapi.contains("/auth/confirm:"));
+            assert!(openapi.contains("/auth/activate:"));
+            assert!(openapi.contains("/auth/login:"));
+            assert!(openapi.contains("/auth/refresh:"));
+            assert!(openapi.contains("/auth/mfa/setup:"));
+            assert!(openapi.contains("/auth/mfa/confirm:"));
+            assert!(openapi.contains("/auth/mfa/disable:"));
+            assert!(openapi.contains("/auth/mfa/verify:"));
+            assert!(openapi.contains("/auth/password-reset/request:"));
+            assert!(openapi.contains("/auth/password-reset/confirm:"));
+            assert!(openapi.contains("/kyc/submit:"));
+            assert!(openapi.contains("/admin/kyc/queue:"));
+            assert!(openapi.contains("/admin/kyc/{user_id}/decision:"));
+            assert!(openapi.contains("/risk/freeze/{user_id}:"));
+            assert!(openapi.contains("/risk/unfreeze/{user_id}:"));
+            assert!(openapi.contains("/risk/events:"));
             assert!(openapi.contains("/tenants:"));
             assert!(openapi.contains("/tenants/{tenant_id}/members:"));
             assert!(openapi.contains("/tenants/{tenant_id}:"));
@@ -440,6 +457,25 @@ fn openapi_declared_paths_exist() {
                 ("PUT", "/billing/plan"),
                 ("GET", "/billing/usage"),
                 ("GET", "/billing/invoice-preview"),
+                // Phase 03 slice 1: auth routes exist (missing body → 422,
+                // never 404).
+                ("POST", "/auth/register"),
+                ("POST", "/auth/confirm"),
+                ("POST", "/auth/activate"),
+                ("POST", "/auth/login"),
+                ("POST", "/auth/refresh"),
+                ("POST", "/auth/mfa/setup"),
+                ("POST", "/auth/mfa/confirm"),
+                ("POST", "/auth/mfa/disable"),
+                ("POST", "/auth/mfa/verify"),
+                ("POST", "/auth/password-reset/request"),
+                ("POST", "/auth/password-reset/confirm"),
+                ("POST", "/kyc/submit"),
+                ("GET", "/admin/kyc/queue"),
+                ("POST", "/admin/kyc/someone/decision"),
+                ("POST", "/risk/freeze/someone"),
+                ("POST", "/risk/unfreeze/someone"),
+                ("GET", "/risk/events"),
             ];
             for (m, uri) in probes {
                 let (s, _, text) = call(&app, m, uri, None, None).await;
@@ -459,7 +495,68 @@ fn graphql_schema_fields_covered() {
     assert!(schema.contains("walletBalances"));
     assert!(schema.contains("transactionHistory"));
     assert!(schema.contains("settlementStatus"));
+    // Phase 03 slice 1: session profile query + the auth-directive note.
+    assert!(schema.contains("me: User!"));
+    assert!(schema.contains("type User {"));
+    assert!(schema.contains("POST /auth/login"));
     assert!(!schema.contains("type Mutation"), "ADR-0001: no mutations");
+}
+
+/// Phase 03 slice 1: the GraphQL `me` field resolves to the caller's own
+/// profile behind the Bearer session (REST `GET /me` parity), and an
+/// unauthenticated GraphQL request is rejected with 401.
+#[test]
+fn graphql_me_returns_session_profile() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (access, _wallet) = provision(&app, "gql-me@example.com").await;
+
+            let (s, b, text) = call(&app, "GET", "/me", Some(&access), None).await;
+            assert_eq!(s, StatusCode::OK, "rest me: {text}");
+            let rest_id = b["user"]["id"].as_str().unwrap().to_string();
+
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/graphql",
+                Some(&access),
+                Some(json!({ "query": "{ me { id email role status } }" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "graphql me: {text}");
+            let me = &b["data"]["me"];
+            assert_eq!(me["id"], rest_id, "{b}");
+            assert_eq!(me["email"], "gql-me@example.com", "{b}");
+            assert_eq!(me["role"], "customer", "{b}");
+            assert_eq!(me["status"], "active", "{b}");
+
+            // Minified form also resolves.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/graphql",
+                Some(&access),
+                Some(json!({ "query": "{me{id}}" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "minified: {text}");
+            assert_eq!(b["data"]["me"]["id"], rest_id, "{b}");
+
+            // No session → 401 before any field resolves.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/graphql",
+                None,
+                Some(json!({ "query": "{ me { id } }" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "anon: {text}");
+        });
 }
 
 // ---------------------------------------------------------------------------
@@ -797,6 +894,11 @@ fn member_add_shares_access_and_removal_revokes() {
             // Platform role must grant WalletOtherRead for the cross-account
             // read inside the shared tenant (customer RBAC still denies it —
             // covered by customer_cannot_read_other_customers_wallet).
+            // Process-scoped: several tests in this binary register
+            // non-customer roles; setting once (and never clearing) avoids
+            // a set/remove race between parallel tests. No test in this
+            // binary asserts the gated-off behaviour (that lives in the
+            // auth.rs unit tests, a separate process).
             std::env::set_var("ALLOW_ROLE_ON_REGISTER", "true");
             let (_d, app) = test_app().await;
             let (a, tenant_a) = provision_tenant(&app, "share-a@example.com").await;
@@ -940,7 +1042,6 @@ fn member_add_shares_access_and_removal_revokes() {
             assert_eq!(s, StatusCode::CONFLICT, "last owner: {text}");
 
             let _ = tenant_b;
-            std::env::remove_var("ALLOW_ROLE_ON_REGISTER");
         });
 }
 
@@ -1621,5 +1722,708 @@ fn invite_flow_end_to_end() {
             assert_eq!(s, StatusCode::UNAUTHORIZED, "unknown: {text}");
 
             let _ = invite_id;
+        });
+}
+
+// ---------------------------------------------------------------------------
+// Phase 03 slice 2: TOTP MFA lifecycle (RFC 6238)
+// ---------------------------------------------------------------------------
+
+/// A code guaranteed outside the ±1 verification window: any 6-digit string
+/// that is not the code at t-30, t, or t+30.
+fn guaranteed_wrong_code(secret: &str) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_secs() as i64;
+    let window: Vec<String> = [-30_i64, 0, 30]
+        .iter()
+        .filter_map(|d| xpay_domain::totp_at(secret, now + d))
+        .collect();
+    for candidate in ["000000", "111111", "222222", "333333", "444444", "555555"] {
+        if !window.iter().any(|c| c == candidate) {
+            return candidate.to_string();
+        }
+    }
+    unreachable!("one of the six candidates must fall outside a 3-code window")
+}
+
+fn current_code(secret: &str) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_secs() as i64;
+    xpay_domain::totp_at(secret, now).expect("code")
+}
+
+/// setup → confirm → challenged login → verify (single-use token) →
+/// disable, plus every negative path.
+#[test]
+fn mfa_lifecycle_end_to_end() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (access, _tenant) = provision_tenant(&app, "mfa-user@example.com").await;
+
+            // Setup returns the secret exactly once with a provisioning URI.
+            let (s, b, text) = call(&app, "POST", "/auth/mfa/setup", Some(&access), None).await;
+            assert_eq!(s, StatusCode::OK, "setup: {text}");
+            let secret = b["secret"].as_str().expect("secret").to_string();
+            assert_eq!(secret.len(), 32, "160-bit base32 secret: {secret}");
+            assert!(
+                b["otpauth_uri"].as_str().unwrap_or("").contains(&secret),
+                "uri carries the secret: {b}"
+            );
+
+            // Confirm with a guaranteed-wrong code → 401, still disabled.
+            let wrong = guaranteed_wrong_code(&secret);
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/confirm",
+                Some(&access),
+                Some(json!({ "code": wrong })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "wrong confirm: {text}");
+
+            // Confirm with the real code → enabled.
+            let code = current_code(&secret);
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/confirm",
+                Some(&access),
+                Some(json!({ "code": code })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "confirm: {text}");
+            assert_eq!(b["enabled"], true);
+
+            // Setup again → 409 (already enabled).
+            let (s, _b, text) = call(&app, "POST", "/auth/mfa/setup", Some(&access), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "setup twice: {text}");
+
+            // Login is now a challenge: no tokens in the response.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "mfa-user@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "challenged login: {text}");
+            assert_eq!(b["mfa_required"], true, "{b}");
+            assert!(b["access_token"].is_null(), "no tokens yet: {b}");
+            let mfa_token = b["mfa_token"].as_str().expect("mfa_token").to_string();
+            assert_eq!(b["expires_in"], 300);
+
+            // Wrong code consumes the challenge: the token is now dead even
+            // for the right code (single-use, consumed before verification).
+            let wrong2 = guaranteed_wrong_code(&secret);
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token, "code": wrong2 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "wrong verify: {text}");
+            let code2 = current_code(&secret);
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token, "code": code2 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "reused challenge: {text}");
+
+            // Fresh challenge + right code → real tokens; /me works with them.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "mfa-user@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "second challenge: {text}");
+            let mfa_token2 = b["mfa_token"].as_str().expect("mfa_token").to_string();
+            let code3 = current_code(&secret);
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token2, "code": code3 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "verify: {text}");
+            let access2 = b["access_token"].as_str().expect("access").to_string();
+            assert!(b["refresh_token"].as_str().is_some(), "{b}");
+            let (s, b, text) = call(&app, "GET", "/me", Some(&access2), None).await;
+            assert_eq!(s, StatusCode::OK, "me with mfa session: {text}");
+            assert_eq!(b["user"]["email"], "mfa-user@example.com");
+
+            // Replaying the consumed second challenge → 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token2, "code": code3 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "replay: {text}");
+
+            // Disable: wrong code rejected, right code clears MFA.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/disable",
+                Some(&access2),
+                Some(json!({ "code": guaranteed_wrong_code(&secret) })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "wrong disable: {text}");
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/disable",
+                Some(&access2),
+                Some(json!({ "code": current_code(&secret) })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "disable: {text}");
+            assert_eq!(b["enabled"], false);
+
+            // Plain login again — no challenge.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "mfa-user@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "plain login after disable: {text}");
+            assert!(b["access_token"].as_str().is_some(), "{b}");
+            assert!(b["mfa_required"].is_null(), "{b}");
+
+            // Confirm without a pending setup → 409.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/confirm",
+                Some(&access2),
+                Some(json!({ "code": current_code(&secret) })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "confirm without setup: {text}");
+        });
+}
+
+// ---------------------------------------------------------------------------
+// Phase 03 slice 3: password reset delivered by e-mail (owner channel)
+// ---------------------------------------------------------------------------
+
+/// Pull the token out of the delivered reset body
+/// (`{"token": "<raw>", ...}` as rendered by password_reset_email_body).
+fn extract_reset_token(body: &str) -> String {
+    let marker = "\"token\": \"";
+    let i = body.find(marker).expect("token marker in mail body");
+    let rest = &body[i + marker.len()..];
+    let end = rest.find('"').expect("token terminator");
+    rest[..end].to_string()
+}
+
+/// Full reset lifecycle against the recording dev mailer: anti-enumeration,
+/// single-use token, weak-password non-consumption, refresh revocation,
+/// expiry.
+#[test]
+fn password_reset_email_flow() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let url = format!("sqlite://{}/reset.db?mode=rwc", dir.path().display());
+            let db = xpay_db::connect(&url).await.expect("connect");
+            db.run_migrations().await.expect("migrate");
+            let seed_db = db.clone();
+            let stub = StubTxt::default();
+            let mailer = xpay_api::mailer::DevMailer::default();
+            let app = xpay_api::app_with_mailer(db, Arc::new(stub), Arc::new(mailer.clone()));
+
+            let (access, _tenant) = provision_tenant(&app, "reset-a@example.com").await;
+
+            // Grab a refresh token issued BEFORE the reset (must die after).
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "reset-a@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "login: {text}");
+            let stale_refresh = b["refresh_token"].as_str().unwrap().to_string();
+
+            // Unknown address → 202 with the same body, no mail sent.
+            let (s, b_unknown, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/request",
+                None,
+                Some(json!({ "email": "ghost-reset@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::ACCEPTED, "unknown: {text}");
+            assert_eq!(mailer.sent().len(), 0, "no mail for unknown address");
+
+            // Known address → 202, identical body (no enumeration), one mail.
+            let (s, b_known, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/request",
+                None,
+                Some(json!({ "email": "reset-a@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::ACCEPTED, "known: {text}");
+            assert_eq!(
+                b_known, b_unknown,
+                "response must be identical for known/unknown addresses"
+            );
+            assert!(
+                !text.contains("token"),
+                "response must not leak the token: {text}"
+            );
+            let sent = mailer.sent();
+            assert_eq!(sent.len(), 1, "exactly one mail");
+            assert_eq!(sent[0].to, "reset-a@example.com");
+            assert_eq!(sent[0].subject, "Reset your xPay password");
+            let token = extract_reset_token(&sent[0].body);
+            assert!(!token.is_empty(), "mail carries the token");
+            assert!(
+                sent[0].body.contains("password-reset/confirm"),
+                "{body}",
+                body = sent[0].body
+            );
+
+            // Weak password → 422 and the token is NOT consumed.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token, "new_password": "short" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "weak: {text}");
+
+            // Garbage token → 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": "not-a-token", "new_password": "brandnewpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "garbage: {text}");
+
+            // Real token (still un-consumed after the 422) → 200.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token, "new_password": "brandnewpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "confirm: {text}");
+            assert_eq!(b["status"], "password_updated");
+
+            // Old password dead, new password works.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "reset-a@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "old password: {text}");
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "reset-a@example.com", "password": "brandnewpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "new password: {text}");
+            let _fresh_access = b["access_token"].as_str().unwrap().to_string();
+
+            // The pre-reset refresh token is revoked.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/refresh",
+                None,
+                Some(json!({ "refresh_token": stale_refresh })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "stale refresh: {text}");
+
+            // Token replay → 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token, "new_password": "anotherpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "replay: {text}");
+
+            // Expiry: second request, then age the token past its TTL.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/request",
+                None,
+                Some(json!({ "email": "reset-a@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::ACCEPTED, "second request: {text}");
+            let sent = mailer.sent();
+            assert_eq!(sent.len(), 2, "second mail");
+            let token2 = extract_reset_token(&sent[1].body);
+            let hash2 = xpay_db::hash_token(&token2);
+            sqlx::query(
+                "UPDATE auth_tokens SET expires_at = '2000-01-01T00:00:00Z' WHERE token_hash = ?",
+            )
+            .bind(&hash2)
+            .execute(seed_db.as_sqlite().expect("sqlite"))
+            .await
+            .expect("age token");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token2, "new_password": "expiredpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "expired: {text}");
+
+            let _ = access;
+        });
+}
+
+// ---------------------------------------------------------------------------
+// Phase 03 slice 4: KYC/risk queue + audited freeze/recovery (D06: test-data)
+// ---------------------------------------------------------------------------
+
+/// Full lifecycle: self-service submit → operator queue → reasoned
+/// decision → audited freeze (login dies) → maker-checker recovery by a
+/// SECOND operator → audit trail — with every negative gate.
+#[test]
+fn kyc_risk_freeze_recovery_lifecycle() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            std::env::set_var("ALLOW_ROLE_ON_REGISTER", "true");
+            let (_d, app) = test_app().await;
+
+            // A: operator + owner of the acting tenant. E: second operator
+            // (the maker-checker counterpart). B/C: customers in the tenant.
+            // D: outsider (never a member).
+            let (a, tenant_a) =
+                provision_tenant_as(&app, "kyc-a@example.com", Some("operator")).await;
+            let (b, _tb) = provision_tenant(&app, "kyc-b@example.com").await;
+            let (c, _tc) = provision_tenant(&app, "kyc-c@example.com").await;
+            let (e, _te) = provision_tenant_as(&app, "kyc-e@example.com", Some("operator")).await;
+            let (d, _td) = provision_tenant(&app, "kyc-d@example.com").await;
+            // Response bodies shadow these names below — keep token aliases.
+            let b_tok = b.clone();
+            for email in [
+                "kyc-b@example.com",
+                "kyc-c@example.com",
+                "kyc-e@example.com",
+            ] {
+                let (s, _b, text) = call(
+                    &app,
+                    "POST",
+                    &format!("/tenants/{tenant_a}/members"),
+                    Some(&a),
+                    Some(json!({ "email": email })),
+                )
+                .await;
+                assert_eq!(s, StatusCode::CREATED, "add {email}: {text}");
+            }
+            let b_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&b_tok), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+            let c_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&c), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+            let d_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&d), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+            let a_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&a), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+
+            // --- KYC submit + queue + decision ---
+            // Audit model note: a submit event lands in the SUBMITTER'S
+            // active tenant (tenant-of-origin); kyc_status itself is global
+            // on the user row, which is why A's queue sees B's pending
+            // review. A also submits their own review so their tenant's
+            // trail contains a kyc_submit (B's lands in B's own trail and
+            // is covered by the db-level test).
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "A submit: {text}");
+
+            let (s, b, text) = call(&app, "POST", "/kyc/submit", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::OK, "submit: {text}");
+            assert_eq!(b["kyc_status"], "pending");
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "double submit: {text}");
+
+            let (s, b, text) = call(&app, "GET", "/admin/kyc/queue", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "queue: {text}");
+            let queue = b["queue"].as_array().expect("array");
+            assert!(
+                queue.iter().any(|q| q["email"] == "kyc-b@example.com"),
+                "B pending in queue: {b}"
+            );
+
+            // Decision without a reason → 422; then approve with reason.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{b_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "approved" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "no reason: {text}");
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{b_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "approved", "reason": "test-data docs ok" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "approve: {text}");
+            assert_eq!(b["kyc_status"], "approved");
+            let (s, b, text) = call(&app, "GET", "/admin/kyc/queue", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "{text}");
+            assert!(
+                !b["queue"]
+                    .as_array()
+                    .expect("array")
+                    .iter()
+                    .any(|q| q["email"] == "kyc-b@example.com"),
+                "approved B left the queue: {b}"
+            );
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "approved cannot resubmit: {text}");
+
+            // Reject path: C submits → rejected → may resubmit.
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&c), None).await;
+            assert_eq!(s, StatusCode::OK, "C submit: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{c_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "rejected", "reason": "blurry test data" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "reject C: {text}");
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&c), None).await;
+            assert_eq!(s, StatusCode::OK, "rejected can resubmit: {text}");
+
+            // Decision gates: customer → 403; non-member target → 404.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{c_id}/decision"),
+                Some(&b_tok),
+                Some(json!({ "decision": "approved", "reason": "x" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "customer decision: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{d_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "approved", "reason": "x" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "non-member target: {text}");
+
+            // --- freeze / recovery ---
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "empty reason: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{a_id}"),
+                Some(&a),
+                Some(json!({ "reason": "self" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "self-freeze: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{d_id}"),
+                Some(&a),
+                Some(json!({ "reason": "outsider" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "non-member freeze: {text}");
+
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "suspicious test activity" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "freeze: {text}");
+            assert_eq!(b["status"], "frozen");
+
+            // Frozen: login refused and existing sessions die.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "kyc-b@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "frozen login: {text}");
+            let (s, _b, text) = call(&app, "GET", "/me", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "frozen session: {text}");
+
+            // Double freeze → 409.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "again" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "double freeze: {text}");
+
+            // Maker-checker: the FREEZER cannot unfreeze.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/unfreeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "oops, my mistake" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "same-operator recovery: {text}");
+
+            // Second operator (E, member of A's tenant via header) recovers.
+            let (s, b, text) = call_tenant(
+                &app,
+                "POST",
+                &format!("/risk/unfreeze/{b_id}"),
+                Some(&e),
+                Some(&tenant_a),
+                Some(json!({ "reason": "cleared by second review" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "second-operator recovery: {text}");
+            assert_eq!(b["status"], "restored");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "kyc-b@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "login after recovery: {text}");
+
+            // Unfreezing a non-frozen user → 409.
+            let (s, _b, text) = call_tenant(
+                &app,
+                "POST",
+                &format!("/risk/unfreeze/{b_id}"),
+                Some(&e),
+                Some(&tenant_a),
+                Some(json!({ "reason": "again" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "not frozen: {text}");
+
+            // --- audit trail ---
+            let (s, b, text) = call(&app, "GET", "/risk/events", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "events: {text}");
+            let events = b["events"].as_array().expect("array");
+            let actions: Vec<&str> = events
+                .iter()
+                .map(|e| e["action"].as_str().unwrap())
+                .collect();
+            for expected in ["kyc_submit", "kyc_decision", "freeze", "unfreeze"] {
+                assert!(actions.contains(&expected), "missing {expected}: {b}");
+            }
+            assert!(
+                events.iter().any(|e| {
+                    e["action"] == "freeze" && e["reason"] == "suspicious test activity"
+                }),
+                "freeze reason audited: {b}"
+            );
+            assert!(
+                events.iter().any(|e| {
+                    e["action"] == "unfreeze"
+                        && e["actor_user_id"] != e["user_id"]
+                        && e["reason"] == "cleared by second review"
+                }),
+                "recovery audited with a different actor: {b}"
+            );
+
+            // Customer cannot read the trail.
+            let (s, _b, text) = call(&app, "GET", "/risk/events", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "customer events: {text}");
         });
 }

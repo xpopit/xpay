@@ -58,6 +58,8 @@ tags:
     description: Deposit resource and lifecycle (MASTER-PROMPT §10).
   - name: withdrawals
     description: Withdrawal resource and lifecycle (MASTER-PROMPT §11).
+  - name: auth
+    description: Registration, confirmation, activation, login and refresh (Phase 03 identity; MASTER-PROMPT §2 JWT/RBAC).
 
 paths:
   /health:
@@ -102,6 +104,565 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Register a user in pending_confirmation state.
+      description: |
+        Phase 03 identity route. Returns the user plus a one-time
+        `confirm_token` (stored hashed). With `ALLOW_ROLE_ON_REGISTER`
+        enabled a non-customer role may be requested; otherwise only
+        `customer` is accepted (403).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                display_name:
+                  type: string
+                role:
+                  type: string
+                  description: "customer | operator | finance | auditor (gated by ALLOW_ROLE_ON_REGISTER)."
+      responses:
+        "201":
+          description: User created; confirm_token returned exactly once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+                  confirm_token:
+                    type: string
+                    description: One-time token; only its hash is stored.
+        "403":
+          description: Role requested but only customer registration is allowed.
+        "409":
+          description: E-mail already registered.
+        "422":
+          description: Weak password, invalid e-mail, or unknown role.
+
+  /auth/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmRegistration
+      summary: Consume the confirm token and issue the activate token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "200":
+          description: User confirmed; activate_token returned exactly once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+                  activate_token:
+                    type: string
+        "401":
+          description: Token invalid, expired, or already used.
+
+  /auth/activate:
+    post:
+      tags: [auth]
+      operationId: activateAccount
+      summary: Idempotent activation — creates wallet, personal tenant and owner membership.
+      description: |
+        First call returns `201` with `first_activation: true`; retries with
+        the same token return `200` and the **same** wallet id (AC-DB-03).
+        Creates the personal tenant (`t_<user id>`) and the owner membership
+        in the same transaction (Phase 14 tenancy, D10).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "201":
+          description: First activation — wallet and tenant created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivationResult"
+        "200":
+          description: "Retry — same wallet, first_activation=false."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivationResult"
+        "401":
+          description: Token invalid, expired, or already used.
+        "409":
+          description: User state does not allow activation.
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Password login → access + refresh tokens.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: |
+            Either tokens (access TTL 900 s; refresh rotates) or — when the
+            account has confirmed MFA — an MFA challenge carrying the
+            single-use `mfa_token` (no tokens yet).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/TokenResponse"
+                  - $ref: "#/components/schemas/MfaChallenge"
+        "401":
+          description: Invalid credentials.
+        "403":
+          description: Account is not active (not confirmed/activated or frozen).
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshTokens
+      summary: Rotate the refresh token; reuse revokes the whole family.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        "200":
+          description: Rotated refresh token plus a fresh access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Invalid, expired, or reused token (family revoked).
+        "403":
+          description: Account is not active.
+
+  /auth/mfa/setup:
+    post:
+      tags: [auth]
+      operationId: mfaSetup
+      summary: Generate an unconfirmed TOTP secret (RFC 6238).
+      description: |
+        Returns the base32 secret and an `otpauth://` URI once, for QR
+        provisioning. MFA becomes active only after `/auth/mfa/confirm`.
+        Re-running before confirm replaces the pending secret. Phase 03
+        slice 2.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Secret issued (returned exactly once per setup call).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secret:
+                    type: string
+                    description: Base32 (RFC 4648) shared secret.
+                  otpauth_uri:
+                    type: string
+                  issuer:
+                    type: string
+                  digits:
+                    type: integer
+                  period:
+                    type: integer
+                  note:
+                    type: string
+        "401":
+          description: Missing or invalid bearer token.
+        "409":
+          description: MFA is already enabled.
+
+  /auth/mfa/confirm:
+    post:
+      tags: [auth]
+      operationId: mfaConfirm
+      summary: Enable MFA with a valid authenticator code.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  description: 6-digit TOTP code (±1 step window).
+      responses:
+        "200":
+          description: MFA enabled.
+        "401":
+          description: Invalid code.
+        "409":
+          description: No pending setup, or MFA already enabled.
+
+  /auth/mfa/disable:
+    post:
+      tags: [auth]
+      operationId: mfaDisable
+      summary: Disable MFA with a valid authenticator code.
+      description: A stolen session cannot strip the second factor without a code.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+      responses:
+        "200":
+          description: MFA disabled.
+        "401":
+          description: Invalid code.
+        "409":
+          description: MFA is not enabled.
+
+  /auth/mfa/verify:
+    post:
+      tags: [auth]
+      operationId: mfaVerify
+      summary: Exchange the login MFA challenge + code for session tokens.
+      description: |
+        Public step-2 of a challenged login. The `mfa_token` is single-use
+        (consumed before the code is checked) and expires in 300 s. Every
+        failure mode shares one 401.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfa_token, code]
+              properties:
+                mfa_token:
+                  type: string
+                code:
+                  type: string
+      responses:
+        "200":
+          description: Tokens issued (same shape as a plain login).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Token invalid/expired/reused, code invalid, or MFA not active.
+        "403":
+          description: Account is not active.
+
+  /auth/password-reset/request:
+    post:
+      tags: [auth]
+      operationId: passwordResetRequest
+      summary: Request a password-reset e-mail (no account enumeration).
+      description: |
+        Always answers 202 with an identical body whether or not the
+        account exists. When it does, a single-use token (1 h TTL, hashed
+        at rest) is minted and delivered through the e-mail channel the
+        owner selected (Phase 03 slice 3). Delivery failures never change
+        the response.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "202":
+          description: Accepted — identical for existing and unknown addresses.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    description: '"sent"'
+                  note:
+                    type: string
+        "422":
+          description: Malformed body.
+
+  /auth/password-reset/confirm:
+    post:
+      tags: [auth]
+      operationId: passwordResetConfirm
+      summary: Consume the reset token and set a new password.
+      description: |
+        One transaction: guarded single-use consume → password update →
+        revoke every refresh-token family (old sessions cannot refresh
+        again). Already-issued access tokens stay valid until their
+        15-minute expiry — recorded here, not hidden. Password policy:
+        minimum 8 characters.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, new_password]
+              properties:
+                token:
+                  type: string
+                new_password:
+                  type: string
+                  minLength: 8
+      responses:
+        "200":
+          description: Password updated, refresh families revoked.
+        "401":
+          description: Token invalid, expired, or already used.
+        "422":
+          description: New password below the minimum length (token NOT consumed).
+
+  /kyc/submit:
+    post:
+      tags: [auth]
+      operationId: kycSubmit
+      summary: Submit your own KYC review (test-data only).
+      description: |
+        Moves `unsubmitted|rejected → pending` inside the active tenant and
+        records an audited `risk_events` row. TEST-DATA ONLY while D06 is
+        open (03-01-PLAN): no identity documents are stored or verified.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Review pending.
+        "401":
+          description: Missing or invalid bearer token.
+        "409":
+          description: Already pending or approved.
+
+  /admin/kyc/queue:
+    get:
+      tags: [auth]
+      operationId: kycQueue
+      summary: Pending KYC reviews among the active tenant's members.
+      description: Requires UserAdminRead (operator/auditor); scoped to X-Tenant-ID/default tenant.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Queue rows (user, e-mail, status).
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Role lacks UserAdminRead.
+
+  /admin/kyc/{user_id}/decision:
+    post:
+      tags: [auth]
+      operationId: kycDecision
+      summary: Approve or reject a pending review (operator, reason audited).
+      description: |
+        UserAdminWrite only; the target must be an active member of the
+        active tenant (else 404); `reason` is mandatory (422 when empty)
+        and recorded with the actor in `risk_events` (maker-checker
+        evidence). TEST-DATA ONLY while D06 is open.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision:
+                  type: string
+                  description: "approved | rejected"
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Decision recorded.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Role lacks UserAdminWrite.
+        "404":
+          description: Target is not a member of the active tenant.
+        "409":
+          description: Review is not pending.
+        "422":
+          description: Empty reason or unknown decision.
+
+  /risk/freeze/{user_id}:
+    post:
+      tags: [auth]
+      operationId: riskFreeze
+      summary: Audited freeze of a tenant member (operator, reason required).
+      description: |
+        UserAdminWrite; target must be an active member of the active
+        tenant (404 otherwise); self-freeze forbidden (422); already frozen
+        → 409. Records `risk_events(action=freeze)` with actor, reason and
+        the previous status. Frozen accounts cannot log in or use sessions.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Frozen.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Role lacks UserAdminWrite.
+        "404":
+          description: Target is not a member of the active tenant.
+        "409":
+          description: Already frozen.
+        "422":
+          description: Empty reason or self-freeze.
+
+  /risk/unfreeze/{user_id}:
+    post:
+      tags: [auth]
+      operationId: riskUnfreeze
+      summary: "Audited recovery from freeze (maker-checker: second operator)."
+      description: |
+        UserAdminWrite; the actor must DIFFER from the operator who froze
+        the account (last `freeze` event in this tenant) — same actor →
+        403. The previous status is restored from that event and the
+        recovery is audited with actor + reason.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Status restored.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Role lacks UserAdminWrite, or maker-checker refused (same operator).
+        "404":
+          description: Target is not a member of the active tenant.
+        "409":
+          description: Target is not frozen.
+        "422":
+          description: Empty reason.
+
+  /risk/events:
+    get:
+      tags: [auth]
+      operationId: riskEvents
+      summary: Audited status changes for the active tenant (newest first).
+      description: Requires UserAdminRead or AuditRead; scoped to the active tenant.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: risk_events rows (action, from/to, reason, actor).
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Role lacks UserAdminRead and AuditRead.
 
   /deposits:
     post:
@@ -426,40 +987,6 @@ paths:
         "422":
           description: Invalid name or slug.
 
-  /tenants/{tenant_id}/members:
-    get:
-      tags: [tenancy]
-      operationId: listTenantMembers
-      summary: List members of a tenant.
-      description: |
-        Owner/admin membership required. Non-members receive 404 so tenant
-        existence stays hidden (Phase 14, D10).
-      parameters:
-        - name: tenant_id
-          in: path
-          required: true
-          description: Tenant identifier.
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Members with emails and tenant roles.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  members:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/TenantMember"
-        "401":
-          description: Missing or invalid bearer token.
-        "403":
-          description: Caller is a member but not owner/admin.
-        "404":
-          description: Not found, or caller is not a member of the tenant.
-
   /billing/plan:
     get:
       tags: [billing]
@@ -576,6 +1103,39 @@ paths:
           description: Invalid name or settings value.
 
   /tenants/{tenant_id}/members:
+    get:
+      tags: [tenancy]
+      operationId: listTenantMembers
+      summary: List members of a tenant.
+      description: |
+        Owner/admin membership required. Non-members receive 404 so tenant
+        existence stays hidden (Phase 14, D10).
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          description: Tenant identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Members with emails and tenant roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TenantMember"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Caller is a member but not owner/admin.
+        "404":
+          description: Not found, or caller is not a member of the tenant.
+
     post:
       tags: [tenancy]
       operationId: addTenantMember
@@ -851,6 +1411,92 @@ components:
         type: string
 
   schemas:
+    User:
+      type: object
+      description: Account profile as returned by the auth flows and /me.
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+          nullable: true
+        status:
+          type: string
+          description: "pending_confirmation | confirmed | active | frozen"
+        role:
+          type: string
+          description: "customer | operator | finance | auditor"
+        created_at:
+          type: string
+        confirmed_at:
+          type: string
+          nullable: true
+        activated_at:
+          type: string
+          nullable: true
+
+    ActivationResult:
+      type: object
+      description: Idempotent activation outcome (wallet + personal tenant).
+      properties:
+        user_id:
+          type: string
+        wallet_id:
+          type: string
+        tenant_id:
+          type: string
+          description: Personal tenant created with the wallet (`t_<user id>`).
+        first_activation:
+          type: boolean
+        wallet:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            user_id:
+              type: string
+            tenant_id:
+              type: string
+            status:
+              type: string
+            created_at:
+              type: string
+
+    MfaChallenge:
+      type: object
+      description: Login step-1 response when the account has confirmed MFA.
+      properties:
+        mfa_required:
+          type: boolean
+          description: Always true in this variant.
+        mfa_token:
+          type: string
+          description: Single-use challenge token (300 s TTL, hashed at rest).
+        expires_in:
+          type: integer
+          description: Challenge lifetime in seconds (300).
+
+    TokenResponse:
+      type: object
+      description: Login/refresh response (opaque tokens; hashes at rest).
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          description: '"Bearer"'
+        expires_in:
+          type: integer
+          description: Access-token TTL in seconds (900).
+        user:
+          $ref: "#/components/schemas/User"
+
     Tenant:
       type: object
       description: |

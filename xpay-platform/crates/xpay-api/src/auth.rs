@@ -34,15 +34,18 @@ pub const ACCESS_TTL_SECONDS: i64 = 900;
 /// Minimum password length (mirrors domain policy).
 pub const MIN_PASSWORD_LEN: usize = 8;
 
+/// Lifetime of the single-use MFA challenge token (login → verify step).
+pub const MFA_TTL_SECONDS: i64 = 300;
+
 /// Shared application state.
 #[derive(Clone)]
 pub struct AppState {
     pub db: Database,
     /// TXT lookup for custom-domain verification (injectable in tests).
     pub txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
-    /// Invite delivery seam (dev logs; the owner-decided e-mail/SMS
-    /// provider plugs in here — plan 14-05).
-    pub notifier: std::sync::Arc<dyn crate::tenancy::InviteNotifier>,
+    /// Outbound e-mail seam (owner-decided channel: e-mail) used by
+    /// invites and password resets.
+    pub mail: std::sync::Arc<dyn crate::mailer::Mailer>,
 }
 
 /// Build the application router around a database handle, wiring the
@@ -66,15 +69,24 @@ pub fn app_with_resolver(
     db: Database,
     txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
 ) -> Router {
-    // Owner decided the invite delivery channel = e-mail (2026-12-11).
-    // With XPAY_SMTP_* configured the app sends; otherwise it falls back
-    // to the dev notifier (token still returned once to the inviter).
-    let notifier: std::sync::Arc<dyn crate::tenancy::InviteNotifier> =
-        match crate::tenancy::EmailNotifier::from_env() {
-            Some(email) => std::sync::Arc::new(email),
-            None => std::sync::Arc::new(crate::tenancy::DevNotifier),
-        };
-    let state = AppState { db, txt, notifier };
+    app_with_mailer(
+        db,
+        txt,
+        std::sync::Arc::new(crate::mailer::DevMailer::default()),
+    )
+}
+
+/// Build the router with injected TXT **and** mail seams (tests use the
+/// recording dev mailer to read delivered tokens).
+pub fn app_with_mailer(
+    db: Database,
+    txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
+    mail: std::sync::Arc<dyn crate::mailer::Mailer>,
+) -> Router {
+    // Owner decided the delivery channel = e-mail (2026-12-11). With
+    // XPAY_SMTP_* configured the app sends; otherwise messages are
+    // recorded in memory (bodies stay out of the logs).
+    let state = AppState { db, txt, mail };
     Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -83,6 +95,14 @@ pub fn app_with_resolver(
         .route("/auth/activate", post(activate))
         .route("/auth/login", post(login))
         .route("/auth/refresh", post(refresh))
+        // Phase 03 slice 2: TOTP MFA (RFC 6238)
+        .route("/auth/mfa/setup", post(mfa_setup))
+        .route("/auth/mfa/confirm", post(mfa_confirm))
+        .route("/auth/mfa/disable", post(mfa_disable))
+        .route("/auth/mfa/verify", post(mfa_verify))
+        // Phase 03 slice 3: password reset via the e-mail channel
+        .route("/auth/password-reset/request", post(password_reset_request))
+        .route("/auth/password-reset/confirm", post(password_reset_confirm))
         .route("/me", get(me))
         .route("/wallets/{id}", get(get_wallet))
         .route("/admin/users", get(admin_list_users))
@@ -92,6 +112,7 @@ pub fn app_with_resolver(
         // with its POST sibling (axum rejects overlapping paths on merge).
         .route("/tenants", get(list_tenants).post(create_tenant_route))
         .merge(crate::billing::billing_routes())
+        .merge(crate::risk::risk_routes())
         .merge(crate::tenancy::tenancy_routes())
         .merge(crate::routes::financial_routes())
         .with_state(state)
@@ -205,6 +226,43 @@ async fn issue_access_token(db: &Database, user_id: &str) -> Result<String, DbEr
             sqlx::query(
                 "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
                  VALUES ($1, $2, 'access', $3, $4)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+    }
+    Ok(raw)
+}
+
+/// Issue a single-use MFA challenge token (purpose `mfa`, short TTL).
+async fn issue_mfa_token(db: &Database, user_id: &str) -> Result<String, DbError> {
+    let raw = Uuid::new_v4().simple().to_string();
+    let hash = hash_token(&raw);
+    let now_s = rfc3339(now());
+    let expires = rfc3339(now() + chrono::Duration::seconds(MFA_TTL_SECONDS));
+    match db {
+        Database::Sqlite(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES (?, ?, 'mfa', ?, ?)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+        Database::Postgres(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES ($1, $2, 'mfa', $3, $4)",
             )
             .bind(&hash)
             .bind(user_id)
@@ -548,6 +606,28 @@ async fn login(State(state): State<AppState>, Json(body): Json<LoginRequest>) ->
             .into_response();
     }
 
+    // MFA (Phase 03 slice 2): a confirmed TOTP secret turns the login into
+    // a challenge — no tokens until POST /auth/mfa/verify proves the code.
+    let (totp_secret, totp_confirmed) = match state.db.mfa_state(&user.id).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if totp_secret.is_some() && totp_confirmed.is_some() {
+        let mfa_token = match issue_mfa_token(&state.db, &user.id).await {
+            Ok(t) => t,
+            Err(err) => return error_response(err),
+        };
+        return (
+            StatusCode::OK,
+            Json(json!({
+                "mfa_required": true,
+                "mfa_token": mfa_token,
+                "expires_in": MFA_TTL_SECONDS,
+            })),
+        )
+            .into_response();
+    }
+
     let access = match issue_access_token(&state.db, &user.id).await {
         Ok(t) => t,
         Err(err) => return error_response(err),
@@ -881,6 +961,626 @@ fn verify_password(password: &str, password_hash: &str) -> bool {
                 .is_ok()
         })
         .unwrap_or(false)
+}
+
+// ---------------------------------------------------------------------------
+// MFA (Phase 03 slice 2): TOTP enrollment, challenge login, verify, disable
+// ---------------------------------------------------------------------------
+
+fn unix_now() -> i64 {
+    now().timestamp()
+}
+
+#[derive(Deserialize)]
+pub struct MfaCodeRequest {
+    pub code: String,
+}
+
+/// `POST /auth/mfa/setup` — generate and store an unconfirmed TOTP secret;
+/// the secret (and otpauth URI) are returned once for QR provisioning.
+/// Re-running before confirm replaces the pending secret; MFA only becomes
+/// active at `/auth/mfa/confirm`.
+async fn mfa_setup(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let user = match state.db.get_user_by_id(&uid).await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
+        }
+        Err(err) => return error_response(err),
+    };
+    let (_secret, confirmed) = match state.db.mfa_state(&uid).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if confirmed.is_some() {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is already enabled" })),
+        )
+            .into_response();
+    }
+    let secret = xpay_domain::generate_secret();
+    if let Err(err) = state.db.save_mfa_secret(&uid, &secret).await {
+        return error_response(err);
+    }
+    (
+        StatusCode::OK,
+        Json(json!({
+            "secret": secret,
+            "otpauth_uri": xpay_domain::otpauth_uri(&user.email, &secret),
+            "issuer": "xPay",
+            "digits": xpay_domain::mfa::DIGITS,
+            "period": xpay_domain::mfa::PERIOD,
+            "note": "scan into an authenticator app, then POST /auth/mfa/confirm with a code to enable",
+        })),
+    )
+        .into_response()
+}
+
+/// `POST /auth/mfa/confirm` — prove possession of the authenticator with a
+/// valid code; stamps `totp_confirmed_at` and enables MFA.
+async fn mfa_confirm(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<MfaCodeRequest>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let (secret, confirmed) = match state.db.mfa_state(&uid).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if confirmed.is_some() {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is already enabled" })),
+        )
+            .into_response();
+    }
+    let Some(secret) = secret else {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "run POST /auth/mfa/setup first" })),
+        )
+            .into_response();
+    };
+    if !xpay_domain::verify_totp(&secret, &body.code, unix_now()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid code" })),
+        )
+            .into_response();
+    }
+    match state.db.confirm_mfa(&uid).await {
+        Ok(true) => (StatusCode::OK, Json(json!({ "enabled": true }))).into_response(),
+        Ok(false) => (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "no pending secret — run setup again" })),
+        )
+            .into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+/// `POST /auth/mfa/disable` — turn MFA off; requires a valid current code
+/// so a stolen session cannot silently strip the second factor.
+async fn mfa_disable(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<MfaCodeRequest>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let (secret, confirmed) = match state.db.mfa_state(&uid).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if confirmed.is_none() {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is not enabled" })),
+        )
+            .into_response();
+    }
+    let Some(secret) = secret else {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is not enabled" })),
+        )
+            .into_response();
+    };
+    if !xpay_domain::verify_totp(&secret, &body.code, unix_now()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid code" })),
+        )
+            .into_response();
+    }
+    match state.db.disable_mfa(&uid).await {
+        Ok(()) => (StatusCode::OK, Json(json!({ "enabled": false }))).into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+/// `POST /auth/mfa/verify` (public) — consume the single-use challenge
+/// token from a challenged login and exchange a valid TOTP code for the
+/// normal access + refresh tokens. One generic 401 for every failure mode
+/// (unknown/expired/reused token, bad code, MFA not active).
+async fn mfa_verify(
+    State(state): State<AppState>,
+    Json(body): Json<serde_json::Value>,
+) -> Response {
+    let raw = body
+        .get("mfa_token")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    let code = body
+        .get("code")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    if raw.is_empty() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    }
+    let hash = hash_token(raw);
+    let now_s = rfc3339(now());
+
+    // Load + validate the challenge token (purpose `mfa`, unexpired, unused).
+    let (user_id, expires_at, consumed_at) = match &state.db {
+        Database::Sqlite(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, expires_at, consumed_at FROM auth_tokens WHERE token_hash = ?",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await;
+            match row {
+                Ok(Some(r)) => (
+                    r.get::<String, _>("user_id"),
+                    r.get::<String, _>("expires_at"),
+                    r.get::<Option<String>, _>("consumed_at"),
+                ),
+                Ok(None) => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "error": "invalid mfa token" })),
+                    )
+                        .into_response()
+                }
+                Err(err) => return error_response(DbError::Sqlx(err)),
+            }
+        }
+        Database::Postgres(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, expires_at, consumed_at FROM auth_tokens WHERE token_hash = $1",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await;
+            match row {
+                Ok(Some(r)) => (
+                    r.get::<String, _>("user_id"),
+                    r.get::<String, _>("expires_at"),
+                    r.get::<Option<String>, _>("consumed_at"),
+                ),
+                Ok(None) => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "error": "invalid mfa token" })),
+                    )
+                        .into_response()
+                }
+                Err(err) => return error_response(DbError::Sqlx(err)),
+            }
+        }
+    };
+    if expires_at.as_str() < now_s.as_str() || consumed_at.is_some() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    }
+
+    // Single-use: consume before checking the code so a brute-force attempt
+    // cannot retry against the same challenge.
+    let consumed: Result<u64, sqlx::Error> = match &state.db {
+        Database::Sqlite(pool) => sqlx::query(
+            "UPDATE auth_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL",
+        )
+        .bind(&now_s)
+        .bind(&hash)
+        .execute(pool)
+        .await
+        .map(|r| r.rows_affected()),
+        Database::Postgres(pool) => sqlx::query(
+            "UPDATE auth_tokens SET consumed_at = $1 WHERE token_hash = $2 AND consumed_at IS NULL",
+        )
+        .bind(&now_s)
+        .bind(&hash)
+        .execute(pool)
+        .await
+        .map(|r| r.rows_affected()),
+    };
+    let affected = match consumed {
+        Ok(n) => n,
+        Err(err) => return error_response(DbError::Sqlx(err)),
+    };
+    if affected != 1 {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    }
+
+    let (secret, confirmed) = match state.db.mfa_state(&user_id).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let (Some(secret), Some(_)) = (secret, confirmed) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    };
+    if !xpay_domain::verify_totp(&secret, code, unix_now()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid code" })),
+        )
+            .into_response();
+    }
+
+    // Code proven — issue the normal session tokens.
+    let user = match state.db.get_user_by_id(&user_id).await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
+        }
+        Err(err) => return error_response(err),
+    };
+    if !user.status.can_login() {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "account is not active" })),
+        )
+            .into_response();
+    }
+    let access = match issue_access_token(&state.db, &user.id).await {
+        Ok(t) => t,
+        Err(err) => return error_response(err),
+    };
+    let (refresh, _family) = match state.db.issue_refresh_token(&user.id, None).await {
+        Ok(t) => t,
+        Err(err) => return error_response(err),
+    };
+    (
+        StatusCode::OK,
+        Json(LoginResponse {
+            access_token: access,
+            refresh_token: refresh,
+            token_type: "Bearer",
+            expires_in: ACCESS_TTL_SECONDS,
+            user: UserView::from(user),
+        }),
+    )
+        .into_response()
+}
+
+// ---------------------------------------------------------------------------
+// Password reset (Phase 03 slice 3) — delivery channel: e-mail (owner
+// decision 2026-12-11, same AppState mailer as invites).
+// ---------------------------------------------------------------------------
+
+/// Plain-text body for a password-reset e-mail (pure → unit/contract
+/// testable without SMTP).
+pub fn password_reset_email_body(token: &str, base_url: Option<&str>) -> String {
+    match base_url {
+        Some(base) => format!(
+            "Someone requested a password reset for this xPay account.\n\n\
+             Open the reset page:\n\
+             {base}/auth/reset-password?token={token}\n\n\
+             Or call POST /auth/password-reset/confirm with\n\
+             {{\"token\": \"{token}\", \"new_password\": \"…\"}}.\n\n\
+             The token expires in 1 hour and can be used once. If you did\n\
+             not request this, ignore this message — the password is\n\
+             unchanged.\n"
+        ),
+        None => format!(
+            "Someone requested a password reset for this xPay account.\n\n\
+             Call POST /auth/password-reset/confirm with\n\
+             {{\"token\": \"{token}\", \"new_password\": \"…\"}}.\n\n\
+             The token expires in 1 hour and can be used once. If you did\n\
+             not request this, ignore this message — the password is\n\
+             unchanged.\n"
+        ),
+    }
+}
+
+/// Issue a single-use password-reset token (purpose `password_reset`, 1 h).
+async fn issue_password_reset_token(db: &Database, user_id: &str) -> Result<String, DbError> {
+    let raw = Uuid::new_v4().simple().to_string();
+    let hash = hash_token(&raw);
+    let now_s = rfc3339(now());
+    let expires = rfc3339(now() + chrono::Duration::seconds(xpay_db::TOKEN_TTL_SECONDS));
+    match db {
+        Database::Sqlite(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES (?, ?, 'password_reset', ?, ?)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+        Database::Postgres(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES ($1, $2, 'password_reset', $3, $4)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+    }
+    Ok(raw)
+}
+
+#[derive(Deserialize)]
+pub struct PasswordResetRequest {
+    pub email: String,
+}
+
+/// `POST /auth/password-reset/request` — always answers `202` with the
+/// same body whether or not the account exists (no e-mail enumeration);
+/// when it exists, a single-use token is minted and delivered by e-mail.
+/// Delivery failure never changes the response.
+async fn password_reset_request(
+    State(state): State<AppState>,
+    Json(body): Json<PasswordResetRequest>,
+) -> Response {
+    let email = body.email.trim().to_lowercase();
+    if let Ok(Some(user)) = state.db.get_user_by_email(&email).await {
+        if let Ok(raw) = issue_password_reset_token(&state.db, &user.id).await {
+            let base = std::env::var("XPAY_APP_BASE_URL").ok();
+            let mail_body = password_reset_email_body(&raw, base.as_deref());
+            if let Err(err) = state
+                .mail
+                .send(&email, "Reset your xPay password", &mail_body)
+                .await
+            {
+                // Never reveal delivery problems to the caller.
+                tracing::warn!(error = %err, "password-reset e-mail delivery failed");
+            }
+        }
+    }
+    (
+        StatusCode::ACCEPTED,
+        Json(json!({
+            "status": "sent",
+            "note": "if an account exists for that address, a reset link has been sent",
+        })),
+    )
+        .into_response()
+}
+
+#[derive(Deserialize)]
+pub struct PasswordResetConfirm {
+    pub token: String,
+    pub new_password: String,
+}
+
+/// `POST /auth/password-reset/confirm` — consume the single-use token,
+/// set the new password and revoke every refresh-token family in one
+/// transaction (a stolen old password stops working for new sessions).
+/// Access tokens already issued stay valid until their 15-minute expiry —
+/// recorded in the contract, not hidden.
+async fn password_reset_confirm(
+    State(state): State<AppState>,
+    Json(body): Json<PasswordResetConfirm>,
+) -> Response {
+    if body.new_password.chars().count() < MIN_PASSWORD_LEN {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({ "error": "password does not meet minimum length" })),
+        )
+            .into_response();
+    }
+    let new_hash = match xpay_db::hash_password(&body.new_password) {
+        Ok(h) => h,
+        Err(err) => return error_response(DbError::Domain(err)),
+    };
+    let raw = body.token.trim();
+    if raw.is_empty() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid token" })),
+        )
+            .into_response();
+    }
+    let hash = hash_token(raw);
+    let now_s = rfc3339(now());
+
+    // One read: identity + purpose + expiry + usage of the challenge.
+    let (user_id, purpose, expires_at, consumed_at) = match &state.db {
+        Database::Sqlite(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, purpose, expires_at, consumed_at FROM auth_tokens WHERE token_hash = ?",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await;
+            match row {
+                Ok(Some(r)) => (
+                    r.get::<String, _>("user_id"),
+                    r.get::<String, _>("purpose"),
+                    r.get::<String, _>("expires_at"),
+                    r.get::<Option<String>, _>("consumed_at"),
+                ),
+                Ok(None) => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "error": "invalid token" })),
+                    )
+                        .into_response()
+                }
+                Err(err) => return error_response(DbError::Sqlx(err)),
+            }
+        }
+        Database::Postgres(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, purpose, expires_at, consumed_at FROM auth_tokens WHERE token_hash = $1",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await;
+            match row {
+                Ok(Some(r)) => (
+                    r.get::<String, _>("user_id"),
+                    r.get::<String, _>("purpose"),
+                    r.get::<String, _>("expires_at"),
+                    r.get::<Option<String>, _>("consumed_at"),
+                ),
+                Ok(None) => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "error": "invalid token" })),
+                    )
+                        .into_response()
+                }
+                Err(err) => return error_response(DbError::Sqlx(err)),
+            }
+        }
+    };
+    if purpose != "password_reset" || expires_at.as_str() < now_s.as_str() || consumed_at.is_some()
+    {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid token" })),
+        )
+            .into_response();
+    }
+
+    // One transaction: guarded single-use consume → new password → revoke
+    // every refresh family. `Ok(false)` = lost the consume race (401).
+    let applied: Result<bool, sqlx::Error> = match &state.db {
+        Database::Sqlite(pool) => reset_tx_sqlite(pool, &hash, &user_id, &new_hash, &now_s).await,
+        Database::Postgres(pool) => reset_tx_pg(pool, &hash, &user_id, &new_hash, &now_s).await,
+    };
+    // `?` above is inside the async fns' Result context — map here.
+    match applied {
+        Ok(true) => (
+            StatusCode::OK,
+            Json(json!({
+                "status": "password_updated",
+                "note": "all refresh tokens were revoked; already-issued access tokens expire within 15 minutes",
+            })),
+        )
+            .into_response(),
+        Ok(false) => (StatusCode::UNAUTHORIZED, Json(json!({ "error": "invalid token" })))
+            .into_response(),
+        Err(err) => error_response(DbError::Sqlx(err)),
+    }
+}
+
+/// SQLite arm of the reset transaction: consume → password → revoke.
+/// `Ok(false)` means the guarded consume affected no row (race/expired) and
+/// the transaction was rolled back by drop.
+async fn reset_tx_sqlite(
+    pool: &sqlx::SqlitePool,
+    token_hash: &str,
+    user_id: &str,
+    new_hash: &str,
+    now_s: &str,
+) -> Result<bool, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let consumed = sqlx::query(
+        "UPDATE auth_tokens SET consumed_at = ? \
+         WHERE token_hash = ? AND purpose = 'password_reset' \
+           AND consumed_at IS NULL AND expires_at >= ?",
+    )
+    .bind(now_s)
+    .bind(token_hash)
+    .bind(now_s)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if consumed != 1 {
+        return Ok(false); // tx dropped → rollback
+    }
+    sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
+        .bind(new_hash)
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+    )
+    .bind(now_s)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
+/// PostgreSQL arm of the reset transaction (same semantics).
+async fn reset_tx_pg(
+    pool: &sqlx::postgres::PgPool,
+    token_hash: &str,
+    user_id: &str,
+    new_hash: &str,
+    now_s: &str,
+) -> Result<bool, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let consumed = sqlx::query(
+        "UPDATE auth_tokens SET consumed_at = $1 \
+         WHERE token_hash = $2 AND purpose = 'password_reset' \
+           AND consumed_at IS NULL AND expires_at >= $1",
+    )
+    .bind(now_s)
+    .bind(token_hash)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if consumed != 1 {
+        return Ok(false);
+    }
+    sqlx::query("UPDATE users SET password_hash = $1 WHERE id = $2")
+        .bind(new_hash)
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "UPDATE refresh_tokens SET revoked_at = $1 WHERE user_id = $2 AND revoked_at IS NULL",
+    )
+    .bind(now_s)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(true)
 }
 
 #[cfg(test)]

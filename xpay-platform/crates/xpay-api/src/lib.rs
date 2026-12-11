@@ -6,7 +6,9 @@
 
 pub mod auth;
 pub mod billing;
+pub mod mailer;
+pub mod risk;
 pub mod routes;
 pub mod tenancy;
 
-pub use auth::{app, app_with_resolver, AppState};
+pub use auth::{app, app_with_mailer, app_with_resolver, AppState};

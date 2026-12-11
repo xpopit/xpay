@@ -16,6 +16,7 @@ use xpay_domain::{DomainError, OutboxEvent};
 
 pub mod billing;
 pub mod identity;
+pub mod risk;
 pub mod settlement;
 pub mod tenancy;
 
@@ -28,6 +29,7 @@ pub use identity::{
     MIN_PASSWORD_LEN, TOKEN_TTL_SECONDS,
 };
 
+pub use risk::{KycQueueRow, RiskEventRow};
 pub use tenancy::{InviteRow, MembershipRow, TenantDomainRow, TenantRow};
 
 /// Errors produced while connecting or querying.
