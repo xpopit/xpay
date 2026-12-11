@@ -360,6 +360,464 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /tenants:
+    get:
+      tags: [tenancy]
+      operationId: listTenants
+      summary: List the caller's tenants.
+      description: |
+        Returns every tenant the authenticated caller is a member of, with
+        the membership role (Phase 14 tenancy, owner decision D10). The
+        default active tenant (used when no X-Tenant-ID header is sent) is
+        the caller's first active membership — the personal tenant created
+        at activation.
+      responses:
+        "200":
+          description: Memberships with tenant rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tenants:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Tenant"
+        "401":
+          description: Missing or invalid bearer token.
+    post:
+      tags: [tenancy]
+      operationId: createTenant
+      summary: Create a tenant (caller becomes owner).
+      description: |
+        Self-serve onboarding: any authenticated user creates a tenant and
+        receives an `owner` membership in the same transaction (Phase 14,
+        D10). Invite/join flows are 14-02 scope. Duplicate slugs conflict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: Display name (1..=128 chars).
+                  minLength: 1
+                  maxLength: 128
+                slug:
+                  type: string
+                  description: |
+                    URL-safe identifier `[a-z0-9-]{1,64}`; generated when
+                    omitted.
+                  pattern: "^[a-z0-9-]{1,64}$"
+      responses:
+        "201":
+          description: Tenant created; caller is owner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "401":
+          description: Missing or invalid bearer token.
+        "409":
+          description: Slug already taken.
+        "422":
+          description: Invalid name or slug.
+
+  /tenants/{tenant_id}/members:
+    get:
+      tags: [tenancy]
+      operationId: listTenantMembers
+      summary: List members of a tenant.
+      description: |
+        Owner/admin membership required. Non-members receive 404 so tenant
+        existence stays hidden (Phase 14, D10).
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          description: Tenant identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Members with emails and tenant roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TenantMember"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Caller is a member but not owner/admin.
+        "404":
+          description: Not found, or caller is not a member of the tenant.
+
+  /billing/plan:
+    get:
+      tags: [billing]
+      operationId: getBillingPlan
+      summary: Read the active tenant's plan and the catalog.
+      description: |
+        Returns the tenant's current plan plus the full provisional catalog
+        (Phase 14 plan 02, owner decision D10 — tiers/prices pending owner
+        confirmation). Amounts are integer satang.
+      responses:
+        "200":
+          description: Plan and catalog.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingPlanResponse"
+        "401":
+          description: Missing or invalid bearer token.
+    put:
+      tags: [billing]
+      operationId: putBillingPlan
+      summary: Switch the active tenant's plan (owner/admin).
+      description: |
+        Demo plan switch with a plan-change audit row. No invoice is issued
+        and no payment is captured (D06-gated).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan:
+                  type: string
+                  description: Plan id from the catalog (free | pro | business).
+      responses:
+        "200":
+          description: Plan updated (or unchanged when already on it).
+        "403":
+          description: Membership role is not owner/admin.
+        "404":
+          description: Caller is not a member of the active tenant.
+        "422":
+          description: Unknown plan id.
+
+  /billing/usage:
+    get:
+      tags: [billing]
+      operationId: getBillingUsage
+      summary: Current-period usage counters vs quota.
+      responses:
+        "200":
+          description: Metered counters for period_ym (YYYY-MM).
+        "401":
+          description: Missing or invalid bearer token.
+
+  /billing/invoice-preview:
+    get:
+      tags: [billing]
+      operationId: getBillingInvoicePreview
+      summary: Invoice inputs for the current period (preview only).
+      description: |
+        Plan fee plus metered quantities. No overage pricing until the D10
+        catalog is confirmed; no invoice issued, no payment captured (D06).
+      responses:
+        "200":
+          description: Preview lines and totals in integer satang.
+        "401":
+          description: Missing or invalid bearer token.
+
+  /tenants/{tenant_id}:
+    get:
+      tags: [tenancy]
+      operationId: getTenant
+      summary: Read a tenant (members only).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Tenant row incl. white-label settings.
+        "404":
+          description: Not found, or caller is not a member.
+    patch:
+      tags: [tenancy]
+      operationId: patchTenant
+      summary: Update name and/or white-label settings (owner/admin).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 128
+                settings:
+                  type: object
+                  description: |
+                    White-label keys: logo_url (http(s)), theme
+                    (light|dark), primary_color (#rrggbb), support_email.
+                    Merged key-by-key into the stored settings.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Updated tenant.
+        "403":
+          description: Member without owner/admin role.
+        "404":
+          description: Not found, or caller is not a member.
+        "422":
+          description: Invalid name or settings value.
+
+  /tenants/{tenant_id}/members:
+    post:
+      tags: [tenancy]
+      operationId: addTenantMember
+      summary: Add an existing active user to the tenant (owner/admin).
+      description: |
+        Direct add by e-mail (Phase 14 plan 04). Invite tokens wait on an
+        owner-decided delivery channel.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                role:
+                  type: string
+                  description: "Tenant role (member | admin | owner); default member."
+      responses:
+        "201":
+          description: Membership created.
+        "403":
+          description: Caller is not owner/admin of the tenant.
+        "404":
+          description: Unknown e-mail, or caller is not a member.
+        "409":
+          description: Already a member.
+
+  /tenants/{tenant_id}/members/{user_id}:
+    delete:
+      tags: [tenancy]
+      operationId: removeTenantMember
+      summary: Remove a membership (owner/admin).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Membership removed.
+        "403":
+          description: Caller is not owner/admin of the tenant.
+        "404":
+          description: No such membership, or caller is not a member.
+        "409":
+          description: Refused — this member is the last owner.
+
+  /tenants/{tenant_id}/domains:
+    get:
+      tags: [tenancy]
+      operationId: listTenantDomains
+      summary: List the tenant's custom-domain claims (members).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Domain claims with verification state.
+        "404":
+          description: Caller is not a member.
+    post:
+      tags: [tenancy]
+      operationId: createTenantDomain
+      summary: Claim a custom domain (owner/admin).
+      description: |
+        Returns the DNS TXT record to publish:
+        `_xpay-verify.<domain>` = `xpay-verify=<token>` (Phase 14 plan 03,
+        D10 provisional verification method — pending owner confirmation).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain:
+                  type: string
+                  description: Lowercase DNS name, e.g. shop.example.com.
+      responses:
+        "201":
+          description: Claim created with the expected TXT record.
+        "403":
+          description: Caller is not owner/admin.
+        "409":
+          description: Domain already claimed by another tenant.
+        "422":
+          description: Invalid domain shape.
+
+  /tenants/{tenant_id}/domains/{domain}:
+    delete:
+      tags: [tenancy]
+      operationId: deleteTenantDomain
+      summary: Drop a domain claim (owner/admin).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: domain
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim removed.
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: No such claim for this tenant.
+
+  /tenants/{tenant_id}/domains/{domain}/verify:
+    post:
+      tags: [tenancy]
+      operationId: verifyTenantDomain
+      summary: Verify domain ownership via a DNS TXT lookup (owner/admin).
+      description: |
+        Performs a real TXT lookup for `_xpay-verify.<domain>`; a value
+        matching the issued token stamps `verified_at` (idempotent).
+        Mismatch → 409 with the expected record echoed.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: domain
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verified (now or previously).
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: No such claim for this tenant.
+        "409":
+          description: TXT record missing or does not match.
+
+  /tenants/{tenant_id}/invites:
+    get:
+      tags: [tenancy]
+      operationId: listTenantInvites
+      summary: List the tenant's invites (owner/admin; never exposes tokens).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Invite rows without any secret material.
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: Caller is not a member of the tenant.
+    post:
+      tags: [tenancy]
+      operationId: createTenantInvite
+      summary: Invite an e-mail with a tenant role (owner/admin).
+      description: |
+        Invite-link pattern (Phase 14 plan 05): the raw token is returned
+        **once** in this response and the database stores only its SHA-256
+        hash. System e-mail/SMS delivery plugs into the InviteNotifier seam
+        once the owner decides the channel. TTL 7 days.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                role:
+                  type: string
+                  description: "Tenant role (member | admin | owner); default member."
+      responses:
+        "201":
+          description: Invite created; `token` present exactly once.
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: Caller is not a member of the tenant.
+        "409":
+          description: Already an active member, or a pending invite exists.
+        "422":
+          description: Invalid e-mail or role.
+
+  /tenants/{tenant_id}/invites/{invite_id}:
+    delete:
+      tags: [tenancy]
+      operationId: revokeTenantInvite
+      summary: Revoke a pending invite (owner/admin).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: invite_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite revoked (idempotent when already revoked).
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: No such invite for this tenant.
+        "409":
+          description: Invite already accepted — remove the member instead.
+
+  /invites/accept:
+    post:
+      tags: [tenancy]
+      operationId: acceptInvite
+      summary: Redeem an invite token (authenticated caller).
+      description: |
+        The invite e-mail must match the authenticated caller's e-mail.
+        Unknown, revoked, expired or mismatched tokens all fail with the
+        same 401 (no oracle); an already-accepted token fails with 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "200":
+          description: Membership activated in the inviting tenant.
+        "401":
+          description: Token invalid, expired, revoked, or e-mail mismatch.
+        "409":
+          description: Token already accepted, or caller is already a member.
+
 components:
   securitySchemes:
     bearerAuth:
@@ -372,6 +830,13 @@ components:
         by the identity design and API-CONTRACT, not here.
 
   parameters:
+    TenantId:
+      name: tenant_id
+      in: path
+      required: true
+      description: Tenant identifier.
+      schema:
+        type: string
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -386,6 +851,83 @@ components:
         type: string
 
   schemas:
+    Tenant:
+      type: object
+      description: |
+        A tenant row plus the caller's membership role (Phase 14 tenancy,
+        D10: shared schema + tenant_id isolation).
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          description: "`active` | `suspended`"
+        plan:
+          type: string
+          description: |
+            Billing plan; `free` until the D10 plan catalog lands (14-02).
+        role:
+          type: string
+          description: "Caller's membership role: `owner` | `admin` | `member`"
+        created_at:
+          type: string
+
+    BillingPlanResponse:
+      type: object
+      properties:
+        tenant_id:
+          type: string
+        plan:
+          $ref: "#/components/schemas/BillingPlan"
+        catalog:
+          type: array
+          items:
+            $ref: "#/components/schemas/BillingPlan"
+
+    BillingPlan:
+      type: object
+      description: Provisional catalog entry (D10 pending confirmation).
+      properties:
+        id:
+          type: string
+          description: "free | pro | business"
+        name:
+          type: string
+        price_satang:
+          type: string
+          description: Integer satang per calendar month (decimal-string form).
+        currency:
+          type: string
+        quotas:
+          type: object
+          additionalProperties:
+            type: string
+          description: Monthly count quotas by metric (decimal-string form).
+
+    TenantMember:
+      type: object
+      description: One membership joined with the member's user directory row.
+      properties:
+        user_id:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          description: "`owner` | `admin` | `member`"
+        status:
+          type: string
+          description: "`invited` | `active` | `suspended`"
+        created_at:
+          type: string
+
     HealthStatus:
       type: object
       description: Minimal probe payload; exact fields fixed by API-CONTRACT.

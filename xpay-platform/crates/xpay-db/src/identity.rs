@@ -40,6 +40,8 @@ pub struct UserRow {
 pub struct WalletRow {
     pub id: String,
     pub user_id: String,
+    /// Tenant the wallet belongs to (D10 shared-schema tenancy).
+    pub tenant_id: String,
     pub status: WalletStatus,
     pub created_at: String,
 }
@@ -49,6 +51,8 @@ pub struct WalletRow {
 pub struct ActivationResult {
     pub user_id: String,
     pub wallet_id: String,
+    /// Personal tenant created (or pre-existing) alongside the wallet.
+    pub tenant_id: String,
     /// True when this call performed the first activation (created the wallet).
     /// False when a retry returned the already-created wallet.
     pub first_activation: bool,
@@ -412,20 +416,25 @@ impl Database {
         }
 
         // Fast path: already activated — return existing wallet without
-        // rewriting anything (retry must get the same wallet).
-        if let Some(wallet) = self.get_wallet_by_user(&user_id).await? {
+        // rewriting anything (retry must get the same wallet). The wallet
+        // carries the personal tenant created by the first activation (or
+        // by the 0004 backfill).
+        if let Some(wallet) = self.get_wallet_by_user_unscoped(&user_id).await? {
             return Ok(ActivationResult {
                 user_id,
                 wallet_id: wallet.id,
+                tenant_id: wallet.tenant_id,
                 first_activation: false,
             });
         }
 
         let wallet_id = Uuid::new_v4().to_string();
         let event_id = Uuid::new_v4().to_string();
+        let personal_tenant = Database::personal_tenant_id(&user_id);
         let payload = serde_json::json!({
             "user_id": user_id,
             "wallet_id": wallet_id,
+            "tenant_id": personal_tenant.as_str(),
             "activated_at": now,
         })
         .to_string();
@@ -464,13 +473,53 @@ impl Database {
                     return Err(DomainError::InvalidUserState.into());
                 }
 
+                // Personal tenant + owner membership, same transaction as the
+                // wallet. A pre-existing tenant (0004 backfill, or a
+                // concurrent activation that already committed) skips both
+                // inserts: every creation path writes them atomically, so the
+                // membership is already there.
+                let tenant_name = user
+                    .display_name
+                    .clone()
+                    .unwrap_or_else(|| user.email.clone());
+                // INSERT OR IGNORE (not a bare INSERT + error match): on
+                // PostgreSQL a unique violation aborts the whole transaction
+                // (25P02), so conflict handling must not go through ERROR.
+                let inserted = sqlx::query(
+                    "INSERT OR IGNORE INTO tenants (id, slug, name, status, plan, settings_json, created_at, updated_at) \
+                     VALUES (?, ?, ?, 'active', 'free', '{}', ?, ?)",
+                )
+                .bind(&personal_tenant)
+                .bind(&personal_tenant)
+                .bind(&tenant_name)
+                .bind(&now)
+                .bind(&now)
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx)?
+                .rows_affected();
+                if inserted == 1 {
+                    sqlx::query(
+                        "INSERT INTO tenant_members (tenant_id, user_id, role, status, created_at) \
+                         VALUES (?, ?, 'owner', 'active', ?)",
+                    )
+                    .bind(&personal_tenant)
+                    .bind(&user_id)
+                    .bind(&now)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(map_sqlx)?;
+                }
+
                 // INSERT wallet; if UNIQUE(user_id) loses a race, roll back
                 // and let the caller re-read the winner's wallet.
                 let insert_wallet = sqlx::query(
-                    "INSERT INTO wallets (id, user_id, status, created_at) VALUES (?, ?, 'active', ?)",
+                    "INSERT INTO wallets (id, user_id, tenant_id, status, created_at) \
+                     VALUES (?, ?, ?, 'active', ?)",
                 )
                 .bind(&wallet_id)
                 .bind(&user_id)
+                .bind(&personal_tenant)
                 .bind(&now)
                 .execute(&mut *tx)
                 .await;
@@ -486,12 +535,13 @@ impl Database {
                     // return the winner's wallet.
                     tx.rollback().await.map_err(map_sqlx)?;
                     let wallet = self
-                        .get_wallet_by_user(&user_id)
+                        .get_wallet_by_user_unscoped(&user_id)
                         .await?
                         .ok_or_else(|| DbError::Domain(DomainError::NotFound))?;
                     return Ok(ActivationResult {
                         user_id,
                         wallet_id: wallet.id,
+                        tenant_id: wallet.tenant_id,
                         first_activation: false,
                     });
                 }
@@ -547,12 +597,50 @@ impl Database {
                     return Err(DomainError::InvalidUserState.into());
                 }
 
+                // Personal tenant + owner membership, same transaction as the
+                // wallet (see the SQLite arm for the race semantics).
+                let tenant_name = user
+                    .display_name
+                    .clone()
+                    .unwrap_or_else(|| user.email.clone());
+                // ON CONFLICT DO NOTHING: a unique violation through a plain
+                // INSERT would abort the PostgreSQL transaction (25P02) and
+                // poison every later statement in it.
+                let inserted = sqlx::query(
+                    "INSERT INTO tenants (id, slug, name, status, plan, settings_json, created_at, updated_at) \
+                     VALUES ($1, $2, $3, 'active', 'free', '{}', $4, $5) \
+                     ON CONFLICT (id) DO NOTHING",
+                )
+                .bind(&personal_tenant)
+                .bind(&personal_tenant)
+                .bind(&tenant_name)
+                .bind(&now)
+                .bind(&now)
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx)?
+                .rows_affected();
+                if inserted == 1 {
+                    sqlx::query(
+                        "INSERT INTO tenant_members (tenant_id, user_id, role, status, created_at) \
+                         VALUES ($1, $2, 'owner', 'active', $3)",
+                    )
+                    .bind(&personal_tenant)
+                    .bind(&user_id)
+                    .bind(&now)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(map_sqlx)?;
+                }
+
                 let insert_wallet = sqlx::query(
-                    "INSERT INTO wallets (id, user_id, status, created_at) VALUES ($1, $2, 'active', $3) \
+                    "INSERT INTO wallets (id, user_id, tenant_id, status, created_at) \
+                     VALUES ($1, $2, $3, 'active', $4) \
                      ON CONFLICT (user_id) DO NOTHING",
                 )
                 .bind(&wallet_id)
                 .bind(&user_id)
+                .bind(&personal_tenant)
                 .bind(&now)
                 .execute(&mut *tx)
                 .await;
@@ -566,12 +654,13 @@ impl Database {
                 if !first {
                     tx.rollback().await.map_err(map_sqlx)?;
                     let wallet = self
-                        .get_wallet_by_user(&user_id)
+                        .get_wallet_by_user_unscoped(&user_id)
                         .await?
                         .ok_or_else(|| DbError::Domain(DomainError::NotFound))?;
                     return Ok(ActivationResult {
                         user_id,
                         wallet_id: wallet.id,
+                        tenant_id: wallet.tenant_id,
                         first_activation: false,
                     });
                 }
@@ -606,6 +695,7 @@ impl Database {
         Ok(ActivationResult {
             user_id,
             wallet_id,
+            tenant_id: personal_tenant,
             first_activation: true,
         })
     }
@@ -657,12 +747,52 @@ impl Database {
         }
     }
 
-    /// Look up a wallet by its owner user id.
-    pub async fn get_wallet_by_user(&self, user_id: &str) -> Result<Option<WalletRow>, DbError> {
+    /// Look up a wallet by its owner user id, scoped to a tenant. A wallet
+    /// owned by another tenant reads as `None` (existence hidden).
+    pub async fn get_wallet_by_user(
+        &self,
+        user_id: &str,
+        tenant_id: &str,
+    ) -> Result<Option<WalletRow>, DbError> {
         match self {
             Database::Sqlite(pool) => {
                 let row = sqlx::query(
-                    "SELECT id, user_id, status, created_at FROM wallets WHERE user_id = ?",
+                    "SELECT id, user_id, tenant_id, status, created_at FROM wallets \
+                     WHERE user_id = ? AND tenant_id = ?",
+                )
+                .bind(user_id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_sqlx)?;
+                row.as_ref().map(wallet_from_sqlite).transpose()
+            }
+            Database::Postgres(pool) => {
+                let row = sqlx::query(
+                    "SELECT id, user_id, tenant_id, status, created_at FROM wallets \
+                     WHERE user_id = $1 AND tenant_id = $2",
+                )
+                .bind(user_id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_sqlx)?;
+                row.as_ref().map(wallet_from_pg).transpose()
+            }
+        }
+    }
+
+    /// Activation-internal read: the one wallet for a user regardless of
+    /// tenant (used by the idempotent fast path and the race fallback —
+    /// both run before/independently of tenant resolution).
+    pub(crate) async fn get_wallet_by_user_unscoped(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<WalletRow>, DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                let row = sqlx::query(
+                    "SELECT id, user_id, tenant_id, status, created_at FROM wallets WHERE user_id = ?",
                 )
                 .bind(user_id)
                 .fetch_optional(pool)
@@ -672,7 +802,7 @@ impl Database {
             }
             Database::Postgres(pool) => {
                 let row = sqlx::query(
-                    "SELECT id, user_id, status, created_at FROM wallets WHERE user_id = $1",
+                    "SELECT id, user_id, tenant_id, status, created_at FROM wallets WHERE user_id = $1",
                 )
                 .bind(user_id)
                 .fetch_optional(pool)
@@ -683,23 +813,33 @@ impl Database {
         }
     }
 
-    /// Look up a wallet by wallet id (for object-level access checks).
-    pub async fn get_wallet_by_id(&self, wallet_id: &str) -> Result<Option<WalletRow>, DbError> {
+    /// Look up a wallet by wallet id, scoped to a tenant (for object-level
+    /// access checks). Another tenant's wallet reads as `None` → 404.
+    pub async fn get_wallet_by_id(
+        &self,
+        wallet_id: &str,
+        tenant_id: &str,
+    ) -> Result<Option<WalletRow>, DbError> {
         match self {
             Database::Sqlite(pool) => {
-                let row =
-                    sqlx::query("SELECT id, user_id, status, created_at FROM wallets WHERE id = ?")
-                        .bind(wallet_id)
-                        .fetch_optional(pool)
-                        .await
-                        .map_err(map_sqlx)?;
-                row.as_ref().map(wallet_from_sqlite).transpose()
-            }
-            Database::Postgres(pool) => {
                 let row = sqlx::query(
-                    "SELECT id, user_id, status, created_at FROM wallets WHERE id = $1",
+                    "SELECT id, user_id, tenant_id, status, created_at FROM wallets \
+                     WHERE id = ? AND tenant_id = ?",
                 )
                 .bind(wallet_id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_sqlx)?;
+                row.as_ref().map(wallet_from_sqlite).transpose()
+            }
+            Database::Postgres(pool) => {
+                let row = sqlx::query(
+                    "SELECT id, user_id, tenant_id, status, created_at FROM wallets \
+                     WHERE id = $1 AND tenant_id = $2",
+                )
+                .bind(wallet_id)
+                .bind(tenant_id)
                 .fetch_optional(pool)
                 .await
                 .map_err(map_sqlx)?;
@@ -708,7 +848,11 @@ impl Database {
         }
     }
 
-    /// List users (admin/auditor read). Limited page for the API.
+    /// List users (platform admin surface — `users.role` is platform RBAC in
+    /// increment 1; tenant-scoped member management is `tenancy.rs`
+    /// `list_tenant_members` / `GET /tenants/{id}/members`, and the admin
+    /// directory moves behind membership once the invite flow lands, 14-02).
+    /// Limited page for the API.
     pub async fn list_users(&self, limit: i64) -> Result<Vec<UserRow>, DbError> {
         const COLS: &str = "id, email, password_hash, display_name, status, role, created_at, confirmed_at, activated_at";
         match self {
@@ -1141,6 +1285,7 @@ fn wallet_from_sqlite(r: &sqlx::sqlite::SqliteRow) -> Result<WalletRow, DbError>
     Ok(WalletRow {
         id: r.get("id"),
         user_id: r.get("user_id"),
+        tenant_id: r.get("tenant_id"),
         status: WalletStatus::parse(&status_raw)
             .ok_or_else(|| DbError::Domain(DomainError::InvalidUserState))?,
         created_at: r.get("created_at"),
@@ -1153,6 +1298,7 @@ fn wallet_from_pg(r: &sqlx::postgres::PgRow) -> Result<WalletRow, DbError> {
     Ok(WalletRow {
         id: r.get("id"),
         user_id: r.get("user_id"),
+        tenant_id: r.get("tenant_id"),
         status: WalletStatus::parse(&status_raw)
             .ok_or_else(|| DbError::Domain(DomainError::InvalidUserState))?,
         created_at: r.get("created_at"),

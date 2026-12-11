@@ -40,6 +40,12 @@ sha2 = "0.10"
 hex = "0.4"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 uuid = { version = "1", features = ["v4"] }
+# White-label domain verification (Phase 14 plan 03): real DNS TXT lookups
+# behind an injectable trait; async-trait makes the trait dyn-safe.
+hickory-resolver = "0.25"
+async-trait = "0.1"
+# Invite/password-reset delivery channel (owner decision 2026-12-11: e-mail).
+lettre = { version = "0.11", default-features = false, features = ["tokio1-rustls", "ring", "webpki-roots", "smtp-transport", "pool", "hostname", "builder"] }
 
 xpay-domain = { path = "crates/xpay-domain" }
 xpay-db = { path = "crates/xpay-db" }

@@ -21,6 +21,9 @@ hex.workspace = true
 rand.workspace = true
 argon2.workspace = true
 futures = "0.3"
+hickory-resolver.workspace = true
+async-trait.workspace = true
+lettre.workspace = true
 
 [dev-dependencies]
 tower.workspace = true

@@ -55,6 +55,8 @@ pub struct LedgerEntry {
     pub entry_type: String,
     pub reverses_entry_id: Option<String>,
     pub user_id: Option<String>,
+    /// Tenant the posting ran in (D10 shared-schema tenancy).
+    pub tenant_id: String,
     pub created_at: String,
 }
 
@@ -103,6 +105,8 @@ pub struct SettlementOutcome {
 pub struct Deposit {
     pub id: String,
     pub user_id: String,
+    /// Tenant the deposit belongs to (D10 shared-schema tenancy).
+    pub tenant_id: String,
     pub status: String,
     pub reference: String,
     pub amount: i64,
@@ -120,6 +124,8 @@ pub struct Deposit {
 pub struct Withdrawal {
     pub id: String,
     pub user_id: String,
+    /// Tenant the withdrawal belongs to (D10 shared-schema tenancy).
+    pub tenant_id: String,
     pub status: String,
     pub amount: i64,
     pub currency: String,

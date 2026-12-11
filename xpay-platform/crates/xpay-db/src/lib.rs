@@ -14,15 +14,21 @@ use thiserror::Error;
 
 use xpay_domain::{DomainError, OutboxEvent};
 
+pub mod billing;
 pub mod identity;
 pub mod settlement;
+pub mod tenancy;
 
 pub use settlement::{ClaimedEvent, ALLOWED_ASSETS};
+
+pub use billing::{current_period_ym, plan_def, PlanDef, DEFAULT_PLAN, PLANS};
 
 pub use identity::{
     hash_password, hash_token, new_token, verify_password, ActivationResult, UserRow, WalletRow,
     MIN_PASSWORD_LEN, TOKEN_TTL_SECONDS,
 };
+
+pub use tenancy::{InviteRow, MembershipRow, TenantDomainRow, TenantRow};
 
 /// Errors produced while connecting or querying.
 #[derive(Debug, Error)]

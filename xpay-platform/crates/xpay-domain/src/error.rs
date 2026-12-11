@@ -38,4 +38,10 @@ pub enum DomainError {
 
     #[error("unsupported asset: {0}")]
     UnsupportedAsset(String),
+
+    #[error("plan quota exceeded for {metric}: limit {limit}")]
+    QuotaExceeded { metric: String, limit: i64 },
+
+    #[error("cannot remove the last owner of a tenant")]
+    LastOwner,
 }
