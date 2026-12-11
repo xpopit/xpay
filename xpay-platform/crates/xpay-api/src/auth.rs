@@ -34,6 +34,9 @@ pub const ACCESS_TTL_SECONDS: i64 = 900;
 /// Minimum password length (mirrors domain policy).
 pub const MIN_PASSWORD_LEN: usize = 8;
 
+/// Lifetime of the single-use MFA challenge token (login → verify step).
+pub const MFA_TTL_SECONDS: i64 = 300;
+
 /// Shared application state.
 #[derive(Clone)]
 pub struct AppState {
@@ -83,6 +86,11 @@ pub fn app_with_resolver(
         .route("/auth/activate", post(activate))
         .route("/auth/login", post(login))
         .route("/auth/refresh", post(refresh))
+        // Phase 03 slice 2: TOTP MFA (RFC 6238)
+        .route("/auth/mfa/setup", post(mfa_setup))
+        .route("/auth/mfa/confirm", post(mfa_confirm))
+        .route("/auth/mfa/disable", post(mfa_disable))
+        .route("/auth/mfa/verify", post(mfa_verify))
         .route("/me", get(me))
         .route("/wallets/{id}", get(get_wallet))
         .route("/admin/users", get(admin_list_users))
@@ -205,6 +213,43 @@ async fn issue_access_token(db: &Database, user_id: &str) -> Result<String, DbEr
             sqlx::query(
                 "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
                  VALUES ($1, $2, 'access', $3, $4)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+    }
+    Ok(raw)
+}
+
+/// Issue a single-use MFA challenge token (purpose `mfa`, short TTL).
+async fn issue_mfa_token(db: &Database, user_id: &str) -> Result<String, DbError> {
+    let raw = Uuid::new_v4().simple().to_string();
+    let hash = hash_token(&raw);
+    let now_s = rfc3339(now());
+    let expires = rfc3339(now() + chrono::Duration::seconds(MFA_TTL_SECONDS));
+    match db {
+        Database::Sqlite(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES (?, ?, 'mfa', ?, ?)",
+            )
+            .bind(&hash)
+            .bind(user_id)
+            .bind(&expires)
+            .bind(&now_s)
+            .execute(pool)
+            .await
+            .map_err(DbError::Sqlx)?;
+        }
+        Database::Postgres(pool) => {
+            sqlx::query(
+                "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) \
+                 VALUES ($1, $2, 'mfa', $3, $4)",
             )
             .bind(&hash)
             .bind(user_id)
@@ -548,6 +593,28 @@ async fn login(State(state): State<AppState>, Json(body): Json<LoginRequest>) ->
             .into_response();
     }
 
+    // MFA (Phase 03 slice 2): a confirmed TOTP secret turns the login into
+    // a challenge — no tokens until POST /auth/mfa/verify proves the code.
+    let (totp_secret, totp_confirmed) = match state.db.mfa_state(&user.id).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if totp_secret.is_some() && totp_confirmed.is_some() {
+        let mfa_token = match issue_mfa_token(&state.db, &user.id).await {
+            Ok(t) => t,
+            Err(err) => return error_response(err),
+        };
+        return (
+            StatusCode::OK,
+            Json(json!({
+                "mfa_required": true,
+                "mfa_token": mfa_token,
+                "expires_in": MFA_TTL_SECONDS,
+            })),
+        )
+            .into_response();
+    }
+
     let access = match issue_access_token(&state.db, &user.id).await {
         Ok(t) => t,
         Err(err) => return error_response(err),
@@ -881,6 +948,323 @@ fn verify_password(password: &str, password_hash: &str) -> bool {
                 .is_ok()
         })
         .unwrap_or(false)
+}
+
+// ---------------------------------------------------------------------------
+// MFA (Phase 03 slice 2): TOTP enrollment, challenge login, verify, disable
+// ---------------------------------------------------------------------------
+
+fn unix_now() -> i64 {
+    now().timestamp()
+}
+
+#[derive(Deserialize)]
+pub struct MfaCodeRequest {
+    pub code: String,
+}
+
+/// `POST /auth/mfa/setup` — generate and store an unconfirmed TOTP secret;
+/// the secret (and otpauth URI) are returned once for QR provisioning.
+/// Re-running before confirm replaces the pending secret; MFA only becomes
+/// active at `/auth/mfa/confirm`.
+async fn mfa_setup(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let user = match state.db.get_user_by_id(&uid).await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
+        }
+        Err(err) => return error_response(err),
+    };
+    let (_secret, confirmed) = match state.db.mfa_state(&uid).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if confirmed.is_some() {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is already enabled" })),
+        )
+            .into_response();
+    }
+    let secret = xpay_domain::generate_secret();
+    if let Err(err) = state.db.save_mfa_secret(&uid, &secret).await {
+        return error_response(err);
+    }
+    (
+        StatusCode::OK,
+        Json(json!({
+            "secret": secret,
+            "otpauth_uri": xpay_domain::otpauth_uri(&user.email, &secret),
+            "issuer": "xPay",
+            "digits": xpay_domain::mfa::DIGITS,
+            "period": xpay_domain::mfa::PERIOD,
+            "note": "scan into an authenticator app, then POST /auth/mfa/confirm with a code to enable",
+        })),
+    )
+        .into_response()
+}
+
+/// `POST /auth/mfa/confirm` — prove possession of the authenticator with a
+/// valid code; stamps `totp_confirmed_at` and enables MFA.
+async fn mfa_confirm(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<MfaCodeRequest>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let (secret, confirmed) = match state.db.mfa_state(&uid).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if confirmed.is_some() {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is already enabled" })),
+        )
+            .into_response();
+    }
+    let Some(secret) = secret else {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "run POST /auth/mfa/setup first" })),
+        )
+            .into_response();
+    };
+    if !xpay_domain::verify_totp(&secret, &body.code, unix_now()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid code" })),
+        )
+            .into_response();
+    }
+    match state.db.confirm_mfa(&uid).await {
+        Ok(true) => (StatusCode::OK, Json(json!({ "enabled": true }))).into_response(),
+        Ok(false) => (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "no pending secret — run setup again" })),
+        )
+            .into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+/// `POST /auth/mfa/disable` — turn MFA off; requires a valid current code
+/// so a stolen session cannot silently strip the second factor.
+async fn mfa_disable(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<MfaCodeRequest>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let (secret, confirmed) = match state.db.mfa_state(&uid).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if confirmed.is_none() {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is not enabled" })),
+        )
+            .into_response();
+    }
+    let Some(secret) = secret else {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "MFA is not enabled" })),
+        )
+            .into_response();
+    };
+    if !xpay_domain::verify_totp(&secret, &body.code, unix_now()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid code" })),
+        )
+            .into_response();
+    }
+    match state.db.disable_mfa(&uid).await {
+        Ok(()) => (StatusCode::OK, Json(json!({ "enabled": false }))).into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+/// `POST /auth/mfa/verify` (public) — consume the single-use challenge
+/// token from a challenged login and exchange a valid TOTP code for the
+/// normal access + refresh tokens. One generic 401 for every failure mode
+/// (unknown/expired/reused token, bad code, MFA not active).
+async fn mfa_verify(
+    State(state): State<AppState>,
+    Json(body): Json<serde_json::Value>,
+) -> Response {
+    let raw = body
+        .get("mfa_token")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    let code = body
+        .get("code")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    if raw.is_empty() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    }
+    let hash = hash_token(raw);
+    let now_s = rfc3339(now());
+
+    // Load + validate the challenge token (purpose `mfa`, unexpired, unused).
+    let (user_id, expires_at, consumed_at) = match &state.db {
+        Database::Sqlite(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, expires_at, consumed_at FROM auth_tokens WHERE token_hash = ?",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await;
+            match row {
+                Ok(Some(r)) => (
+                    r.get::<String, _>("user_id"),
+                    r.get::<String, _>("expires_at"),
+                    r.get::<Option<String>, _>("consumed_at"),
+                ),
+                Ok(None) => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "error": "invalid mfa token" })),
+                    )
+                        .into_response()
+                }
+                Err(err) => return error_response(DbError::Sqlx(err)),
+            }
+        }
+        Database::Postgres(pool) => {
+            let row = sqlx::query(
+                "SELECT user_id, expires_at, consumed_at FROM auth_tokens WHERE token_hash = $1",
+            )
+            .bind(&hash)
+            .fetch_optional(pool)
+            .await;
+            match row {
+                Ok(Some(r)) => (
+                    r.get::<String, _>("user_id"),
+                    r.get::<String, _>("expires_at"),
+                    r.get::<Option<String>, _>("consumed_at"),
+                ),
+                Ok(None) => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "error": "invalid mfa token" })),
+                    )
+                        .into_response()
+                }
+                Err(err) => return error_response(DbError::Sqlx(err)),
+            }
+        }
+    };
+    if expires_at.as_str() < now_s.as_str() || consumed_at.is_some() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    }
+
+    // Single-use: consume before checking the code so a brute-force attempt
+    // cannot retry against the same challenge.
+    let consumed: Result<u64, sqlx::Error> = match &state.db {
+        Database::Sqlite(pool) => sqlx::query(
+            "UPDATE auth_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL",
+        )
+        .bind(&now_s)
+        .bind(&hash)
+        .execute(pool)
+        .await
+        .map(|r| r.rows_affected()),
+        Database::Postgres(pool) => sqlx::query(
+            "UPDATE auth_tokens SET consumed_at = $1 WHERE token_hash = $2 AND consumed_at IS NULL",
+        )
+        .bind(&now_s)
+        .bind(&hash)
+        .execute(pool)
+        .await
+        .map(|r| r.rows_affected()),
+    };
+    let affected = match consumed {
+        Ok(n) => n,
+        Err(err) => return error_response(DbError::Sqlx(err)),
+    };
+    if affected != 1 {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    }
+
+    let (secret, confirmed) = match state.db.mfa_state(&user_id).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let (Some(secret), Some(_)) = (secret, confirmed) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid mfa token" })),
+        )
+            .into_response();
+    };
+    if !xpay_domain::verify_totp(&secret, code, unix_now()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid code" })),
+        )
+            .into_response();
+    }
+
+    // Code proven — issue the normal session tokens.
+    let user = match state.db.get_user_by_id(&user_id).await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
+        }
+        Err(err) => return error_response(err),
+    };
+    if !user.status.can_login() {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "account is not active" })),
+        )
+            .into_response();
+    }
+    let access = match issue_access_token(&state.db, &user.id).await {
+        Ok(t) => t,
+        Err(err) => return error_response(err),
+    };
+    let (refresh, _family) = match state.db.issue_refresh_token(&user.id, None).await {
+        Ok(t) => t,
+        Err(err) => return error_response(err),
+    };
+    (
+        StatusCode::OK,
+        Json(LoginResponse {
+            access_token: access,
+            refresh_token: refresh,
+            token_type: "Bearer",
+            expires_in: ACCESS_TTL_SECONDS,
+            user: UserView::from(user),
+        }),
+    )
+        .into_response()
 }
 
 #[cfg(test)]

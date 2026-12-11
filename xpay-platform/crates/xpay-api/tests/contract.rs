@@ -408,6 +408,10 @@ fn openapi_declared_paths_exist() {
             assert!(openapi.contains("/auth/activate:"));
             assert!(openapi.contains("/auth/login:"));
             assert!(openapi.contains("/auth/refresh:"));
+            assert!(openapi.contains("/auth/mfa/setup:"));
+            assert!(openapi.contains("/auth/mfa/confirm:"));
+            assert!(openapi.contains("/auth/mfa/disable:"));
+            assert!(openapi.contains("/auth/mfa/verify:"));
             assert!(openapi.contains("/tenants:"));
             assert!(openapi.contains("/tenants/{tenant_id}/members:"));
             assert!(openapi.contains("/tenants/{tenant_id}:"));
@@ -452,6 +456,10 @@ fn openapi_declared_paths_exist() {
                 ("POST", "/auth/activate"),
                 ("POST", "/auth/login"),
                 ("POST", "/auth/refresh"),
+                ("POST", "/auth/mfa/setup"),
+                ("POST", "/auth/mfa/confirm"),
+                ("POST", "/auth/mfa/disable"),
+                ("POST", "/auth/mfa/verify"),
             ];
             for (m, uri) in probes {
                 let (s, _, text) = call(&app, m, uri, None, None).await;
@@ -1694,5 +1702,210 @@ fn invite_flow_end_to_end() {
             assert_eq!(s, StatusCode::UNAUTHORIZED, "unknown: {text}");
 
             let _ = invite_id;
+        });
+}
+
+// ---------------------------------------------------------------------------
+// Phase 03 slice 2: TOTP MFA lifecycle (RFC 6238)
+// ---------------------------------------------------------------------------
+
+/// A code guaranteed outside the ±1 verification window: any 6-digit string
+/// that is not the code at t-30, t, or t+30.
+fn guaranteed_wrong_code(secret: &str) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_secs() as i64;
+    let window: Vec<String> = [-30_i64, 0, 30]
+        .iter()
+        .filter_map(|d| xpay_domain::totp_at(secret, now + d))
+        .collect();
+    for candidate in ["000000", "111111", "222222", "333333", "444444", "555555"] {
+        if !window.iter().any(|c| c == candidate) {
+            return candidate.to_string();
+        }
+    }
+    unreachable!("one of the six candidates must fall outside a 3-code window")
+}
+
+fn current_code(secret: &str) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_secs() as i64;
+    xpay_domain::totp_at(secret, now).expect("code")
+}
+
+/// setup → confirm → challenged login → verify (single-use token) →
+/// disable, plus every negative path.
+#[test]
+fn mfa_lifecycle_end_to_end() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (access, _tenant) = provision_tenant(&app, "mfa-user@example.com").await;
+
+            // Setup returns the secret exactly once with a provisioning URI.
+            let (s, b, text) = call(&app, "POST", "/auth/mfa/setup", Some(&access), None).await;
+            assert_eq!(s, StatusCode::OK, "setup: {text}");
+            let secret = b["secret"].as_str().expect("secret").to_string();
+            assert_eq!(secret.len(), 32, "160-bit base32 secret: {secret}");
+            assert!(
+                b["otpauth_uri"].as_str().unwrap_or("").contains(&secret),
+                "uri carries the secret: {b}"
+            );
+
+            // Confirm with a guaranteed-wrong code → 401, still disabled.
+            let wrong = guaranteed_wrong_code(&secret);
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/confirm",
+                Some(&access),
+                Some(json!({ "code": wrong })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "wrong confirm: {text}");
+
+            // Confirm with the real code → enabled.
+            let code = current_code(&secret);
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/confirm",
+                Some(&access),
+                Some(json!({ "code": code })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "confirm: {text}");
+            assert_eq!(b["enabled"], true);
+
+            // Setup again → 409 (already enabled).
+            let (s, _b, text) = call(&app, "POST", "/auth/mfa/setup", Some(&access), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "setup twice: {text}");
+
+            // Login is now a challenge: no tokens in the response.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "mfa-user@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "challenged login: {text}");
+            assert_eq!(b["mfa_required"], true, "{b}");
+            assert!(b["access_token"].is_null(), "no tokens yet: {b}");
+            let mfa_token = b["mfa_token"].as_str().expect("mfa_token").to_string();
+            assert_eq!(b["expires_in"], 300);
+
+            // Wrong code consumes the challenge: the token is now dead even
+            // for the right code (single-use, consumed before verification).
+            let wrong2 = guaranteed_wrong_code(&secret);
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token, "code": wrong2 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "wrong verify: {text}");
+            let code2 = current_code(&secret);
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token, "code": code2 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "reused challenge: {text}");
+
+            // Fresh challenge + right code → real tokens; /me works with them.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "mfa-user@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "second challenge: {text}");
+            let mfa_token2 = b["mfa_token"].as_str().expect("mfa_token").to_string();
+            let code3 = current_code(&secret);
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token2, "code": code3 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "verify: {text}");
+            let access2 = b["access_token"].as_str().expect("access").to_string();
+            assert!(b["refresh_token"].as_str().is_some(), "{b}");
+            let (s, b, text) = call(&app, "GET", "/me", Some(&access2), None).await;
+            assert_eq!(s, StatusCode::OK, "me with mfa session: {text}");
+            assert_eq!(b["user"]["email"], "mfa-user@example.com");
+
+            // Replaying the consumed second challenge → 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_token": &mfa_token2, "code": code3 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "replay: {text}");
+
+            // Disable: wrong code rejected, right code clears MFA.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/disable",
+                Some(&access2),
+                Some(json!({ "code": guaranteed_wrong_code(&secret) })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "wrong disable: {text}");
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/disable",
+                Some(&access2),
+                Some(json!({ "code": current_code(&secret) })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "disable: {text}");
+            assert_eq!(b["enabled"], false);
+
+            // Plain login again — no challenge.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "mfa-user@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "plain login after disable: {text}");
+            assert!(b["access_token"].as_str().is_some(), "{b}");
+            assert!(b["mfa_required"].is_null(), "{b}");
+
+            // Confirm without a pending setup → 409.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/mfa/confirm",
+                Some(&access2),
+                Some(json!({ "code": current_code(&secret) })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "confirm without setup: {text}");
         });
 }

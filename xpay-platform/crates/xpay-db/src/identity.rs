@@ -747,6 +747,129 @@ impl Database {
         }
     }
 
+    /// MFA state for a user: (totp_secret, totp_confirmed_at).
+    pub async fn mfa_state(
+        &self,
+        user_id: &str,
+    ) -> Result<(Option<String>, Option<String>), DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                let row =
+                    sqlx::query("SELECT totp_secret, totp_confirmed_at FROM users WHERE id = ?")
+                        .bind(user_id)
+                        .fetch_optional(pool)
+                        .await
+                        .map_err(map_sqlx)?;
+                Ok(row
+                    .map(|r| {
+                        (
+                            r.get::<Option<String>, _>("totp_secret"),
+                            r.get::<Option<String>, _>("totp_confirmed_at"),
+                        )
+                    })
+                    .unwrap_or_default())
+            }
+            Database::Postgres(pool) => {
+                let row =
+                    sqlx::query("SELECT totp_secret, totp_confirmed_at FROM users WHERE id = $1")
+                        .bind(user_id)
+                        .fetch_optional(pool)
+                        .await
+                        .map_err(map_sqlx)?;
+                Ok(row
+                    .map(|r| {
+                        (
+                            r.get::<Option<String>, _>("totp_secret"),
+                            r.get::<Option<String>, _>("totp_confirmed_at"),
+                        )
+                    })
+                    .unwrap_or_default())
+            }
+        }
+    }
+
+    /// Store a freshly generated (unconfirmed) TOTP secret, clearing any
+    /// previous pending secret and confirmation.
+    pub async fn save_mfa_secret(&self, user_id: &str, secret: &str) -> Result<(), DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                sqlx::query(
+                    "UPDATE users SET totp_secret = ?, totp_confirmed_at = NULL WHERE id = ?",
+                )
+                .bind(secret)
+                .bind(user_id)
+                .execute(pool)
+                .await
+                .map_err(map_sqlx)?;
+            }
+            Database::Postgres(pool) => {
+                sqlx::query(
+                    "UPDATE users SET totp_secret = $1, totp_confirmed_at = NULL WHERE id = $2",
+                )
+                .bind(secret)
+                .bind(user_id)
+                .execute(pool)
+                .await
+                .map_err(map_sqlx)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Stamp `totp_confirmed_at` (enables MFA). Returns false when no
+    /// unconfirmed secret is stored.
+    pub async fn confirm_mfa(&self, user_id: &str) -> Result<bool, DbError> {
+        let now = Utc::now().to_rfc3339();
+        let affected = match self {
+            Database::Sqlite(pool) => sqlx::query(
+                "UPDATE users SET totp_confirmed_at = ? \
+                     WHERE id = ? AND totp_secret IS NOT NULL AND totp_confirmed_at IS NULL",
+            )
+            .bind(&now)
+            .bind(user_id)
+            .execute(pool)
+            .await
+            .map_err(map_sqlx)?
+            .rows_affected(),
+            Database::Postgres(pool) => sqlx::query(
+                "UPDATE users SET totp_confirmed_at = $1 \
+                     WHERE id = $2 AND totp_secret IS NOT NULL AND totp_confirmed_at IS NULL",
+            )
+            .bind(&now)
+            .bind(user_id)
+            .execute(pool)
+            .await
+            .map_err(map_sqlx)?
+            .rows_affected(),
+        };
+        Ok(affected == 1)
+    }
+
+    /// Disable MFA: clear secret and confirmation together.
+    pub async fn disable_mfa(&self, user_id: &str) -> Result<(), DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                sqlx::query(
+                    "UPDATE users SET totp_secret = NULL, totp_confirmed_at = NULL WHERE id = ?",
+                )
+                .bind(user_id)
+                .execute(pool)
+                .await
+                .map_err(map_sqlx)?;
+            }
+            Database::Postgres(pool) => {
+                sqlx::query(
+                    "UPDATE users SET totp_secret = NULL, totp_confirmed_at = NULL WHERE id = $1",
+                )
+                .bind(user_id)
+                .execute(pool)
+                .await
+                .map_err(map_sqlx)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Look up a wallet by its owner user id, scoped to a tenant. A wallet
     /// owned by another tenant reads as `None` (existence hidden).
     pub async fn get_wallet_by_user(

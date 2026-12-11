@@ -245,11 +245,16 @@ paths:
                   type: string
       responses:
         "200":
-          description: Tokens issued (access TTL 900 s; refresh rotates).
+          description: |
+            Either tokens (access TTL 900 s; refresh rotates) or — when the
+            account has confirmed MFA — an MFA challenge carrying the
+            single-use `mfa_token` (no tokens yet).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TokenResponse"
+                oneOf:
+                  - $ref: "#/components/schemas/TokenResponse"
+                  - $ref: "#/components/schemas/MfaChallenge"
         "401":
           description: Invalid credentials.
         "403":
@@ -280,6 +285,130 @@ paths:
                 $ref: "#/components/schemas/TokenResponse"
         "401":
           description: Invalid, expired, or reused token (family revoked).
+        "403":
+          description: Account is not active.
+
+  /auth/mfa/setup:
+    post:
+      tags: [auth]
+      operationId: mfaSetup
+      summary: Generate an unconfirmed TOTP secret (RFC 6238).
+      description: |
+        Returns the base32 secret and an `otpauth://` URI once, for QR
+        provisioning. MFA becomes active only after `/auth/mfa/confirm`.
+        Re-running before confirm replaces the pending secret. Phase 03
+        slice 2.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Secret issued (returned exactly once per setup call).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secret:
+                    type: string
+                    description: Base32 (RFC 4648) shared secret.
+                  otpauth_uri:
+                    type: string
+                  issuer:
+                    type: string
+                  digits:
+                    type: integer
+                  period:
+                    type: integer
+                  note:
+                    type: string
+        "401":
+          description: Missing or invalid bearer token.
+        "409":
+          description: MFA is already enabled.
+
+  /auth/mfa/confirm:
+    post:
+      tags: [auth]
+      operationId: mfaConfirm
+      summary: Enable MFA with a valid authenticator code.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  description: 6-digit TOTP code (±1 step window).
+      responses:
+        "200":
+          description: MFA enabled.
+        "401":
+          description: Invalid code.
+        "409":
+          description: No pending setup, or MFA already enabled.
+
+  /auth/mfa/disable:
+    post:
+      tags: [auth]
+      operationId: mfaDisable
+      summary: Disable MFA with a valid authenticator code.
+      description: A stolen session cannot strip the second factor without a code.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+      responses:
+        "200":
+          description: MFA disabled.
+        "401":
+          description: Invalid code.
+        "409":
+          description: MFA is not enabled.
+
+  /auth/mfa/verify:
+    post:
+      tags: [auth]
+      operationId: mfaVerify
+      summary: Exchange the login MFA challenge + code for session tokens.
+      description: |
+        Public step-2 of a challenged login. The `mfa_token` is single-use
+        (consumed before the code is checked) and expires in 300 s. Every
+        failure mode shares one 401.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfa_token, code]
+              properties:
+                mfa_token:
+                  type: string
+                code:
+                  type: string
+      responses:
+        "200":
+          description: Tokens issued (same shape as a plain login).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Token invalid/expired/reused, code invalid, or MFA not active.
         "403":
           description: Account is not active.
 
@@ -1084,6 +1213,20 @@ components:
               type: string
             created_at:
               type: string
+
+    MfaChallenge:
+      type: object
+      description: Login step-1 response when the account has confirmed MFA.
+      properties:
+        mfa_required:
+          type: boolean
+          description: Always true in this variant.
+        mfa_token:
+          type: string
+          description: Single-use challenge token (300 s TTL, hashed at rest).
+        expires_in:
+          type: integer
+          description: Challenge lifetime in seconds (300).
 
     TokenResponse:
       type: object
