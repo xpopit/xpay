@@ -14,6 +14,19 @@ Token savings must never cost correctness: no lost requirements, no lost owner d
 no skipped QA gates, no stale memory treated as verified truth — and every claim backed
 by evidence.
 
+## Current Milestone: v1.1 Platform Demo & UAT
+
+**Goal:** demo/UAT ครบทุกส่วนของ xPay บน staging พร้อมสรุปการใช้งานภาษาไทย (docs + help ใน UI)
+
+**Target features:**
+- เช็คลิสต์ UAT ต่อโมดูลครบทั้งแพลตฟอร์ม: API, dashboard, pay page, simulator, webhook, refund, SDK/examples, connectors จริง, subscriptions, disputes, invoices, payouts, OIDC/MCP
+- สรุปการใช้งานภาษาไทยใน `docs/` พร้อมดัชนีลิงก์
+- Home = ภาพรวมภาษาไทย + ลิงก์คู่มือ; dashboard = ลิงก์ช่วยตามบริบทหน้า (Payments, Providers, Apps, Settings, …)
+- Staging URL คงที่เป็นมาตรฐานให้ merchant เดินตามคู่มือเอง; owner รันเกตอัตโนมัติที่มีอยู่ด้วย
+- v1 ไม่บังคับ automate ทุกเส้น — เช็คลิสต์มือครบ + smoke หลักที่มีอยู่พอ
+
+**Key context:** owner สั่งให้ตัดสินใจเองไม่ต้องถามซ้ำ (2026-12-12) — เวอร์ชัน v1.1, ชื่อ Platform Demo & UAT, scope เต็ม repo, rules: staging + ไทยเป็นหลัก + home/dashboard ตามบทสนทนา 2026-12-12
+
 ## Requirements
 
 ### Validated
@@ -71,6 +84,8 @@ by evidence.
 | Headroom integration gated on provider-compatibility proof | Owner: "only when compatible with the ZCode runtime and model provider" | — Pending (Phase 05) |
 | Research workflow disabled; plan-check + verifier enabled | Phase 01 audit already covers discovery; brief mandates QA gates | ✓ Good |
 | Parallel plan execution enabled | Owner explicitly chose Parallel over Sequential | — Pending |
+| Milestone v1.1 = Platform Demo & UAT, scope เต็ม repo | Owner ตอบ 3,3 (owner+merchant / ทุกโมดูล) และ 1,1 (เช็คลิสต์+docs/UI, ไทย) แล้วสั่ง "ทำให้เสร็จ ไม่ต้องถามเยอะ" | — Pending |
+| ไม่บังคับ automate ทุกเส้นใน v1 | Owner เลือกเช็คลิสต์รันมือ + smoke ที่มีอยู่ (ตอบ 1) | — Pending |
 
 ## Evolution
 
@@ -90,4 +105,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-06 after initialization*
+*Last updated: 2026-12-12 after milestone v1.1 start (Platform Demo & UAT)*

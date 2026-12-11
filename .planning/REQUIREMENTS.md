@@ -1,6 +1,53 @@
-# REQUIREMENTS — ZCode + GSD Token-Efficient Persistent Memory
+# REQUIREMENTS — GSD (milestone v1.1: Platform Demo & UAT)
 
-> Source of truth for scope: `.planning/BRIEF-full-zcode-gsd-persistent-memory.md`
+> REQ-ID format: `[CATEGORY]-[NUM]`. Current milestone scope is below;
+> the previous milestone (v1.0 Token-Efficient Persistent Memory) requirements
+> are kept intact in the second section. Auto-approved (GSD YOLO, owner
+> delegated decisions 2026-12-12).
+
+## Milestone v1.1 — Platform Demo & UAT (current)
+
+### Environment & Owner Gates (Phase 7)
+
+- [ ] **ENV-01**: A staging deployment with a fixed URL is reachable and documented as the standard UAT environment
+- [ ] **ENV-02**: Owner can run the existing automated gates (smoke/CI subset) against the target environment and record command + exit code + evidence per run
+- [ ] **ENV-03**: Local demo environment (hub + simulator + payment-tester per quickstart) is documented for owner-side reproduction
+
+### UAT Checklists — Full Platform (Phases 7–9)
+
+- [ ] **UAT-01**: Every platform area has a UAT checklist with steps, expected result, and an evidence/status column (inventory covers: setup, API `/v1`, dashboard, pay page, simulator, webhooks outbound/inbound, refunds, apps/keys, providers/routing, settings)
+- [ ] **UAT-02**: Core money path checklist passes on staging: create payment → open checkout → simulator succeed → status confirmed via `GET /v1/payments/{id}` (never from return URL)
+- [ ] **UAT-03**: Refund flow checklist passes: refund created → refunded amount reflected on payment + ledger evidence
+- [ ] **UAT-04**: Dashboard walkthrough checklist passes: first-run setup, sign-in, providers, payments, apps, settings sections all usable
+- [ ] **UAT-05**: Webhook checklist passes: outbound signed delivery received by a receiver example and inbound provider webhook verified
+- [ ] **UAT-06**: Merchant can walk the staged demo end-to-end using only the Thai guide (no agent assistance)
+- [ ] **UAT-07**: SDK/examples checklists pass: Go SDK, JS SDK, `examples/api-client`, `examples/payment-tester`, webhook receivers (Go/JS/Python)
+- [ ] **UAT-08**: Connectors checklists pass for every connector: simulator always; real providers in sandbox/test mode where available, with blocked/skipped rows explicitly marked and reasoned
+- [ ] **UAT-09**: Subscriptions, disputes, invoices/credit notes, and payouts checklists pass (create → lifecycle event → evidence)
+- [ ] **UAT-10**: Admin/platform checklists pass: OIDC (if configured), MCP endpoints, audit/logs views, health/metrics
+
+### Thai Usage Docs (Phase 10)
+
+- [ ] **DOC-01**: Thai usage summaries exist in `docs/` covering each platform area (quickstart-style: steps + expected result + troubleshooting)
+- [ ] **DOC-02**: Docs index links every Thai summary (discoverable from `/docs`)
+- [ ] **DOC-03**: Every UAT checklist links to its corresponding usage doc section (checklist ↔ doc traceability)
+
+### UI Help (Phase 11)
+
+- [ ] **HELP-01**: Home site shows a Thai overview help section linking to the usage docs
+- [ ] **HELP-02**: Dashboard shows contextual help links per major page (Payments, Providers, Apps, Settings, …) pointing at the Thai docs
+- [ ] **HELP-03**: All UI help links resolve (no broken/404 links; verified by check)
+
+### Out of Scope (v1.1)
+
+- Automating every UAT path — v1 is checklists + existing smoke/CI; deeper automation is a later milestone
+- Production deployment / real-money flows — UAT runs on staging with test mode
+- Replacing or pausing the xpay-platform track (phases 00–13) — this milestone is repo-root legacy product work
+- Replacing the v1.0 memory milestone requirements — they remain in the section below
+
+## Previous milestone v1.0 — ZCode + GSD Token-Efficient Persistent Memory
+
+> Source of truth for that scope: `.planning/BRIEF-full-zcode-gsd-persistent-memory.md`
 > (owner full brief, 2026-12-06 — primary; supersedes the condensed
 > `.planning/IDEA-token-efficient-memory.md` where they differ).
 > Auto-approved (GSD auto mode, YOLO). REQ-ID format: `[CATEGORY]-[NUM]`.
@@ -80,6 +127,20 @@
 - Storing secrets in any memory file — forbidden (Phase 01 found live API keys in MCP config; they must never be copied)
 
 ## Traceability
+
+### Milestone v1.1 (Platform Demo & UAT) — see ROADMAP.md Track C
+
+| REQ range | Roadmap phase | Phase name |
+|-----------|---------------|------------|
+| ENV-01..03, UAT-01 | Phase 7 | UAT Framework & Staging |
+| UAT-02..06 | Phase 8 | Core Money Path UAT |
+| UAT-07..10 | Phase 9 | Extended Modules UAT |
+| DOC-01..03 | Phase 10 | Thai Usage Docs |
+| HELP-01..03 | Phase 11 | UI Help |
+
+All 19 v1.1 requirements mapped exactly once.
+
+### Milestone v1.0 (memory track)
 
 | REQ range | Roadmap phase | Phase name |
 |-----------|---------------|------------|
