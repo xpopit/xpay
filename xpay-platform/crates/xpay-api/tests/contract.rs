@@ -403,6 +403,11 @@ fn openapi_declared_paths_exist() {
             assert!(openapi.contains("/deposits/{deposit_id}/cancel:"));
             assert!(openapi.contains("/withdrawals:"));
             assert!(openapi.contains("/withdrawals/{withdrawal_id}:"));
+            assert!(openapi.contains("/auth/register:"));
+            assert!(openapi.contains("/auth/confirm:"));
+            assert!(openapi.contains("/auth/activate:"));
+            assert!(openapi.contains("/auth/login:"));
+            assert!(openapi.contains("/auth/refresh:"));
             assert!(openapi.contains("/tenants:"));
             assert!(openapi.contains("/tenants/{tenant_id}/members:"));
             assert!(openapi.contains("/tenants/{tenant_id}:"));
@@ -440,6 +445,13 @@ fn openapi_declared_paths_exist() {
                 ("PUT", "/billing/plan"),
                 ("GET", "/billing/usage"),
                 ("GET", "/billing/invoice-preview"),
+                // Phase 03 slice 1: auth routes exist (missing body → 422,
+                // never 404).
+                ("POST", "/auth/register"),
+                ("POST", "/auth/confirm"),
+                ("POST", "/auth/activate"),
+                ("POST", "/auth/login"),
+                ("POST", "/auth/refresh"),
             ];
             for (m, uri) in probes {
                 let (s, _, text) = call(&app, m, uri, None, None).await;
@@ -459,7 +471,68 @@ fn graphql_schema_fields_covered() {
     assert!(schema.contains("walletBalances"));
     assert!(schema.contains("transactionHistory"));
     assert!(schema.contains("settlementStatus"));
+    // Phase 03 slice 1: session profile query + the auth-directive note.
+    assert!(schema.contains("me: User!"));
+    assert!(schema.contains("type User {"));
+    assert!(schema.contains("POST /auth/login"));
     assert!(!schema.contains("type Mutation"), "ADR-0001: no mutations");
+}
+
+/// Phase 03 slice 1: the GraphQL `me` field resolves to the caller's own
+/// profile behind the Bearer session (REST `GET /me` parity), and an
+/// unauthenticated GraphQL request is rejected with 401.
+#[test]
+fn graphql_me_returns_session_profile() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (access, _wallet) = provision(&app, "gql-me@example.com").await;
+
+            let (s, b, text) = call(&app, "GET", "/me", Some(&access), None).await;
+            assert_eq!(s, StatusCode::OK, "rest me: {text}");
+            let rest_id = b["user"]["id"].as_str().unwrap().to_string();
+
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/graphql",
+                Some(&access),
+                Some(json!({ "query": "{ me { id email role status } }" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "graphql me: {text}");
+            let me = &b["data"]["me"];
+            assert_eq!(me["id"], rest_id, "{b}");
+            assert_eq!(me["email"], "gql-me@example.com", "{b}");
+            assert_eq!(me["role"], "customer", "{b}");
+            assert_eq!(me["status"], "active", "{b}");
+
+            // Minified form also resolves.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/graphql",
+                Some(&access),
+                Some(json!({ "query": "{me{id}}" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "minified: {text}");
+            assert_eq!(b["data"]["me"]["id"], rest_id, "{b}");
+
+            // No session → 401 before any field resolves.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/graphql",
+                None,
+                Some(json!({ "query": "{ me { id } }" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "anon: {text}");
+        });
 }
 
 // ---------------------------------------------------------------------------

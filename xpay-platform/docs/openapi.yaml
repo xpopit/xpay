@@ -58,6 +58,8 @@ tags:
     description: Deposit resource and lifecycle (MASTER-PROMPT §10).
   - name: withdrawals
     description: Withdrawal resource and lifecycle (MASTER-PROMPT §11).
+  - name: auth
+    description: Registration, confirmation, activation, login and refresh (Phase 03 identity; MASTER-PROMPT §2 JWT/RBAC).
 
 paths:
   /health:
@@ -102,6 +104,184 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Register a user in pending_confirmation state.
+      description: |
+        Phase 03 identity route. Returns the user plus a one-time
+        `confirm_token` (stored hashed). With `ALLOW_ROLE_ON_REGISTER`
+        enabled a non-customer role may be requested; otherwise only
+        `customer` is accepted (403).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                display_name:
+                  type: string
+                role:
+                  type: string
+                  description: "customer | operator | finance | auditor (gated by ALLOW_ROLE_ON_REGISTER)."
+      responses:
+        "201":
+          description: User created; confirm_token returned exactly once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+                  confirm_token:
+                    type: string
+                    description: One-time token; only its hash is stored.
+        "403":
+          description: Role requested but only customer registration is allowed.
+        "409":
+          description: E-mail already registered.
+        "422":
+          description: Weak password, invalid e-mail, or unknown role.
+
+  /auth/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmRegistration
+      summary: Consume the confirm token and issue the activate token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "200":
+          description: User confirmed; activate_token returned exactly once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+                  activate_token:
+                    type: string
+        "401":
+          description: Token invalid, expired, or already used.
+
+  /auth/activate:
+    post:
+      tags: [auth]
+      operationId: activateAccount
+      summary: Idempotent activation — creates wallet, personal tenant and owner membership.
+      description: |
+        First call returns `201` with `first_activation: true`; retries with
+        the same token return `200` and the **same** wallet id (AC-DB-03).
+        Creates the personal tenant (`t_<user id>`) and the owner membership
+        in the same transaction (Phase 14 tenancy, D10).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "201":
+          description: First activation — wallet and tenant created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivationResult"
+        "200":
+          description: "Retry — same wallet, first_activation=false."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivationResult"
+        "401":
+          description: Token invalid, expired, or already used.
+        "409":
+          description: User state does not allow activation.
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Password login → access + refresh tokens.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Tokens issued (access TTL 900 s; refresh rotates).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Invalid credentials.
+        "403":
+          description: Account is not active (not confirmed/activated or frozen).
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshTokens
+      summary: Rotate the refresh token; reuse revokes the whole family.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        "200":
+          description: Rotated refresh token plus a fresh access token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Invalid, expired, or reused token (family revoked).
+        "403":
+          description: Account is not active.
 
   /deposits:
     post:
@@ -426,40 +606,6 @@ paths:
         "422":
           description: Invalid name or slug.
 
-  /tenants/{tenant_id}/members:
-    get:
-      tags: [tenancy]
-      operationId: listTenantMembers
-      summary: List members of a tenant.
-      description: |
-        Owner/admin membership required. Non-members receive 404 so tenant
-        existence stays hidden (Phase 14, D10).
-      parameters:
-        - name: tenant_id
-          in: path
-          required: true
-          description: Tenant identifier.
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Members with emails and tenant roles.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  members:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/TenantMember"
-        "401":
-          description: Missing or invalid bearer token.
-        "403":
-          description: Caller is a member but not owner/admin.
-        "404":
-          description: Not found, or caller is not a member of the tenant.
-
   /billing/plan:
     get:
       tags: [billing]
@@ -576,6 +722,39 @@ paths:
           description: Invalid name or settings value.
 
   /tenants/{tenant_id}/members:
+    get:
+      tags: [tenancy]
+      operationId: listTenantMembers
+      summary: List members of a tenant.
+      description: |
+        Owner/admin membership required. Non-members receive 404 so tenant
+        existence stays hidden (Phase 14, D10).
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          description: Tenant identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Members with emails and tenant roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TenantMember"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Caller is a member but not owner/admin.
+        "404":
+          description: Not found, or caller is not a member of the tenant.
+
     post:
       tags: [tenancy]
       operationId: addTenantMember
@@ -851,6 +1030,78 @@ components:
         type: string
 
   schemas:
+    User:
+      type: object
+      description: Account profile as returned by the auth flows and /me.
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+          nullable: true
+        status:
+          type: string
+          description: "pending_confirmation | confirmed | active | frozen"
+        role:
+          type: string
+          description: "customer | operator | finance | auditor"
+        created_at:
+          type: string
+        confirmed_at:
+          type: string
+          nullable: true
+        activated_at:
+          type: string
+          nullable: true
+
+    ActivationResult:
+      type: object
+      description: Idempotent activation outcome (wallet + personal tenant).
+      properties:
+        user_id:
+          type: string
+        wallet_id:
+          type: string
+        tenant_id:
+          type: string
+          description: Personal tenant created with the wallet (`t_<user id>`).
+        first_activation:
+          type: boolean
+        wallet:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            user_id:
+              type: string
+            tenant_id:
+              type: string
+            status:
+              type: string
+            created_at:
+              type: string
+
+    TokenResponse:
+      type: object
+      description: Login/refresh response (opaque tokens; hashes at rest).
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          description: '"Bearer"'
+        expires_in:
+          type: integer
+          description: Access-token TTL in seconds (900).
+        user:
+          $ref: "#/components/schemas/User"
+
     Tenant:
       type: object
       description: |

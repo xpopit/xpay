@@ -5,14 +5,20 @@
 # authorized queries and SSE for client notifications"). There is therefore
 # no Mutation type in this document — adding one would violate ADR-0001.
 #
-# Query coverage is the three authorized reads named for this skeleton:
-# wallet balances, transaction history, settlement status. MASTER-PROMPT §25
-# also authorizes GraphQL for entity, ledger, audit and referral queries;
-# those are added when their Phase 01 contracts exist, not invented here.
+# Query coverage is the authorized reads: session profile (`me`, Phase 03
+# identity slice), wallet balances, transaction history, settlement status.
+# MASTER-PROMPT §25 also authorizes GraphQL for entity, ledger, audit and
+# referral queries; those are added when their Phase 01 contracts exist, not
+# invented here.
 #
 # Every query requires an authenticated, authorized session (ADR-0001;
 # MASTER-PROMPT §2 JWT/RBAC, §25 "authorized ... queries", §30 object-level
-# access). Exact auth directives are fixed by the identity design.
+# access). Auth directives (fixed by the Phase 03 identity design): the
+# session is established on REST — `POST /auth/login` issues the opaque
+# Bearer access token, `POST /auth/refresh` rotates it (reuse revokes the
+# family) — and every GraphQL request must carry that `Authorization:
+# Bearer <access token>` header; unauthenticated requests are rejected with
+# 401 before any field resolves.
 #
 # Pagination: MASTER-PROMPT §25 requires pagination, but neither §25 nor
 # GAP-ANALYSIS names its arguments or connection shape. Pagination arguments
@@ -154,7 +160,36 @@ type SettlementStatus {
   ledgerId: ID
 }
 
+"""
+Authenticated session profile (Phase 03 identity).
+
+Read model for the caller behind the Bearer session — the profile returned
+by REST `GET /me`, scoped to the token's subject (no cross-account read).
+"""
+type User {
+  """Account identifier (§9 internal ID mapping)."""
+  id: ID!
+
+  """Registered e-mail (unique per account)."""
+  email: String!
+
+  """Optional display name."""
+  displayName: String
+
+  """Platform RBAC role: customer | operator | finance | auditor."""
+  role: String!
+
+  """Account lifecycle: pending_confirmation | confirmed | active | frozen."""
+  status: String!
+}
+
 type Query {
+  """
+  Profile of the authenticated caller (Phase 03 identity; object-level
+  access §30 — always the session's own user, never another account).
+  """
+  me: User!
+
   """
   Authorized wallet balances, one entry per asset.
 

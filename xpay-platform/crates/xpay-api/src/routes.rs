@@ -467,6 +467,28 @@ async fn graphql(
 
     let mut data = serde_json::Map::new();
 
+    if body.query.contains("me {") || body.query.contains("me{") {
+        // Session profile: always the caller's own row (object-level §30).
+        match state.db.get_user_by_id(&user_id).await {
+            Ok(Some(u)) => {
+                data.insert(
+                    "me".into(),
+                    json!({
+                        "id": u.id,
+                        "email": u.email,
+                        "displayName": u.display_name,
+                        "role": u.role.as_str(),
+                        "status": u.status.as_str(),
+                    }),
+                );
+            }
+            Ok(None) => {
+                data.insert("me".into(), serde_json::Value::Null);
+            }
+            Err(err) => return error_response(err),
+        }
+    }
+
     if body.query.contains("walletBalances") {
         let wallet = match state.db.get_wallet_by_user(&user_id, &tenant_id).await {
             Ok(w) => w,
