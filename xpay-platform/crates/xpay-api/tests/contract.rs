@@ -1328,3 +1328,298 @@ fn white_label_settings_and_domain_verification() {
             assert_eq!(body["domains"].as_array().map(|a| a.len()), Some(0));
         });
 }
+
+// ---------------------------------------------------------------------------
+// Phase 14 plan 05: invite-token flow (invite-link pattern)
+// ---------------------------------------------------------------------------
+
+/// Full invite lifecycle: create (token once, never listed), wrong-e-mail
+/// reject, accept → membership, double accept 409, expiry, revoke, pending
+/// duplicate, role/tenant gating.
+#[test]
+fn invite_flow_end_to_end() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let url = format!("sqlite://{}/inv.db?mode=rwc", dir.path().display());
+            let db = xpay_db::connect(&url).await.expect("connect");
+            db.run_migrations().await.expect("migrate");
+            let seed_db = db.clone();
+            let app = xpay_api::app(db);
+
+            let (a, tenant_a) = provision_tenant(&app, "inv-a@example.com").await;
+            let (b, _tb) = provision_tenant(&app, "inv-b@example.com").await;
+            let (c, _tc) = provision_tenant(&app, "inv-c@example.com").await;
+            let (d, _td) = provision_tenant(&app, "inv-d@example.com").await;
+
+            // Owner invites B with the operator role — a platform role,
+            // not a tenant role → 422.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&a),
+                Some(json!({ "email": "inv-b@example.com", "role": "operator" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "bad role: {text}");
+
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&a),
+                Some(json!({ "email": "inv-b@example.com", "role": "member" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "create: {text}");
+            let token = body["token"].as_str().expect("token once").to_string();
+            let invite_id = body["invite"]["id"].as_str().unwrap().to_string();
+            assert_eq!(body["invite"]["status"], "pending");
+
+            // Listing never exposes the token or its hash.
+            let (s, body, text) = call(
+                &app,
+                "GET",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "list: {text}");
+            let listed = body["invites"].as_array().expect("array");
+            assert_eq!(listed.len(), 1);
+            let listed_text = body.to_string();
+            assert!(
+                !listed_text.contains(&token) && !listed_text.contains("token_hash"),
+                "listing must not leak the token: {listed_text}"
+            );
+
+            // Duplicate pending invite for the same e-mail → 409.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&a),
+                Some(json!({ "email": "inv-b@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "dup pending: {text}");
+
+            // Inviting an existing active member → 409.
+            call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/members"),
+                Some(&a),
+                Some(json!({ "email": "inv-c@example.com", "role": "member" })),
+            )
+            .await;
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&a),
+                Some(json!({ "email": "inv-c@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "existing member: {text}");
+
+            // C (wrong e-mail) redeeming B's token → one generic 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/invites/accept",
+                Some(&c),
+                Some(json!({ "token": token })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "wrong email: {text}");
+
+            // B (not yet accepted → not a member) sees nothing: 404.
+            let (s, _b, text) = call(
+                &app,
+                "GET",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&b),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "non-member list: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&b),
+                Some(json!({ "email": "x@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "non-member create: {text}");
+            // C is already a member (added above) but only `member` role:
+            // invites are owner/admin-gated → 403, not 404.
+            let (s, _b, text) = call(
+                &app,
+                "GET",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&c),
+                None,
+            )
+            .await;
+            assert_eq!(
+                s,
+                StatusCode::FORBIDDEN,
+                "member-but-not-admin list: {text}"
+            );
+
+            // B accepts → membership active.
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                "/invites/accept",
+                Some(&b),
+                Some(json!({ "token": token })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "accept: {text}");
+            assert_eq!(body["tenant_id"], tenant_a);
+            assert_eq!(body["role"], "member");
+            assert_eq!(body["status"], "accepted");
+
+            // Membership visible in the owner's member list.
+            let (s, body, text) = call(
+                &app,
+                "GET",
+                &format!("/tenants/{tenant_a}/members"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{text}");
+            let emails: Vec<&str> = body["members"]
+                .as_array()
+                .expect("array")
+                .iter()
+                .map(|m| m["email"].as_str().unwrap_or(""))
+                .collect();
+            assert!(emails.contains(&"inv-b@example.com"), "{body}");
+
+            // B's default tenant is unchanged (personal sorts first).
+            let (s, body, text) = call(&app, "GET", "/tenants", Some(&b), None).await;
+            assert_eq!(s, StatusCode::OK, "{text}");
+            let tenants = body["tenants"].as_array().expect("array");
+            assert_eq!(tenants.len(), 2, "{body}");
+            assert!(
+                tenants[0]["id"].as_str().unwrap().starts_with("t_"),
+                "personal first: {body}"
+            );
+
+            // Double accept → 409 (already accepted).
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/invites/accept",
+                Some(&b),
+                Some(json!({ "token": token })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "double accept: {text}");
+
+            // Revoke flow: create for D (a non-member), owner revokes,
+            // D cannot redeem.
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&a),
+                Some(json!({ "email": "inv-d@example.com", "role": "member" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "second invite: {text}");
+            let token2 = body["token"].as_str().unwrap().to_string();
+            let invite2 = body["invite"]["id"].as_str().unwrap().to_string();
+            let (s, _b, text) = call(
+                &app,
+                "DELETE",
+                &format!("/tenants/{tenant_a}/invites/{invite2}"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "revoke: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/invites/accept",
+                Some(&d),
+                Some(json!({ "token": token2 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "revoked: {text}");
+            // Revoking twice is idempotent.
+            let (s, _b, text) = call(
+                &app,
+                "DELETE",
+                &format!("/tenants/{tenant_a}/invites/{invite2}"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "revoke again: {text}");
+
+            // B (member, not admin) cannot create invites → 403.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&b),
+                Some(json!({ "email": "somebody@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "member create: {text}");
+
+            // Expired token → same generic 401 (seeded past expiry directly).
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                &format!("/tenants/{tenant_a}/invites"),
+                Some(&a),
+                Some(json!({ "email": "inv-d@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "third invite: {text}");
+            let token3 = body["token"].as_str().unwrap().to_string();
+            let invite3 = body["invite"]["id"].as_str().unwrap().to_string();
+            sqlx::query(
+                "UPDATE tenant_invites SET expires_at = '2000-01-01T00:00:00Z' WHERE id = ?",
+            )
+            .bind(&invite3)
+            .execute(seed_db.as_sqlite().expect("sqlite"))
+            .await
+            .expect("seed expiry");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/invites/accept",
+                Some(&d),
+                Some(json!({ "token": token3 })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "expired: {text}");
+
+            // Unknown token → 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/invites/accept",
+                Some(&d),
+                Some(json!({ "token": "not-a-real-token" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "unknown: {text}");
+
+            let _ = invite_id;
+        });
+}

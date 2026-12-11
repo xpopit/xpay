@@ -40,6 +40,9 @@ pub struct AppState {
     pub db: Database,
     /// TXT lookup for custom-domain verification (injectable in tests).
     pub txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
+    /// Invite delivery seam (dev logs; the owner-decided e-mail/SMS
+    /// provider plugs in here — plan 14-05).
+    pub notifier: std::sync::Arc<dyn crate::tenancy::InviteNotifier>,
 }
 
 /// Build the application router around a database handle, wiring the
@@ -63,7 +66,11 @@ pub fn app_with_resolver(
     db: Database,
     txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
 ) -> Router {
-    let state = AppState { db, txt };
+    let state = AppState {
+        db,
+        txt,
+        notifier: std::sync::Arc::new(crate::tenancy::DevNotifier),
+    };
     Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))

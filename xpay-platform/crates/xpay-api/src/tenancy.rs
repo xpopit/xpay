@@ -44,6 +44,226 @@ pub fn tenancy_routes() -> Router<AppState> {
             "/tenants/{id}/domains/{domain}",
             delete(delete_domain_route),
         )
+        .route(
+            "/tenants/{id}/invites",
+            get(list_invites_route).post(create_invite_route),
+        )
+        .route(
+            "/tenants/{id}/invites/{invite_id}",
+            delete(revoke_invite_route),
+        )
+        .route("/invites/accept", post(accept_invite_route))
+}
+
+// ---------------------------------------------------------------------------
+// Invites (plan 05) — invite-link pattern: raw token returned once to the
+// inviter; DB keeps only the SHA-256 hash; system delivery (e-mail/SMS) is
+// the owner-decided channel that plugs into InviteNotifier.
+// ---------------------------------------------------------------------------
+
+/// Invite token lifetime (7 days).
+pub const INVITE_TTL_SECONDS: i64 = 7 * 24 * 3600;
+
+/// Delivery seam for system-sent invites. The dev implementation only
+/// records that an invite exists — it never logs the raw token.
+pub trait InviteNotifier: Send + Sync {
+    fn invite_created(&self, email: &str, tenant_id: &str);
+}
+
+/// Dev/no-op notifier: observability only, no provider wired.
+pub struct DevNotifier;
+
+impl InviteNotifier for DevNotifier {
+    fn invite_created(&self, email: &str, tenant_id: &str) {
+        tracing::info!(
+            email,
+            tenant_id,
+            "invite created — token returned once to the inviter; system delivery pending owner channel decision"
+        );
+    }
+}
+
+fn invite_json(i: &xpay_db::InviteRow) -> Value {
+    json!({
+        "id": i.id,
+        "tenant_id": i.tenant_id,
+        "email": i.email,
+        "role": i.role,
+        "status": i.status,
+        "expires_at": i.expires_at,
+        "created_at": i.created_at,
+        "invited_by": i.invited_by,
+        "accepted_at": i.accepted_at,
+        "accepted_user_id": i.accepted_user_id,
+    })
+}
+
+#[derive(Deserialize)]
+pub struct CreateInviteRequest {
+    pub email: String,
+    #[serde(default = "default_invite_role")]
+    pub role: String,
+}
+
+fn default_invite_role() -> String {
+    "member".into()
+}
+
+/// `POST /tenants/{id}/invites` — owner/admin invites an e-mail with a
+/// tenant role. The raw token is returned **once** here; the DB stores the
+/// hash only.
+async fn create_invite_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tenant_id): Path<String>,
+    Json(body): Json<CreateInviteRequest>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if let Err(resp) = require_admin(&state, &tenant_id, &uid).await {
+        return resp;
+    }
+    let email = body.email.trim().to_lowercase();
+    if !email.contains('@') || email.len() > 254 {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({ "error": "email must look like an address" })),
+        )
+            .into_response();
+    }
+    // Already an active member → 409 (use member removal, not an invite).
+    if let Ok(Some(u)) = state.db.get_user_by_email(&email).await {
+        if let Ok(Some(m)) = state.db.get_membership(&tenant_id, &u.id).await {
+            if m.status == "active" {
+                return (
+                    StatusCode::CONFLICT,
+                    Json(json!({ "error": "already an active member" })),
+                )
+                    .into_response();
+            }
+        }
+    }
+    let (raw, hash) = xpay_db::new_token();
+    let expires = chrono::Utc::now()
+        .checked_add_signed(chrono::Duration::seconds(INVITE_TTL_SECONDS))
+        .expect("expiry")
+        .to_rfc3339();
+    match state
+        .db
+        .create_invite(&tenant_id, &email, &body.role, &uid, &hash, &expires)
+        .await
+    {
+        Ok(invite) => {
+            state.notifier.invite_created(&email, &tenant_id);
+            (
+                StatusCode::CREATED,
+                Json(json!({
+                    "invite": invite_json(&invite),
+                    // Returned exactly once — deliver out-of-band.
+                    "token": raw,
+                    "delivery": "forward this token to the invitee; system e-mail/SMS delivery is pending the owner's channel decision (D10 family)",
+                })),
+            )
+                .into_response()
+        }
+        Err(err) => error_response(err),
+    }
+}
+
+/// `GET /tenants/{id}/invites` — owner/admin listing; never includes the
+/// token hash.
+async fn list_invites_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tenant_id): Path<String>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if let Err(resp) = require_admin(&state, &tenant_id, &uid).await {
+        return resp;
+    }
+    match state.db.list_invites(&tenant_id).await {
+        Ok(rows) => {
+            let invites: Vec<Value> = rows.iter().map(invite_json).collect();
+            (StatusCode::OK, Json(json!({ "invites": invites }))).into_response()
+        }
+        Err(err) => error_response(err),
+    }
+}
+
+/// `DELETE /tenants/{id}/invites/{invite_id}` — owner/admin revoke;
+/// idempotent on an already-revoked row, 409 when already accepted.
+async fn revoke_invite_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((tenant_id, invite_id)): Path<(String, String)>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    if let Err(resp) = require_admin(&state, &tenant_id, &uid).await {
+        return resp;
+    }
+    match state.db.revoke_invite(&tenant_id, &invite_id).await {
+        Ok(None) => (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response(),
+        Ok(Some(invite)) if invite.status == "accepted" => (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "invite already accepted — remove the member instead" })),
+        )
+            .into_response(),
+        Ok(Some(invite)) => (
+            StatusCode::OK,
+            Json(json!({ "invite": invite_json(&invite) })),
+        )
+            .into_response(),
+        Err(err) => error_response(err),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct AcceptInviteRequest {
+    pub token: String,
+}
+
+/// `POST /invites/accept` — the authenticated caller redeems a token;
+/// the invite e-mail must match the caller's e-mail. Unknown, revoked,
+/// expired or mismatched tokens all fail as one 401 (no oracle); an
+/// already-accepted token is 409.
+async fn accept_invite_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<AcceptInviteRequest>,
+) -> Response {
+    let (uid, _role, _st, _tenant) = match authenticate(&state.db, &headers).await {
+        Ok(v) => v,
+        Err(err) => return error_response(err),
+    };
+    let user = match state.db.get_user_by_id(&uid).await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response()
+        }
+        Err(err) => return error_response(err),
+    };
+    let hash = xpay_db::hash_token(body.token.trim());
+    match state.db.accept_invite(&hash, &uid, &user.email).await {
+        Ok(invite) => (
+            StatusCode::OK,
+            Json(json!({
+                "tenant_id": invite.tenant_id,
+                "role": invite.role,
+                "status": "accepted",
+                "invite_id": invite.id,
+            })),
+        )
+            .into_response(),
+        Err(err) => error_response(err),
+    }
 }
 
 // ---------------------------------------------------------------------------

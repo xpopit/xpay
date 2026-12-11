@@ -28,7 +28,7 @@ pub use identity::{
     MIN_PASSWORD_LEN, TOKEN_TTL_SECONDS,
 };
 
-pub use tenancy::{MembershipRow, TenantDomainRow, TenantRow};
+pub use tenancy::{InviteRow, MembershipRow, TenantDomainRow, TenantRow};
 
 /// Errors produced while connecting or querying.
 #[derive(Debug, Error)]

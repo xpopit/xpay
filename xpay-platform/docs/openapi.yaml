@@ -719,6 +719,105 @@ paths:
         "409":
           description: TXT record missing or does not match.
 
+  /tenants/{tenant_id}/invites:
+    get:
+      tags: [tenancy]
+      operationId: listTenantInvites
+      summary: List the tenant's invites (owner/admin; never exposes tokens).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Invite rows without any secret material.
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: Caller is not a member of the tenant.
+    post:
+      tags: [tenancy]
+      operationId: createTenantInvite
+      summary: Invite an e-mail with a tenant role (owner/admin).
+      description: |
+        Invite-link pattern (Phase 14 plan 05): the raw token is returned
+        **once** in this response and the database stores only its SHA-256
+        hash. System e-mail/SMS delivery plugs into the InviteNotifier seam
+        once the owner decides the channel. TTL 7 days.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                role:
+                  type: string
+                  description: "Tenant role (member | admin | owner); default member."
+      responses:
+        "201":
+          description: Invite created; `token` present exactly once.
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: Caller is not a member of the tenant.
+        "409":
+          description: Already an active member, or a pending invite exists.
+        "422":
+          description: Invalid e-mail or role.
+
+  /tenants/{tenant_id}/invites/{invite_id}:
+    delete:
+      tags: [tenancy]
+      operationId: revokeTenantInvite
+      summary: Revoke a pending invite (owner/admin).
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: invite_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite revoked (idempotent when already revoked).
+        "403":
+          description: Caller is not owner/admin.
+        "404":
+          description: No such invite for this tenant.
+        "409":
+          description: Invite already accepted — remove the member instead.
+
+  /invites/accept:
+    post:
+      tags: [tenancy]
+      operationId: acceptInvite
+      summary: Redeem an invite token (authenticated caller).
+      description: |
+        The invite e-mail must match the authenticated caller's e-mail.
+        Unknown, revoked, expired or mismatched tokens all fail with the
+        same 401 (no oracle); an already-accepted token fails with 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "200":
+          description: Membership activated in the inviting tenant.
+        "401":
+          description: Token invalid, expired, revoked, or e-mail mismatch.
+        "409":
+          description: Token already accepted, or caller is already a member.
+
 components:
   securitySchemes:
     bearerAuth:
