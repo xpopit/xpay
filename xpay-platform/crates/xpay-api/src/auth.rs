@@ -66,11 +66,15 @@ pub fn app_with_resolver(
     db: Database,
     txt: std::sync::Arc<dyn crate::tenancy::TxtResolver>,
 ) -> Router {
-    let state = AppState {
-        db,
-        txt,
-        notifier: std::sync::Arc::new(crate::tenancy::DevNotifier),
-    };
+    // Owner decided the invite delivery channel = e-mail (2026-12-11).
+    // With XPAY_SMTP_* configured the app sends; otherwise it falls back
+    // to the dev notifier (token still returned once to the inviter).
+    let notifier: std::sync::Arc<dyn crate::tenancy::InviteNotifier> =
+        match crate::tenancy::EmailNotifier::from_env() {
+            Some(email) => std::sync::Arc::new(email),
+            None => std::sync::Arc::new(crate::tenancy::DevNotifier),
+        };
+    let state = AppState { db, txt, notifier };
     Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
