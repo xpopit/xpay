@@ -414,6 +414,12 @@ fn openapi_declared_paths_exist() {
             assert!(openapi.contains("/auth/mfa/verify:"));
             assert!(openapi.contains("/auth/password-reset/request:"));
             assert!(openapi.contains("/auth/password-reset/confirm:"));
+            assert!(openapi.contains("/kyc/submit:"));
+            assert!(openapi.contains("/admin/kyc/queue:"));
+            assert!(openapi.contains("/admin/kyc/{user_id}/decision:"));
+            assert!(openapi.contains("/risk/freeze/{user_id}:"));
+            assert!(openapi.contains("/risk/unfreeze/{user_id}:"));
+            assert!(openapi.contains("/risk/events:"));
             assert!(openapi.contains("/tenants:"));
             assert!(openapi.contains("/tenants/{tenant_id}/members:"));
             assert!(openapi.contains("/tenants/{tenant_id}:"));
@@ -464,6 +470,12 @@ fn openapi_declared_paths_exist() {
                 ("POST", "/auth/mfa/verify"),
                 ("POST", "/auth/password-reset/request"),
                 ("POST", "/auth/password-reset/confirm"),
+                ("POST", "/kyc/submit"),
+                ("GET", "/admin/kyc/queue"),
+                ("POST", "/admin/kyc/someone/decision"),
+                ("POST", "/risk/freeze/someone"),
+                ("POST", "/risk/unfreeze/someone"),
+                ("GET", "/risk/events"),
             ];
             for (m, uri) in probes {
                 let (s, _, text) = call(&app, m, uri, None, None).await;
@@ -882,6 +894,11 @@ fn member_add_shares_access_and_removal_revokes() {
             // Platform role must grant WalletOtherRead for the cross-account
             // read inside the shared tenant (customer RBAC still denies it —
             // covered by customer_cannot_read_other_customers_wallet).
+            // Process-scoped: several tests in this binary register
+            // non-customer roles; setting once (and never clearing) avoids
+            // a set/remove race between parallel tests. No test in this
+            // binary asserts the gated-off behaviour (that lives in the
+            // auth.rs unit tests, a separate process).
             std::env::set_var("ALLOW_ROLE_ON_REGISTER", "true");
             let (_d, app) = test_app().await;
             let (a, tenant_a) = provision_tenant(&app, "share-a@example.com").await;
@@ -1025,7 +1042,6 @@ fn member_add_shares_access_and_removal_revokes() {
             assert_eq!(s, StatusCode::CONFLICT, "last owner: {text}");
 
             let _ = tenant_b;
-            std::env::remove_var("ALLOW_ROLE_ON_REGISTER");
         });
 }
 
@@ -2112,5 +2128,302 @@ fn password_reset_email_flow() {
             assert_eq!(s, StatusCode::UNAUTHORIZED, "expired: {text}");
 
             let _ = access;
+        });
+}
+
+// ---------------------------------------------------------------------------
+// Phase 03 slice 4: KYC/risk queue + audited freeze/recovery (D06: test-data)
+// ---------------------------------------------------------------------------
+
+/// Full lifecycle: self-service submit → operator queue → reasoned
+/// decision → audited freeze (login dies) → maker-checker recovery by a
+/// SECOND operator → audit trail — with every negative gate.
+#[test]
+fn kyc_risk_freeze_recovery_lifecycle() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            std::env::set_var("ALLOW_ROLE_ON_REGISTER", "true");
+            let (_d, app) = test_app().await;
+
+            // A: operator + owner of the acting tenant. E: second operator
+            // (the maker-checker counterpart). B/C: customers in the tenant.
+            // D: outsider (never a member).
+            let (a, tenant_a) =
+                provision_tenant_as(&app, "kyc-a@example.com", Some("operator")).await;
+            let (b, _tb) = provision_tenant(&app, "kyc-b@example.com").await;
+            let (c, _tc) = provision_tenant(&app, "kyc-c@example.com").await;
+            let (e, _te) = provision_tenant_as(&app, "kyc-e@example.com", Some("operator")).await;
+            let (d, _td) = provision_tenant(&app, "kyc-d@example.com").await;
+            // Response bodies shadow these names below — keep token aliases.
+            let b_tok = b.clone();
+            for email in [
+                "kyc-b@example.com",
+                "kyc-c@example.com",
+                "kyc-e@example.com",
+            ] {
+                let (s, _b, text) = call(
+                    &app,
+                    "POST",
+                    &format!("/tenants/{tenant_a}/members"),
+                    Some(&a),
+                    Some(json!({ "email": email })),
+                )
+                .await;
+                assert_eq!(s, StatusCode::CREATED, "add {email}: {text}");
+            }
+            let b_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&b_tok), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+            let c_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&c), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+            let d_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&d), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+            let a_id = {
+                let (s, me, _) = call(&app, "GET", "/me", Some(&a), None).await;
+                assert_eq!(s, StatusCode::OK);
+                me["user"]["id"].as_str().unwrap().to_string()
+            };
+
+            // --- KYC submit + queue + decision ---
+            // Audit model note: a submit event lands in the SUBMITTER'S
+            // active tenant (tenant-of-origin); kyc_status itself is global
+            // on the user row, which is why A's queue sees B's pending
+            // review. A also submits their own review so their tenant's
+            // trail contains a kyc_submit (B's lands in B's own trail and
+            // is covered by the db-level test).
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "A submit: {text}");
+
+            let (s, b, text) = call(&app, "POST", "/kyc/submit", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::OK, "submit: {text}");
+            assert_eq!(b["kyc_status"], "pending");
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "double submit: {text}");
+
+            let (s, b, text) = call(&app, "GET", "/admin/kyc/queue", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "queue: {text}");
+            let queue = b["queue"].as_array().expect("array");
+            assert!(
+                queue.iter().any(|q| q["email"] == "kyc-b@example.com"),
+                "B pending in queue: {b}"
+            );
+
+            // Decision without a reason → 422; then approve with reason.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{b_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "approved" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "no reason: {text}");
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{b_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "approved", "reason": "test-data docs ok" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "approve: {text}");
+            assert_eq!(b["kyc_status"], "approved");
+            let (s, b, text) = call(&app, "GET", "/admin/kyc/queue", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "{text}");
+            assert!(
+                !b["queue"]
+                    .as_array()
+                    .expect("array")
+                    .iter()
+                    .any(|q| q["email"] == "kyc-b@example.com"),
+                "approved B left the queue: {b}"
+            );
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "approved cannot resubmit: {text}");
+
+            // Reject path: C submits → rejected → may resubmit.
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&c), None).await;
+            assert_eq!(s, StatusCode::OK, "C submit: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{c_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "rejected", "reason": "blurry test data" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "reject C: {text}");
+            let (s, _b, text) = call(&app, "POST", "/kyc/submit", Some(&c), None).await;
+            assert_eq!(s, StatusCode::OK, "rejected can resubmit: {text}");
+
+            // Decision gates: customer → 403; non-member target → 404.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{c_id}/decision"),
+                Some(&b_tok),
+                Some(json!({ "decision": "approved", "reason": "x" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "customer decision: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/admin/kyc/{d_id}/decision"),
+                Some(&a),
+                Some(json!({ "decision": "approved", "reason": "x" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "non-member target: {text}");
+
+            // --- freeze / recovery ---
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "empty reason: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{a_id}"),
+                Some(&a),
+                Some(json!({ "reason": "self" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "self-freeze: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{d_id}"),
+                Some(&a),
+                Some(json!({ "reason": "outsider" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "non-member freeze: {text}");
+
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "suspicious test activity" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "freeze: {text}");
+            assert_eq!(b["status"], "frozen");
+
+            // Frozen: login refused and existing sessions die.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "kyc-b@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "frozen login: {text}");
+            let (s, _b, text) = call(&app, "GET", "/me", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::CONFLICT, "frozen session: {text}");
+
+            // Double freeze → 409.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/freeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "again" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "double freeze: {text}");
+
+            // Maker-checker: the FREEZER cannot unfreeze.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/risk/unfreeze/{b_id}"),
+                Some(&a),
+                Some(json!({ "reason": "oops, my mistake" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "same-operator recovery: {text}");
+
+            // Second operator (E, member of A's tenant via header) recovers.
+            let (s, b, text) = call_tenant(
+                &app,
+                "POST",
+                &format!("/risk/unfreeze/{b_id}"),
+                Some(&e),
+                Some(&tenant_a),
+                Some(json!({ "reason": "cleared by second review" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "second-operator recovery: {text}");
+            assert_eq!(b["status"], "restored");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "kyc-b@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "login after recovery: {text}");
+
+            // Unfreezing a non-frozen user → 409.
+            let (s, _b, text) = call_tenant(
+                &app,
+                "POST",
+                &format!("/risk/unfreeze/{b_id}"),
+                Some(&e),
+                Some(&tenant_a),
+                Some(json!({ "reason": "again" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "not frozen: {text}");
+
+            // --- audit trail ---
+            let (s, b, text) = call(&app, "GET", "/risk/events", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "events: {text}");
+            let events = b["events"].as_array().expect("array");
+            let actions: Vec<&str> = events
+                .iter()
+                .map(|e| e["action"].as_str().unwrap())
+                .collect();
+            for expected in ["kyc_submit", "kyc_decision", "freeze", "unfreeze"] {
+                assert!(actions.contains(&expected), "missing {expected}: {b}");
+            }
+            assert!(
+                events.iter().any(|e| {
+                    e["action"] == "freeze" && e["reason"] == "suspicious test activity"
+                }),
+                "freeze reason audited: {b}"
+            );
+            assert!(
+                events.iter().any(|e| {
+                    e["action"] == "unfreeze"
+                        && e["actor_user_id"] != e["user_id"]
+                        && e["reason"] == "cleared by second review"
+                }),
+                "recovery audited with a different actor: {b}"
+            );
+
+            // Customer cannot read the trail.
+            let (s, _b, text) = call(&app, "GET", "/risk/events", Some(&b_tok), None).await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "customer events: {text}");
         });
 }

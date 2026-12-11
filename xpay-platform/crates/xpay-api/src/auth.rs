@@ -112,6 +112,7 @@ pub fn app_with_mailer(
         // with its POST sibling (axum rejects overlapping paths on merge).
         .route("/tenants", get(list_tenants).post(create_tenant_route))
         .merge(crate::billing::billing_routes())
+        .merge(crate::risk::risk_routes())
         .merge(crate::tenancy::tenancy_routes())
         .merge(crate::routes::financial_routes())
         .with_state(state)

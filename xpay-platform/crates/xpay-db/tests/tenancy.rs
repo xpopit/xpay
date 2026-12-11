@@ -545,3 +545,49 @@ async fn run_backfill_flow(db: &Database) {
     assert_eq!(m.role, "owner");
     assert_eq!(m.status, "active");
 }
+
+// ---------------------------------------------------------------------------
+// Phase 03 slice 4: KYC submit/decision + audited freeze/recovery (db level)
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn kyc_submit_decision_and_risk_events() {
+    for_each_engine(|db| async move {
+        let (uid, _wid, tenant) = provision(&db, "kyc@example.com").await;
+
+        assert!(db.submit_kyc(&tenant, &uid).await.expect("submit"));
+        assert_eq!(
+            db.kyc_status(&uid).await.expect("status").as_deref(),
+            Some("pending")
+        );
+        assert!(
+            !db.submit_kyc(&tenant, &uid).await.expect("second submit"),
+            "already pending must not resubmit"
+        );
+
+        assert!(
+            db.set_kyc_decision(&tenant, &uid, "approved", "docs ok", "op-1")
+                .await
+                .expect("decision"),
+            "pending decision must apply"
+        );
+        assert_eq!(
+            db.kyc_status(&uid).await.expect("status").as_deref(),
+            Some("approved")
+        );
+        assert!(
+            !db.submit_kyc(&tenant, &uid)
+                .await
+                .expect("submit after approve"),
+            "approved users cannot resubmit"
+        );
+        let events = db.list_risk_events(&tenant, 10).await.expect("events");
+        assert!(
+            events.iter().any(|e| e.action == "kyc_submit")
+                && events.iter().any(|e| e.action == "kyc_decision"),
+            "both actions audited: {events:?}"
+        );
+        db.close().await;
+    })
+    .await;
+}

@@ -7,6 +7,7 @@
 pub mod auth;
 pub mod billing;
 pub mod mailer;
+pub mod risk;
 pub mod routes;
 pub mod tenancy;
 
