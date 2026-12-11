@@ -21,7 +21,9 @@ pub mod tenancy;
 
 pub use settlement::{ClaimedEvent, ALLOWED_ASSETS};
 
-pub use billing::{current_period_ym, plan_def, PlanDef, DEFAULT_PLAN, PLANS};
+pub use billing::{
+    current_period_ym, plan_def, valid_period_ym, InvoiceRow, PlanDef, DEFAULT_PLAN, PLANS,
+};
 
 pub use identity::{
     hash_password, hash_token, new_token, verify_password, ActivationResult, UserRow, WalletRow,

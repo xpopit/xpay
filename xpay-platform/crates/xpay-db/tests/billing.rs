@@ -355,3 +355,84 @@ async fn quota_limit_follows_plan() {
     })
     .await;
 }
+
+// ---------------------------------------------------------------------------
+// Plan 06: demo invoice lifecycle (D06 partial approval) — both engines.
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn invoice_lifecycle_create_issue_pay_void() {
+    for_each_engine(|db| async move {
+        let (uid, _wid, tenant) = provision(&db, "inv@example.com").await;
+
+        // Create: draft with a snapshot; number shape INV-YYYYMM-xxxxxxxx.
+        let inv = db
+            .create_invoice(&tenant, "2026-12", "free", 0, "[]", &uid)
+            .await
+            .expect("create");
+        assert_eq!(inv.status, "draft");
+        assert_eq!(inv.period_ym, "2026-12");
+        assert_eq!(inv.total_satang, 0);
+        assert!(
+            inv.invoice_number.starts_with("INV-202612-"),
+            "{}",
+            inv.invoice_number
+        );
+        assert_eq!(inv.invoice_number.len(), "INV-202612-".len() + 8);
+
+        // Duplicate live period → conflict (partial unique index).
+        let err = db
+            .create_invoice(&tenant, "2026-12", "free", 0, "[]", &uid)
+            .await
+            .expect_err("duplicate period");
+        assert!(
+            matches!(err, xpay_db::DbError::Sqlx(_)),
+            "unique violation expected: {err}"
+        );
+
+        // Malformed period rejected before any write.
+        assert!(
+            db.create_invoice(&tenant, "12/2026", "free", 0, "[]", &uid)
+                .await
+                .is_err(),
+            "bad period must fail"
+        );
+
+        // Status machine: issue → pay; guards everywhere.
+        assert!(db.issue_invoice(&inv.id, &tenant).await.expect("issue"));
+        assert!(
+            !db.issue_invoice(&inv.id, &tenant).await.expect("re-issue"),
+            "cannot re-issue"
+        );
+        assert!(
+            !db.pay_invoice(&inv.id, &tenant, &uid).await.is_err(),
+            "pay after issue must succeed"
+        );
+        assert!(
+            !db.pay_invoice(&inv.id, &tenant, &uid)
+                .await
+                .expect("re-pay"),
+            "cannot pay twice"
+        );
+        assert!(
+            !db.void_invoice(&inv.id, &tenant, "late")
+                .await
+                .expect("void call"),
+            "a paid invoice must refuse voiding"
+        );
+
+        // Foreign tenant sees nothing.
+        let (uid2, _w2, tenant2) = provision(&db, "inv-b@example.com").await;
+        let _ = uid2;
+        assert!(
+            db.get_invoice(&inv.id, &tenant2)
+                .await
+                .expect("scoped read")
+                .is_none(),
+            "cross-tenant read must be None"
+        );
+
+        db.close().await;
+    })
+    .await;
+}

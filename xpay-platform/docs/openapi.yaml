@@ -818,6 +818,173 @@ paths:
         "409":
           description: Token already accepted, or caller is already a member.
 
+  /billing/invoices:
+    get:
+      tags: [billing]
+      operationId: listInvoices
+      summary: List the active tenant's invoices (owner/admin).
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Invoice rows (newest first).
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Membership role is not owner/admin.
+    post:
+      tags: [billing]
+      operationId: createInvoice
+      summary: Create a DRAFT invoice for a billing period (owner/admin).
+      description: |
+        Snapshots plan fee + current usage into line items at creation
+        time. One live invoice per (tenant, period) — a duplicate is 409.
+        DEMO DOCUMENT ONLY (D06 partial approval 2026-12-11): no payment
+        link, no capture.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                period_ym:
+                  type: string
+                  description: "YYYY-MM; defaults to the current period."
+      responses:
+        "201":
+          description: Draft created (number INV-YYYYMM-xxxxxxxx).
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Membership role is not owner/admin.
+        "409":
+          description: A live invoice already exists for this period.
+        "422":
+          description: Malformed period_ym.
+
+  /billing/invoices/{invoice_id}:
+    get:
+      tags: [billing]
+      operationId: getInvoice
+      summary: Read one invoice (owner/admin, tenant-scoped).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invoice_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invoice with snapshotted lines.
+        "404":
+          description: Not found or another tenant's invoice.
+
+  /billing/invoices/{invoice_id}/issue:
+    post:
+      tags: [billing]
+      operationId: issueInvoice
+      summary: draft → issued (owner/admin).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invoice_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Issued.
+        "404":
+          description: Not found or another tenant's invoice.
+        "409":
+          description: Invoice is not in draft.
+
+  /billing/invoices/{invoice_id}/pay:
+    post:
+      tags: [billing]
+      operationId: payInvoice
+      summary: issued → paid by MANUAL demo marking (owner/admin).
+      description: |
+        Records the actor and timestamp only — there is no payment
+        instrument, no redirect and no capture anywhere in this flow
+        (D06 partial approval; real capture stays D06-gated).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invoice_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Marked paid (manual, actor recorded).
+        "404":
+          description: Not found or another tenant's invoice.
+        "409":
+          description: Invoice is not issued.
+
+  /billing/invoices/{invoice_id}/void:
+    post:
+      tags: [billing]
+      operationId: voidInvoice
+      summary: draft|issued → void with a required reason (owner/admin).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invoice_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Voided; reason stored in notes.
+        "404":
+          description: Not found or another tenant's invoice.
+        "409":
+          description: Invoice is paid (cannot void).
+        "422":
+          description: Empty reason.
+
+  /billing/invoices/{invoice_id}/document:
+    get:
+      tags: [billing]
+      operationId: invoiceDocument
+      summary: Plain-text invoice document for viewing/downloading (owner/admin).
+      description: |
+        Renders number, tenant, period, statuses, line items and total as
+        text/plain with the DEMO footer. Contains no payment instrument.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invoice_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: text/plain invoice document.
+        "404":
+          description: Not found or another tenant's invoice.
+
 components:
   securitySchemes:
     bearerAuth:

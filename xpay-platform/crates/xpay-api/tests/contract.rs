@@ -1623,3 +1623,240 @@ fn invite_flow_end_to_end() {
             let _ = invite_id;
         });
 }
+
+// ---------------------------------------------------------------------------
+// Phase 14 plan 06: demo invoice issuance (D06 partial approval)
+// ---------------------------------------------------------------------------
+
+/// Full API lifecycle: draft with snapshotted lines → issue → manual pay →
+/// document render, plus every guard (duplicate period, status machine,
+/// tenant isolation, roles, void) and the no-capture promise.
+#[test]
+fn invoice_demo_lifecycle() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (_d, app) = test_app().await;
+            let (a, _tenant_a) = provision_tenant(&app, "inv-a@example.com").await;
+            let (b, _tenant_b) = provision_tenant(&app, "inv-b@example.com").await;
+
+            // Empty list to start.
+            let (s, b0, text) = call(&app, "GET", "/billing/invoices", Some(&a), None).await;
+            assert_eq!(s, StatusCode::OK, "list: {text}");
+            assert_eq!(b0["invoices"].as_array().map(|v| v.len()), Some(0));
+
+            // Create a draft for a fixed period.
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                "/billing/invoices",
+                Some(&a),
+                Some(json!({ "period_ym": "2026-12" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "create: {text}");
+            assert_eq!(body["status"], "draft");
+            assert_eq!(body["period_ym"], "2026-12");
+            let number = body["invoice_number"].as_str().unwrap().to_string();
+            assert!(number.starts_with("INV-202612-"), "{number}");
+            let lines = body["lines"].as_array().expect("lines");
+            assert_eq!(lines.len(), 5, "plan_fee + 4 metered: {body}");
+            assert_eq!(body["lines"][0]["metric"], "plan_fee");
+            assert_eq!(body["total_satang"], "0", "free plan");
+            // The no-capture promise is part of the payload.
+            assert_eq!(body["payment"]["capture"], "disabled", "{body}");
+            let raw = body.to_string();
+            assert!(!raw.contains("payment_url"), "{raw}");
+            assert!(!raw.contains("card_number"), "{raw}");
+            let invoice_id = body["id"].as_str().unwrap().to_string();
+
+            // Duplicate period → 409; malformed period → 422.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/billing/invoices",
+                Some(&a),
+                Some(json!({ "period_ym": "2026-12" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "duplicate: {text}");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/billing/invoices",
+                Some(&a),
+                Some(json!({ "period_ym": "12-2026" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "bad period: {text}");
+
+            // Tenant isolation: B (non-member) sees nothing of A's invoice.
+            let (s, _b, text) = call(
+                &app,
+                "GET",
+                &format!("/billing/invoices/{invoice_id}"),
+                Some(&b),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "foreign read: {text}");
+            // B's list is B's OWN tenant — it must be empty (A's invoice
+            // never leaks into it), not 404: every user lists their own.
+            let (s, b_list, text) = call(&app, "GET", "/billing/invoices", Some(&b), None).await;
+            assert_eq!(s, StatusCode::OK, "own list: {text}");
+            assert_eq!(
+                b_list["invoices"].as_array().map(|v| v.len()),
+                Some(0),
+                "no cross-tenant leak in list: {b_list}"
+            );
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{invoice_id}/issue"),
+                Some(&b),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::NOT_FOUND, "foreign issue: {text}");
+
+            // Status machine: issue → double-issue 409 → pay → double-pay 409.
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{invoice_id}/issue"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "issue: {text}");
+            assert_eq!(body["status"], "issued");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{invoice_id}/issue"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "re-issue: {text}");
+
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{invoice_id}/pay"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "manual pay: {text}");
+            assert_eq!(body["status"], "paid");
+            assert_eq!(
+                body["paid_manual_by"].as_str().unwrap().len(),
+                36,
+                "actor uuid recorded: {body}"
+            );
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{invoice_id}/pay"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "re-pay: {text}");
+
+            // Paid cannot be voided.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{invoice_id}/void"),
+                Some(&a),
+                Some(json!({ "reason": "changed my mind" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CONFLICT, "void paid: {text}");
+
+            // The downloadable document is plain text with the DEMO footer.
+            let (s, _dv, doc) = call(
+                &app,
+                "GET",
+                &format!("/billing/invoices/{invoice_id}/document"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "document: {doc}");
+            assert!(doc.contains("xPay INVOICE (DEMO)"), "{doc}");
+            assert!(doc.contains(&number), "{doc}");
+            assert!(doc.contains("TOTAL: 0 satang THB"), "{doc}");
+            assert!(doc.contains("no payment link, no capture"), "{doc}");
+
+            // Void flow on a second period, then the slot frees up.
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                "/billing/invoices",
+                Some(&a),
+                Some(json!({ "period_ym": "2027-01" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "second draft: {text}");
+            let id2 = body["id"].as_str().unwrap().to_string();
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{id2}/void"),
+                Some(&a),
+                Some(json!({ "reason": "" })),
+            )
+            .await;
+            assert_eq!(
+                s,
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "empty void reason: {text}"
+            );
+            let (s, body, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{id2}/void"),
+                Some(&a),
+                Some(json!({ "reason": "period rolled forward" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "void: {text}");
+            assert_eq!(body["status"], "void");
+            assert!(
+                body["notes"]
+                    .as_str()
+                    .unwrap()
+                    .contains("period rolled forward"),
+                "{body}"
+            );
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/billing/invoices",
+                Some(&a),
+                Some(json!({ "period_ym": "2027-01" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "slot freed after void: {text}");
+
+            // Draft cannot be paid straight away.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                &format!("/billing/invoices/{invoice_id}/pay"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(
+                s,
+                StatusCode::CONFLICT,
+                "pay needs issued (idempotent guard): {text}"
+            );
+        });
+}

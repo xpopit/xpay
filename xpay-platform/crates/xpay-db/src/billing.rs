@@ -55,6 +55,84 @@ pub const PLANS: &[PlanDef] = &[
 /// Plan assigned to every tenant unless changed (matches the 0004 default).
 pub const DEFAULT_PLAN: &str = "free";
 
+/// One issued-or-pending invoice document (demo issuance, D06 partial).
+#[derive(Debug, Clone)]
+pub struct InvoiceRow {
+    pub id: String,
+    pub tenant_id: String,
+    pub invoice_number: String,
+    pub period_ym: String,
+    pub plan: String,
+    /// draft | issued | paid | void
+    pub status: String,
+    pub currency: String,
+    pub total_satang: i64,
+    pub lines_json: String,
+    pub created_by: String,
+    pub created_at: String,
+    pub issued_at: Option<String>,
+    pub paid_at: Option<String>,
+    pub paid_manual_by: Option<String>,
+    pub notes: Option<String>,
+}
+
+const INVOICE_COLS: &str = "id, tenant_id, invoice_number, period_ym, plan, status, currency, \
+                            total_satang, lines_json, created_by, created_at, issued_at, \
+                            paid_at, paid_manual_by, notes";
+
+fn invoice_from_sqlite(r: &sqlx::sqlite::SqliteRow) -> InvoiceRow {
+    InvoiceRow {
+        id: r.get("id"),
+        tenant_id: r.get("tenant_id"),
+        invoice_number: r.get("invoice_number"),
+        period_ym: r.get("period_ym"),
+        plan: r.get("plan"),
+        status: r.get("status"),
+        currency: r.get("currency"),
+        total_satang: r.get("total_satang"),
+        lines_json: r.get("lines_json"),
+        created_by: r.get("created_by"),
+        created_at: r.get("created_at"),
+        issued_at: r.get("issued_at"),
+        paid_at: r.get("paid_at"),
+        paid_manual_by: r.get("paid_manual_by"),
+        notes: r.get("notes"),
+    }
+}
+
+fn invoice_from_pg(r: &sqlx::postgres::PgRow) -> InvoiceRow {
+    InvoiceRow {
+        id: r.get("id"),
+        tenant_id: r.get("tenant_id"),
+        invoice_number: r.get("invoice_number"),
+        period_ym: r.get("period_ym"),
+        plan: r.get("plan"),
+        status: r.get("status"),
+        currency: r.get("currency"),
+        total_satang: r.get("total_satang"),
+        lines_json: r.get("lines_json"),
+        created_by: r.get("created_by"),
+        created_at: r.get("created_at"),
+        issued_at: r.get("issued_at"),
+        paid_at: r.get("paid_at"),
+        paid_manual_by: r.get("paid_manual_by"),
+        notes: r.get("notes"),
+    }
+}
+
+/// `YYYY-MM` period shape (the only accepted invoice period form).
+pub fn valid_period_ym(period: &str) -> bool {
+    let bytes = period.as_bytes();
+    bytes.len() == 7
+        && bytes[4] == b'-'
+        && bytes[..4].iter().all(u8::is_ascii_digit)
+        && bytes[5..].iter().all(u8::is_ascii_digit)
+        && std::str::from_utf8(&bytes[5..7])
+            .ok()
+            .and_then(|m| m.parse::<u8>().ok())
+            .is_some_and(|m| (1..=12).contains(&m))
+}
+
 /// Look up a plan by id.
 pub fn plan_def(id: &str) -> Option<&'static PlanDef> {
     PLANS.iter().find(|p| p.id == id)
@@ -319,6 +397,271 @@ impl Database {
                     .collect())
             }
         }
+    }
+
+    /// Create a draft invoice for (tenant, period) with a snapshotted line
+    /// set. A second live invoice for the same period hits the partial
+    /// unique index (unique violation → conflict at the API layer); the
+    /// handler pre-checks for a friendlier message.
+    pub async fn create_invoice(
+        &self,
+        tenant_id: &str,
+        period_ym: &str,
+        plan: &str,
+        total_satang: i64,
+        lines_json: &str,
+        created_by: &str,
+    ) -> Result<InvoiceRow, DbError> {
+        if !valid_period_ym(period_ym) {
+            return Err(DomainError::InvalidConfig {
+                field: "period_ym",
+                reason: "expected YYYY-MM".into(),
+            }
+            .into());
+        }
+        let id = uuid::Uuid::new_v4().to_string();
+        let number = format!(
+            "INV-{}-{}",
+            period_ym.replace('-', ""),
+            &uuid::Uuid::new_v4().simple().to_string()[..8]
+        );
+        let now = Utc::now().to_rfc3339();
+        match self {
+            Database::Sqlite(pool) => {
+                sqlx::query(
+                    "INSERT INTO invoices (id, tenant_id, invoice_number, period_ym, plan, status, currency, total_satang, lines_json, created_by, created_at) \
+                     VALUES (?, ?, ?, ?, ?, 'draft', 'THB', ?, ?, ?, ?)",
+                )
+                .bind(&id)
+                .bind(tenant_id)
+                .bind(&number)
+                .bind(period_ym)
+                .bind(plan)
+                .bind(total_satang)
+                .bind(lines_json)
+                .bind(created_by)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(map_err)?;
+            }
+            Database::Postgres(pool) => {
+                sqlx::query(
+                    "INSERT INTO invoices (id, tenant_id, invoice_number, period_ym, plan, status, currency, total_satang, lines_json, created_by, created_at) \
+                     VALUES ($1, $2, $3, $4, $5, 'draft', 'THB', $6, $7, $8, $9)",
+                )
+                .bind(&id)
+                .bind(tenant_id)
+                .bind(&number)
+                .bind(period_ym)
+                .bind(plan)
+                .bind(total_satang)
+                .bind(lines_json)
+                .bind(created_by)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(map_err)?;
+            }
+        }
+        self.get_invoice(&id, tenant_id)
+            .await?
+            .ok_or_else(|| DbError::Domain(DomainError::NotFound))
+    }
+
+    /// One invoice scoped to the tenant (another tenant reads as None).
+    pub async fn get_invoice(
+        &self,
+        id: &str,
+        tenant_id: &str,
+    ) -> Result<Option<InvoiceRow>, DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                let row = sqlx::query(&format!(
+                    "SELECT {INVOICE_COLS} FROM invoices WHERE id = ? AND tenant_id = ?"
+                ))
+                .bind(id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(row.as_ref().map(invoice_from_sqlite))
+            }
+            Database::Postgres(pool) => {
+                let row = sqlx::query(&format!(
+                    "SELECT {INVOICE_COLS} FROM invoices WHERE id = $1 AND tenant_id = $2"
+                ))
+                .bind(id)
+                .bind(tenant_id)
+                .fetch_optional(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(row.as_ref().map(invoice_from_pg))
+            }
+        }
+    }
+
+    /// A live (non-void) invoice already covering this tenant+period?
+    pub async fn live_invoice_for_period(
+        &self,
+        tenant_id: &str,
+        period_ym: &str,
+    ) -> Result<bool, DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                let n: i64 = sqlx::query_scalar(
+                    "SELECT COUNT(*) FROM invoices WHERE tenant_id = ? AND period_ym = ? AND status != 'void'",
+                )
+                .bind(tenant_id)
+                .bind(period_ym)
+                .fetch_one(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(n > 0)
+            }
+            Database::Postgres(pool) => {
+                let n: i64 = sqlx::query_scalar(
+                    "SELECT COUNT(*) FROM invoices WHERE tenant_id = $1 AND period_ym = $2 AND status != 'void'",
+                )
+                .bind(tenant_id)
+                .bind(period_ym)
+                .fetch_one(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(n > 0)
+            }
+        }
+    }
+
+    /// All invoices of a tenant, newest first.
+    pub async fn list_invoices(&self, tenant_id: &str) -> Result<Vec<InvoiceRow>, DbError> {
+        match self {
+            Database::Sqlite(pool) => {
+                let rows = sqlx::query(&format!(
+                    "SELECT {INVOICE_COLS} FROM invoices WHERE tenant_id = ? \
+                     ORDER BY created_at DESC, id"
+                ))
+                .bind(tenant_id)
+                .fetch_all(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(rows.iter().map(invoice_from_sqlite).collect())
+            }
+            Database::Postgres(pool) => {
+                let rows = sqlx::query(&format!(
+                    "SELECT {INVOICE_COLS} FROM invoices WHERE tenant_id = $1 \
+                     ORDER BY created_at DESC, id"
+                ))
+                .bind(tenant_id)
+                .fetch_all(pool)
+                .await
+                .map_err(map_err)?;
+                Ok(rows.iter().map(invoice_from_pg).collect())
+            }
+        }
+    }
+
+    /// draft → issued (tenant-scoped guard). False when not draft.
+    pub async fn issue_invoice(&self, id: &str, tenant_id: &str) -> Result<bool, DbError> {
+        let now = Utc::now().to_rfc3339();
+        let affected = match self {
+            Database::Sqlite(pool) => sqlx::query(
+                "UPDATE invoices SET status = 'issued', issued_at = ? \
+                     WHERE id = ? AND tenant_id = ? AND status = 'draft'",
+            )
+            .bind(&now)
+            .bind(id)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+            Database::Postgres(pool) => sqlx::query(
+                "UPDATE invoices SET status = 'issued', issued_at = $1 \
+                     WHERE id = $2 AND tenant_id = $3 AND status = 'draft'",
+            )
+            .bind(&now)
+            .bind(id)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+        };
+        Ok(affected == 1)
+    }
+
+    /// issued → paid via MANUAL demo marking (actor recorded; never a
+    /// payment-processor reference — D06 full stays open).
+    pub async fn pay_invoice(
+        &self,
+        id: &str,
+        tenant_id: &str,
+        actor: &str,
+    ) -> Result<bool, DbError> {
+        let now = Utc::now().to_rfc3339();
+        let affected = match self {
+            Database::Sqlite(pool) => sqlx::query(
+                "UPDATE invoices SET status = 'paid', paid_at = ?, paid_manual_by = ? \
+                     WHERE id = ? AND tenant_id = ? AND status = 'issued'",
+            )
+            .bind(&now)
+            .bind(actor)
+            .bind(id)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+            Database::Postgres(pool) => sqlx::query(
+                "UPDATE invoices SET status = 'paid', paid_at = $1, paid_manual_by = $2 \
+                     WHERE id = $3 AND tenant_id = $4 AND status = 'issued'",
+            )
+            .bind(&now)
+            .bind(actor)
+            .bind(id)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+        };
+        Ok(affected == 1)
+    }
+
+    /// draft|issued → void with a required reason (stored in notes).
+    pub async fn void_invoice(
+        &self,
+        id: &str,
+        tenant_id: &str,
+        reason: &str,
+    ) -> Result<bool, DbError> {
+        let note = format!("voided: {reason}");
+        let affected = match self {
+            Database::Sqlite(pool) => sqlx::query(
+                "UPDATE invoices SET status = 'void', notes = ? \
+                     WHERE id = ? AND tenant_id = ? AND status IN ('draft', 'issued')",
+            )
+            .bind(&note)
+            .bind(id)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+            Database::Postgres(pool) => sqlx::query(
+                "UPDATE invoices SET status = 'void', notes = $1 \
+                     WHERE id = $2 AND tenant_id = $3 AND status IN ('draft', 'issued')",
+            )
+            .bind(&note)
+            .bind(id)
+            .bind(tenant_id)
+            .execute(pool)
+            .await
+            .map_err(map_err)?
+            .rows_affected(),
+        };
+        Ok(affected == 1)
     }
 }
 
