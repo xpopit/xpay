@@ -55,11 +55,11 @@ func TestTOTPRFCVectors(t *testing.T) {
 }
 
 func TestTOTPValidateWindowAndReplay(t *testing.T) {
-	secret, uri, err := NewTOTPSecret("Paymux", "ops@example.com")
+	secret, uri, err := NewTOTPSecret("xPay", "ops@example.com")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(uri, "otpauth://totp/Paymux:ops%40example.com?") || !strings.Contains(uri, "secret=") {
+	if !strings.HasPrefix(uri, "otpauth://totp/xPay:ops%40example.com?") || !strings.Contains(uri, "secret=") {
 		t.Fatalf("uri %q", uri)
 	}
 	raw, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)

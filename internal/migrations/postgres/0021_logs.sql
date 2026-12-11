@@ -6,7 +6,7 @@
 --
 -- On PostgreSQL this table lives in the main database. On SQLite the same
 -- statements run in a separate file, <data>/logs.db, so log writes never take
--- the main database's write lock; the (empty) copy in paymux.db only keeps the
+-- the main database's write lock; the (empty) copy in xpay.db only keeps the
 -- two dialects' schemas identical. The file can be deleted at any time.
 CREATE TABLE logs (
     id                  TEXT PRIMARY KEY,

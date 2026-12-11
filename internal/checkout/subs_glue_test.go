@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type sink struct {

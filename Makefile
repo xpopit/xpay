@@ -1,13 +1,13 @@
 BUN ?= bun
 VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: build build-paymux build-home build-examples clean dev run-home test test-memory test-pg test-all fmt ci run-dev kill docker worktrees worktrees-paths worktrees-ssh
+.PHONY: build build-xpay build-home build-examples clean dev run-home test test-memory test-pg test-all fmt ci run-dev kill docker worktrees worktrees-paths worktrees-ssh
 
 GOBUILD = CGO_ENABLED=0 go build -trimpath
 
 # The hub and the public website into bin/. The example programs are not
-# needed to run Paymux (CI's go vet compiles them); make build-examples builds them.
-build: build-paymux build-home
+# needed to run xPay (CI's go vet compiles them); make build-examples builds them.
+build: build-xpay build-home
 	@ls -1 bin/
 
 # Remove the binaries, the UI builds, test output and the frontend dependencies
@@ -15,15 +15,15 @@ build: build-paymux build-home
 clean:
 	rm -rf bin web/static/dashboard coverage frontend/test-results frontend/playwright-report
 	rm -rf frontend/node_modules
-	find cmd/paymux-home/dist -mindepth 1 ! -name .keep -exec rm -rf {} +
+	find cmd/xpay-home/dist -mindepth 1 ! -name .keep -exec rm -rf {} +
 
 # The payment hub (with the dashboard frontend embedded).
-build-paymux: frontend
-	$(GOBUILD) -ldflags "-s -w -X github.com/velixio/paymux/pkg/hub.Version=$(VERSION)" -o bin/paymux ./cmd/paymux
+build-xpay: frontend
+	$(GOBUILD) -ldflags "-s -w -X github.com/xpopit/xpay/pkg/hub.Version=$(VERSION)" -o bin/xpay ./cmd/xpay
 
 # Public website: independent binary, no payment-hub configuration or database.
 build-home: frontend-home
-	$(GOBUILD) -ldflags "-s -w" -o bin/paymux-home ./cmd/paymux-home
+	$(GOBUILD) -ldflags "-s -w" -o bin/xpay-home ./cmd/xpay-home
 
 # Example programs (on request only): an API client, a framework-mode hub and
 # a remote connector.
@@ -32,13 +32,13 @@ build-examples:
 	$(GOBUILD) -o bin/example-framework ./examples/framework
 	$(GOBUILD) -o bin/example-remote-connector ./examples/remote-connector
 
-# Build everything, then run the hub (PAYMUX_LISTEN, default from .env) and the
+# Build everything, then run the hub (XPAY_LISTEN, default from .env) and the
 # public website (HOME_LISTEN) together. Ctrl-C stops both.
 HOME_LISTEN ?= 0.0.0.0:8051
 dev: SHELL := /bin/bash
 dev: build
-	@./bin/paymux-home -listen $(HOME_LISTEN) & home=$$!; \
-	./bin/paymux & hub=$$!; \
+	@./bin/xpay-home -listen $(HOME_LISTEN) & home=$$!; \
+	./bin/xpay & hub=$$!; \
 	echo "website: http://$(HOME_LISTEN)"; \
 	trap 'kill $$home $$hub 2>/dev/null' INT TERM; \
 	wait -n $$home $$hub; status=$$?; \
@@ -49,7 +49,7 @@ run-home:
 
 # The hub image (build context = the repository root).
 docker:
-	docker build -f deploy/docker/Dockerfile --build-arg VERSION=$(VERSION) -t paymux:$(VERSION) -t paymux:latest .
+	docker build -f deploy/docker/Dockerfile --build-arg VERSION=$(VERSION) -t xpay:$(VERSION) -t xpay:latest .
 
 # PKGS narrows the test targets to some packages (scripts/ci.sh test N/M shards the suite).
 PKGS ?= ./...
@@ -74,28 +74,28 @@ test-pg:
 		elif command -v bash >/dev/null 2>&1; then bash -c "exec 3<>/dev/tcp/$$h/$$p" 2>/dev/null; \
 		else return 2; fi; \
 	}; \
-	reason="PAYMUX_TEST_POSTGRES_URL is unset"; \
-	url="$$PAYMUX_TEST_POSTGRES_URL"; \
+	reason="XPAY_TEST_POSTGRES_URL is unset"; \
+	url="$$XPAY_TEST_POSTGRES_URL"; \
 	rc=0; [ -z "$$url" ] || pg_reachable "$$url" || rc=$$?; \
 	if [ "$$rc" -eq 1 ]; then \
 		if [ -n "$${CI:-}" ] || [ -n "$${GITHUB_ACTIONS:-}" ]; then \
-			echo "test-pg: PAYMUX_TEST_POSTGRES_URL is set but nothing is listening: $$url" >&2; \
+			echo "test-pg: XPAY_TEST_POSTGRES_URL is set but nothing is listening: $$url" >&2; \
 			echo "test-pg: in CI the URL must point at a live database" >&2; \
 			exit 1; \
 		fi; \
-		echo "test-pg: PAYMUX_TEST_POSTGRES_URL is not listening ($$url); starting an ephemeral postgres:17 instead" >&2; \
-		reason="PAYMUX_TEST_POSTGRES_URL ($$url) is not listening"; \
+		echo "test-pg: XPAY_TEST_POSTGRES_URL is not listening ($$url); starting an ephemeral postgres:17 instead" >&2; \
+		reason="XPAY_TEST_POSTGRES_URL ($$url) is not listening"; \
 		url=""; \
 	fi; \
 	if [ -z "$$url" ]; then \
 		command -v docker >/dev/null 2>&1 || { echo "test-pg: $$reason and docker is unavailable to start postgres:17" >&2; exit 1; }; \
-		cid=$$(docker run -d --rm -e POSTGRES_PASSWORD=paymux -e POSTGRES_DB=paymux -p 127.0.0.1::5432 postgres:17); \
+		cid=$$(docker run -d --rm -e POSTGRES_PASSWORD=xpay -e POSTGRES_DB=xpay -p 127.0.0.1::5432 postgres:17); \
 		trap 'docker rm -f $$cid >/dev/null 2>&1' EXIT; \
 		port=$$(docker port $$cid 5432/tcp | head -n1 | sed 's/.*://'); \
-		url="postgres://postgres:paymux@127.0.0.1:$$port/paymux?sslmode=disable"; \
+		url="postgres://postgres:xpay@127.0.0.1:$$port/xpay?sslmode=disable"; \
 		ready=0; \
 		for i in $$(seq 1 120); do \
-			if docker exec $$cid psql "postgres://postgres:paymux@127.0.0.1:5432/paymux?sslmode=disable" -v ON_ERROR_STOP=1 -Atc 'select 1' >/dev/null 2>&1; then ready=1; break; fi; \
+			if docker exec $$cid psql "postgres://postgres:xpay@127.0.0.1:5432/xpay?sslmode=disable" -v ON_ERROR_STOP=1 -Atc 'select 1' >/dev/null 2>&1; then ready=1; break; fi; \
 			sleep 1; \
 		done; \
 		if [ "$$ready" != 1 ]; then \
@@ -110,7 +110,7 @@ test-pg:
 			exit 1; \
 		fi; \
 	fi; \
-	PAYMUX_TEST_POSTGRES_URL="$$url" PAYMUX_REQUIRE_PG=1 go test -race -timeout 30m $(PKGS)
+	XPAY_TEST_POSTGRES_URL="$$url" XPAY_REQUIRE_PG=1 go test -race -timeout 30m $(PKGS)
 
 test-all: test test-pg
 
@@ -125,16 +125,16 @@ e2e-full:
 	bash scripts/e2e-full.sh
 
 run-dev:
-	go run ./cmd/paymux
+	go run ./cmd/xpay
 
-# Stop every running paymux server of this user (matches the process name
-# exactly, so it never hits a shell whose command line mentions paymux).
+# Stop every running xpay server of this user (matches the process name
+# exactly, so it never hits a shell whose command line mentions xpay).
 kill:
-	@pkill -x -u "$$(id -u)" paymux-home && echo "stopped paymux-home" || true
-	@if pkill -x -u "$$(id -u)" paymux; then \
-		for i in $$(seq 1 50); do pgrep -x -u "$$(id -u)" paymux >/dev/null || exit 0; sleep 0.1; done; \
-		echo "paymux still running after 5s; sending SIGKILL" >&2; pkill -9 -x -u "$$(id -u)" paymux; \
-	else echo "no paymux running"; fi
+	@pkill -x -u "$$(id -u)" xpay-home && echo "stopped xpay-home" || true
+	@if pkill -x -u "$$(id -u)" xpay; then \
+		for i in $$(seq 1 50); do pgrep -x -u "$$(id -u)" xpay >/dev/null || exit 0; sleep 0.1; done; \
+		echo "xpay still running after 5s; sending SIGKILL" >&2; pkill -9 -x -u "$$(id -u)" xpay; \
+	else echo "no xpay running"; fi
 
 .PHONY: frontend frontend-home frontend-install
 frontend-install:

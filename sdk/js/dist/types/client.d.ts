@@ -1,6 +1,6 @@
 import type * as T from "./types.js";
 export type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-export interface PaymuxOptions {
+export interface xPayOptions {
     apiKey: string;
     baseURL?: string;
     fetch?: Fetch;
@@ -25,7 +25,7 @@ export declare class APIError extends Error {
     get isConflict(): boolean;
     static fromResponse(response: Response): Promise<APIError>;
 }
-export declare class Paymux {
+export declare class xPay {
     private readonly apiKey;
     private readonly base;
     private readonly fetcher;
@@ -74,7 +74,7 @@ export declare class Paymux {
         get: (payoutId: string, options?: RequestOptions) => Promise<T.Payout>;
         list: (params?: T.ListPayoutsParams, options?: RequestOptions) => Promise<T.PayoutPage>;
     };
-    constructor(options: PaymuxOptions);
+    constructor(options: xPayOptions);
     private request;
     private requiredList;
     private pdf;

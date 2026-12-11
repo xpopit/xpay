@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/dblog"
-	"github.com/velixio/paymux/internal/redact"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/dblog"
+	"github.com/xpopit/xpay/internal/redact"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // A Connect that Zoho refuses leaves its trace in the error log (the token

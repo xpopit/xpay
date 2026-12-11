@@ -5,7 +5,7 @@
 // The check is deliberately narrow. The algorithm must be exactly RS256 (never
 // "none", never an HMAC, which would let an attacker sign with the public key
 // as the secret); the token must name the key that signed it (kid, x5t or
-// x5t#S256) and every name it gives must belong to a key Paymux was given; keys
+// x5t#S256) and every name it gives must belong to a key xPay was given; keys
 // the token itself carries or points at (jwk, jku, x5u, x5c) are never used, and
 // a token that has them, or "crit", is refused. The keys come only from the
 // operator's configuration.
@@ -128,7 +128,7 @@ func Verify(token string, keys []Key) ([]byte, error) {
 	}
 	for _, banned := range []string{"jwk", "jku", "x5u", "crit"} {
 		if _, ok := header[banned]; ok {
-			return nil, fmt.Errorf("irp: the token header has %q, which Paymux does not accept", banned)
+			return nil, fmt.Errorf("irp: the token header has %q, which xPay does not accept", banned)
 		}
 	}
 	str := func(field string) (string, bool, error) {

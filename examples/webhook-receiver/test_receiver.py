@@ -93,7 +93,7 @@ class ReceiverHTTPTests(unittest.TestCase):
 
 class ReceiverStartupTests(unittest.TestCase):
     def test_command_reads_configuration_and_binds_only_loopback(self):
-        with patch.dict("os.environ", {"PAYMUX_WEBHOOK_SECRET":"whsec_example", "PAYMUX_WEBHOOK_INBOX":"example-inbox.db"}), patch("http.server.HTTPServer") as server:
+        with patch.dict("os.environ", {"XPAY_WEBHOOK_SECRET":"whsec_example", "XPAY_WEBHOOK_INBOX":"example-inbox.db"}), patch("http.server.HTTPServer") as server:
             runpy.run_path(str(Path(__file__).with_name("receiver.py")), run_name="__main__")
             address, handler=server.call_args.args
             self.assertEqual(address, ("127.0.0.1",9000))

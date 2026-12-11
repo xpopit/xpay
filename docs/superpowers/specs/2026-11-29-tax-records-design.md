@@ -12,7 +12,7 @@ filing would mean rebuilding it by hand from provider dashboards.
 
 ## What exists today
 
-- Paymux already has a GST system (`internal/invoice`): tax entities (GSTIN,
+- xPay already has a GST system (`internal/invoice`): tax entities (GSTIN,
   PAN, state, LUT, invoice series), per-payment invoices and credit notes,
   INR conversion at the RBI/FBIL reference rate of the invoice date
   (`fx_rates`, entered by an operator via dashboard or CLI; invoices wait
@@ -34,7 +34,7 @@ filing would mean rebuilding it by hand from provider dashboards.
 
 ## Decisions made
 
-- Approach A: switch on and complete Paymux's existing GST system rather
+- Approach A: switch on and complete xPay's existing GST system rather
   than build a separate export (one INR computation, one source of truth).
 - Per-buyer invoices for Whop payments too (the accountant's answer): the
   business, not Whop, is the seller to the buyer.
@@ -60,7 +60,7 @@ filing would mean rebuilding it by hand from provider dashboards.
    no Indian GST (fee tax 0; Whop is a foreign supplier, so no ITC; the
    accountant decides any reverse-charge treatment, see Open questions).
 4. **Automatic daily reference rates.** A daily job fetches the RBI/FBIL
-   reference rate for every currency Paymux has invoices in (USD, EUR, GBP,
+   reference rate for every currency xPay has invoices in (USD, EUR, GBP,
    JPY at least) and records it with `SetFXRate` (source noted), so invoices
    leave `fx_pending` without anyone typing rates. Manual entry stays as the
    fallback and wins over nothing but is never overwritten by the job once
@@ -100,7 +100,7 @@ filing would mean rebuilding it by hand from provider dashboards.
 - **B. Separate accountant export only.** Faster, but no GST invoices or
   GSTR files, and a second INR computation that can disagree with the first.
 - **C. Do it in the accountant's software from provider exports.** Leaves
-  Paymux out; the per-buyer invoice and the rate discipline still have to be
+  xPay out; the per-buyer invoice and the rate discipline still have to be
   done by hand every month.
 
 ## Backfill of past payments
@@ -137,13 +137,13 @@ stays in date order.
 
 1. Backfill invoices from October (the first live payment), dated on each
    payment's IST date, numbered in payment order.
-2. No invoices were issued outside Paymux: the series starts at 1 this
+2. No invoices were issued outside xPay: the series starts at 1 this
    financial year.
 3. The RBI/FBIL reference rate of the invoice date is fine (the last rate
    published before it on a holiday).
 4. Reverse charge on Whop's fees was not decided. Builder's call: the
    register names each fee's supplier (Whop, foreign) and its INR value so the
-   accountant can apply reverse charge; Paymux computes no reverse-charge
+   accountant can apply reverse charge; xPay computes no reverse-charge
    liability.
 
 ## Left to the builder

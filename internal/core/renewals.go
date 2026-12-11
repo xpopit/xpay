@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // RenewalInput describes the payment of one subscription renewal.

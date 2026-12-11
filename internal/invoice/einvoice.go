@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/invoice/einvoice"
-	"github.com/velixio/paymux/internal/invoice/irp"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/invoice/einvoice"
+	"github.com/xpopit/xpay/internal/invoice/irp"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
-// GST e-invoice, offline mode: Paymux produces the portal's JSON; the operator
+// GST e-invoice, offline mode: xPay produces the portal's JSON; the operator
 // uploads it to the Invoice Registration Portal and records the IRN,
 // acknowledgement and signed QR code that come back.
 

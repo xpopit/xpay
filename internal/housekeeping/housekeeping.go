@@ -16,12 +16,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/domains"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/domains"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Alerter raises ops alerts (*notify.Alerts).
@@ -142,8 +142,8 @@ type DomainOptions struct {
 }
 
 // DomainChecker proves custom domains. A pending domain needs both the DNS TXT
-// record _paymux-challenge.<host> = paymux-verify=<token> and the token at
-// https://<host>/.well-known/paymux/<token> over the public internet. The TXT
+// record _xpay-challenge.<host> = xpay-verify=<token> and the token at
+// https://<host>/.well-known/xpay/<token> over the public internet. The TXT
 // record comes first: once seen it is stored, which is what lets the hub's
 // TLS ask give the host a certificate, which the https fetch needs. The DNS
 // record proves the owner of the zone; a host that merely points at the hub
@@ -233,7 +233,7 @@ func (c *DomainChecker) checkPending(ctx context.Context, d store.Domain) error 
 	if !proven {
 		errText = why
 	} else {
-		code, body, err := c.o.Fetch(ctx, "https://"+d.Host+"/.well-known/paymux/"+d.Token)
+		code, body, err := c.o.Fetch(ctx, "https://"+d.Host+"/.well-known/xpay/"+d.Token)
 		switch {
 		case err != nil:
 			errText = "fetching the activation file: " + err.Error()

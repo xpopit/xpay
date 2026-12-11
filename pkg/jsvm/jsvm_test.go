@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/pkg/jsvm"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/pkg/jsvm"
 )
 
 var ctx = context.Background()

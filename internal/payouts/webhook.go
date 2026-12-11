@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // ErrUnknownPayout means no payout of this provider account matches the

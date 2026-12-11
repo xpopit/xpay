@@ -3,9 +3,9 @@ package dashboard
 import (
 	"testing"
 
-	"github.com/velixio/paymux/internal/server"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/server"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // Audit H-15: the export routes are served outside the timeout buffer, by the

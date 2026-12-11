@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const (
@@ -58,8 +58,8 @@ func sign(secret string, ts int64, body []byte) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// emit sends the webhook to Paymux, signed, in the background: the caller is
-// a customer's click or a job and must not wait for Paymux to process it. A
+// emit sends the webhook to xPay, signed, in the background: the caller is
+// a customer's click or a job and must not wait for xPay to process it. A
 // failure is only logged; the poller and the return flow reach the same
 // result by fetching.
 func (c *conn) emit(e event) {
@@ -100,7 +100,7 @@ func (c *conn) send(ctx context.Context, e event) error {
 	defer res.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 1<<16))
 	if res.StatusCode/100 != 2 {
-		return fmt.Errorf("paymux answered %s", res.Status)
+		return fmt.Errorf("xpay answered %s", res.Status)
 	}
 	return nil
 }

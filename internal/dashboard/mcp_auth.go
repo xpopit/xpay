@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/clientip"
-	"github.com/velixio/paymux/internal/mcp"
-	"github.com/velixio/paymux/internal/oauth"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/clientip"
+	"github.com/xpopit/xpay/internal/mcp"
+	"github.com/xpopit/xpay/internal/oauth"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // mcpRequestsPerMinute bounds one grant's requests.

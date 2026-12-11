@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
-// urlsWithCheckout is the hub's URLs with PAYMUX_CHECKOUT_URL set: the /sim
+// urlsWithCheckout is the hub's URLs with XPAY_CHECKOUT_URL set: the /sim
 // page lives on the checkout origin, the webhook on the base one.
 type urlsWithCheckout struct{ connectortest.URLs }
 

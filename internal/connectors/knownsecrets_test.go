@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // At start-up the secrets of every stored account are handed to the redactor,

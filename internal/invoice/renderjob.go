@@ -10,13 +10,13 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/invoice/render"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/invoice/render"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // exportEndorsement is the statutory text printed on exports under LUT
@@ -189,7 +189,7 @@ func (s *Service) currentBlobID(ctx context.Context, q store.Queryer, kind, id s
 // (ResendDocument) is unaffected.
 const sendSuppressed = "suppressed"
 
-// deliver emails the PDF when invoice_delivery is paymux or both and the
+// deliver emails the PDF when invoice_delivery is xpay or both and the
 // customer has an email; each attempt is recorded, and a document that was
 // already sent is not sent again.
 func (s *Service) deliver(ctx context.Context, kind, id string, parts docParts, c store.Customer, pdf []byte) error {
@@ -201,7 +201,7 @@ func (s *Service) deliver(ctx context.Context, kind, id string, parts docParts, 
 	if err := v.Decode(&mode); err != nil {
 		return err
 	}
-	if mode != "paymux" && mode != "both" {
+	if mode != "xpay" && mode != "both" {
 		return nil
 	}
 	if strings.TrimSpace(c.Email) == "" {

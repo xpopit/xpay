@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // The org setting einvoice_igst_refund_claim decides RefClm of an export that

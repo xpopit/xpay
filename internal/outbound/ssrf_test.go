@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func TestIsBlockedIP(t *testing.T) {

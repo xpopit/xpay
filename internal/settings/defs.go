@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/velixio/paymux/internal/invoice/irp"
-	"github.com/velixio/paymux/internal/routing"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/invoice/irp"
+	"github.com/xpopit/xpay/internal/routing"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Level says where a setting may be set (spec section 8a, "Level" column).
@@ -95,7 +95,7 @@ var defs = []Def{
 	// others at the stored FX rates; "off" reports each currency separately.
 	{"default_currency", `"off"`, LevelOrg, validDefaultCurrency},
 	// time_zone: the zone of the dashboard's dates and date filters; "server"
-	// follows PAYMUX_TZ, so an upgrade changes nothing until one is picked.
+	// follows XPAY_TZ, so an upgrade changes nothing until one is picked.
 	{"time_zone", `"server"`, LevelOrg, validTimeZone},
 	// fx_provider: where the indicative market rates shown on the dashboard come
 	// from; "off" neither fetches nor shows them. Invoices and GST never use them.
@@ -118,7 +118,7 @@ var defs = []Def{
 	{"review_address_mismatch", `true`, orgApp, isBool},
 	{"review_country_mismatch", `true`, orgApp, isBool},
 	// Held payments (authorized, not captured) still in review near the time
-	// the provider acts on them: hold_deadline_action says what Paymux does,
+	// the provider acts on them: hold_deadline_action says what xPay does,
 	// hold_deadline_hours how long before that time.
 	{"hold_deadline_action", `"void"`, orgApp, oneOf("void", "capture")},
 	{"hold_deadline_hours", `4`, orgApp, intRange(1, 7*24)},
@@ -132,7 +132,7 @@ var defs = []Def{
 	{"ip_decline_limit", `10`, orgApp, intRange(0, 30)},
 	{"email_paid_limit", `0`, orgApp, intRange(0, 100)},
 	{"pay_page_retry_buttons", `{"try_again":true,"pay_another_way":true}`, orgApp, validRetryButtons},
-	{"invoice_delivery", `"app"`, orgApp, oneOf("app", "paymux", "both")},
+	{"invoice_delivery", `"app"`, orgApp, oneOf("app", "xpay", "both")},
 	{"issue_invoices", `true`, LevelApp, isBool},
 	{"sac_code", `"998315"`, LevelApp, matches(`^[0-9]{6}$`)},
 	{"gst_rate_bp", `1800`, LevelApp, intRange(0, 2800)},
@@ -152,7 +152,7 @@ var defs = []Def{
 	// einvoice_irp_keys: the portal's public keys (PEM certificates or public
 	// keys, RSA of 2048 bits or more). While any is set, the signature of a
 	// recorded SignedQRCode is verified against them; with none, only the claims
-	// in it are checked. Paymux ships no key: the IRP publishes its own, and an
+	// in it are checked. xPay ships no key: the IRP publishes its own, and an
 	// invented default would be worse than none.
 	{"einvoice_irp_keys", `[]`, LevelOrg, validIRPKeys},
 	// einvoice_igst_refund_claim: RefClm of an export e-invoice that paid IGST.
@@ -201,7 +201,7 @@ var defs = []Def{
 	{"session_max_days", `7`, LevelOrg, intRange(1, 90)},
 	{"session_remember_days", `30`, LevelOrg, intRange(0, 90)},
 	// What the server prints to its terminal (stderr). The Logs page does not
-	// follow these: it has PAYMUX_DB_LOG_LEVEL.
+	// follow these: it has XPAY_DB_LOG_LEVEL.
 	// mcp_refund_cap_*: per currency (ISO code to minor units), the most one
 	// refund made over MCP may be and the most in a rolling 24 hours. A
 	// currency missing from either map has MCP refunds off.

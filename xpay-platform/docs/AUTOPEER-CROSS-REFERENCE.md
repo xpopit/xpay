@@ -3,7 +3,7 @@
 Phase 01 deliverable. One row per AutoPeer operation **actually documented
 in** [GAP-ANALYSIS](GAP-ANALYSIS.md) § "AutoPeer manual review"; nothing is
 added from memory, from the manuals themselves beyond what GAP-ANALYSIS
-records, or from PayMux. Every unresolved cell is marked **awaiting-D01**.
+records, or from xPay. Every unresolved cell is marked **awaiting-D01**.
 
 ## Sources
 

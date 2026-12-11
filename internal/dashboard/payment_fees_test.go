@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/fees"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/fees"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // feeConn is a connector that itemizes fees for one provider payment id.

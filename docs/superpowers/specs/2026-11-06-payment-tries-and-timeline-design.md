@@ -47,7 +47,7 @@ These would make the work a failure even if it technically ran:
 
 | Area | Today | Where |
 |---|---|---|
-| Attempt API | Returns `payment_attempts` only, one row per Paymux attempt | `internal/core/payments.go:247` |
+| Attempt API | Returns `payment_attempts` only, one row per xPay attempt | `internal/core/payments.go:247` |
 | Provider tries | `provider_payment_attempts` keeps tries, read per payment only by the dashboard | `internal/store/attempts.go:177` |
 | Failure on success | Attempt's failure code and message are cleared on capture | `internal/core/attempts.go:323` |
 | Order history | Only Razorpay implements `FetchPaymentAttempts`, and only `SyncAttemptLatest` calls it | `internal/checkout/checkout.go:416` |
@@ -63,7 +63,7 @@ These would make the work a failure even if it technically ran:
 
 ### Vocabulary
 
-- **Attempt**: Paymux's existing `payment_attempts` row. Its meaning does not change.
+- **Attempt**: xPay's existing `payment_attempts` row. Its meaning does not change.
 - **Try**: one go at paying at the provider. An attempt has zero or more tries.
 
 ### Storage
@@ -110,7 +110,7 @@ Add a name field to `connector.CardDetails`. Remote connectors must keep working
 ```
 
 - `three_d_secure.status` is `passed`, `failed` or `not_verified`. If the provider reported nothing, leave the object out.
-- `status` on a try uses Paymux's normalized values, not the provider's raw text. Today's table stores raw status, so the builder must map it; `providerAttemptStatus` in `internal/reconcile/reconcile.go:121` is a starting point.
+- `status` on a try uses xPay's normalized values, not the provider's raw text. Today's table stores raw status, so the builder must map it; `providerAttemptStatus` in `internal/reconcile/reconcile.go:121` is a starting point.
 - Missing values are left out, never empty strings.
 - `tries` is an empty list when there are none, for example on a `checkout_error`, where the attempt's own failure fields still explain what happened.
 - An attempt's `failure_code` and `failure_message` still clear on capture, so "current state" keeps its meaning. History lives in `tries`.
@@ -126,7 +126,7 @@ This is personal data. It must stay out of logs (`internal/redact` already treat
 
 ## Piece 2: the payment page
 
-Mockups: [full payment](../../design/paymux/payment-timeline.png) and [provider sends little](../../design/paymux/payment-timeline-sparse.png). Tries, customer and risk values in them are sample data.
+Mockups: [full payment](../../design/xpay/payment-timeline.png) and [provider sends little](../../design/xpay/payment-timeline-sparse.png). Tries, customer and risk values in them are sample data.
 
 ### Layout
 

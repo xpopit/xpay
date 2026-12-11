@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 func day(d int) time.Time { return time.Date(2026, 10, d, 12, 0, 0, 0, time.UTC) }

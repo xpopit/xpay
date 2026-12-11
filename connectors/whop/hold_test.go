@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // holdFake is a Whop API with one payment (pay_w1) and a set of payment rules.
@@ -217,7 +217,7 @@ func TestCapture(t *testing.T) {
 	}
 	const key = "POST /api/v1/payments/pay_w1/capture"
 	first := f.hdr[key].Get("Idempotency-Key")
-	if !strings.HasPrefix(first, "paymux-capture-pay_w1-") || len(first) <= len("paymux-capture-pay_w1-") {
+	if !strings.HasPrefix(first, "xpay-capture-pay_w1-") || len(first) <= len("xpay-capture-pay_w1-") {
 		t.Errorf("Idempotency-Key = %q", first)
 	}
 	// Whop replays the stored answer of a key it has seen: a later try must not
@@ -271,7 +271,7 @@ func TestVoid(t *testing.T) {
 		t.Fatalf("snapshot %+v err %v", s, err)
 	}
 	const key = "POST /api/v1/payments/pay_w1/void"
-	if k := f.hdr[key].Get("Idempotency-Key"); !strings.HasPrefix(k, "paymux-void-pay_w1-") {
+	if k := f.hdr[key].Get("Idempotency-Key"); !strings.HasPrefix(k, "xpay-void-pay_w1-") {
 		t.Errorf("Idempotency-Key = %q", k)
 	}
 	if len(f.bodies[key]) != 0 {
@@ -345,8 +345,8 @@ func ruleOf(id, status string, meta map[string]string) map[string]any {
 
 func TestSetHoldCreatesTheRule(t *testing.T) {
 	f := newHoldFake()
-	// Someone's own rule, and a review rule that is not Paymux's: untouched.
-	f.rules = []map[string]any{ruleOf("prule_own", "active", map[string]string{}), ruleOf("prule_other", "active", map[string]string{"paymux": "other"})}
+	// Someone's own rule, and a review rule that is not xPay's: untouched.
+	f.rules = []map[string]any{ruleOf("prule_own", "active", map[string]string{}), ruleOf("prule_other", "active", map[string]string{"xpay": "other"})}
 	c := newHoldConn(t, f).(connector.HoldManager)
 	st, err := c.SetHold(context.Background(), true)
 	if err != nil || !st.On || !strings.Contains(st.Detail, "prule_new") {
@@ -369,7 +369,7 @@ func TestSetHoldCreatesTheRule(t *testing.T) {
 	if err := json.Unmarshal(body, &in); err != nil {
 		t.Fatal(err)
 	}
-	if in.AccountID != "biz_1" || in.Name != "Paymux: hold for review" || in.Action != "review" || in.Metadata["paymux"] != "hold" ||
+	if in.AccountID != "biz_1" || in.Name != "xPay: hold for review" || in.Action != "review" || in.Metadata["xpay"] != "hold" ||
 		len(in.Conditions.All) != 1 || in.Conditions.All[0].Field != "amount_in_usd" || in.Conditions.All[0].Operator != "gte" ||
 		in.Conditions.All[0].Value != 0 || !strings.Contains(string(body), `"value":0`) {
 		t.Errorf("create body = %s", body)
@@ -393,7 +393,7 @@ func TestSetHoldCreatesTheRule(t *testing.T) {
 
 func TestSetHoldReactivatesTheRule(t *testing.T) {
 	f := newHoldFake()
-	f.rules = []map[string]any{ruleOf("prule_p", "inactive", map[string]string{"paymux": "hold"})}
+	f.rules = []map[string]any{ruleOf("prule_p", "inactive", map[string]string{"xpay": "hold"})}
 	st, err := newHoldConn(t, f).(connector.HoldManager).SetHold(context.Background(), true)
 	if err != nil || !st.On || !strings.Contains(st.Detail, "prule_p") {
 		t.Fatalf("%+v %v", st, err)
@@ -405,7 +405,7 @@ func TestSetHoldReactivatesTheRule(t *testing.T) {
 
 func TestSetHoldDeactivates(t *testing.T) {
 	f := newHoldFake()
-	f.rules = []map[string]any{ruleOf("prule_p", "active", map[string]string{"paymux": "hold"}), ruleOf("prule_own", "active", nil)}
+	f.rules = []map[string]any{ruleOf("prule_p", "active", map[string]string{"xpay": "hold"}), ruleOf("prule_own", "active", nil)}
 	st, err := newHoldConn(t, f).(connector.HoldManager).SetHold(context.Background(), false)
 	if err != nil || st.On {
 		t.Fatalf("%+v %v", st, err)
@@ -422,7 +422,7 @@ func TestSetHoldDeactivates(t *testing.T) {
 
 func TestSetHoldKeepsExactlyOneActiveRule(t *testing.T) {
 	f := newHoldFake()
-	f.rules = []map[string]any{ruleOf("prule_a", "active", map[string]string{"paymux": "hold"}), ruleOf("prule_b", "active", map[string]string{"paymux": "hold"})}
+	f.rules = []map[string]any{ruleOf("prule_a", "active", map[string]string{"xpay": "hold"}), ruleOf("prule_b", "active", map[string]string{"xpay": "hold"})}
 	if _, err := newHoldConn(t, f).(connector.HoldManager).SetHold(context.Background(), true); err != nil {
 		t.Fatal(err)
 	}
@@ -434,7 +434,7 @@ func TestSetHoldKeepsExactlyOneActiveRule(t *testing.T) {
 func TestSetHoldConflicts(t *testing.T) {
 	// A 409 on a rule that is still inactive is an error.
 	f := newHoldFake()
-	f.rules = []map[string]any{ruleOf("prule_p", "inactive", map[string]string{"paymux": "hold"})}
+	f.rules = []map[string]any{ruleOf("prule_p", "inactive", map[string]string{"xpay": "hold"})}
 	f.force["POST /api/v1/payment_rules/prule_p/activate"] = 409
 	if _, err := newHoldConn(t, f).(connector.HoldManager).SetHold(context.Background(), true); err == nil {
 		t.Fatal("a 409 on a rule that is still inactive must be an error")
@@ -445,13 +445,13 @@ func TestSetHoldConflicts(t *testing.T) {
 		case "GET /api/v1/payment_rules":
 			var d []any
 			if r.URL.Query().Get("status") == "inactive" {
-				d = append(d, ruleOf("prule_p", "inactive", map[string]string{"paymux": "hold"}))
+				d = append(d, ruleOf("prule_p", "inactive", map[string]string{"xpay": "hold"}))
 			}
 			write(w, 200, map[string]any{"data": d})
 		case "POST /api/v1/payment_rules/prule_p/activate":
 			write(w, 409, map[string]any{"error": map[string]any{"message": "already active"}})
 		case "GET /api/v1/payment_rules/prule_p":
-			write(w, 200, ruleOf("prule_p", "active", map[string]string{"paymux": "hold"}))
+			write(w, 200, ruleOf("prule_p", "active", map[string]string{"xpay": "hold"}))
 		}
 	}))
 	if st, err := c.(connector.HoldManager).SetHold(context.Background(), true); err != nil || !st.On {
@@ -466,7 +466,7 @@ func TestHoldState(t *testing.T) {
 	if err != nil || st.On || st.Detail == "" {
 		t.Fatalf("no rule: %+v %v", st, err)
 	}
-	f.rules = []map[string]any{ruleOf("prule_p", "inactive", map[string]string{"paymux": "hold"})}
+	f.rules = []map[string]any{ruleOf("prule_p", "inactive", map[string]string{"xpay": "hold"})}
 	if st, err = c.HoldState(context.Background()); err != nil || st.On || !strings.Contains(st.Detail, "prule_p") {
 		t.Fatalf("inactive: %+v %v", st, err)
 	}

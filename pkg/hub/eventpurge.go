@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/velixio/paymux/internal/inbound"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/inbound"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // providerEventPurgeKind is the scheduled job that applies provider_event_retention.

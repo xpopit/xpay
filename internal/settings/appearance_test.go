@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 func TestThemeAndCustomerLanguageSettings(t *testing.T) {

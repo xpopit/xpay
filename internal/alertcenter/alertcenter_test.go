@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/alertcenter"
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/alertcenter"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var ctx = context.Background()
@@ -35,7 +35,7 @@ func (c *clock) now() time.Time { return c.t }
 
 func setup(t *testing.T, db *store.DB) (*alertcenter.Service, *clock) {
 	t.Helper()
-	if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "Paymux", time.Now()) }); err != nil {
+	if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "xPay", time.Now()) }); err != nil {
 		t.Fatal(err)
 	}
 	clk := &clock{time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)}

@@ -9,7 +9,7 @@ import (
 // on SIGTERM, return nil, and say that a restart was asked for.
 func TestRestartRequestStopsStartGracefully(t *testing.T) {
 	dir := t.TempDir()
-	r := startApp(t, testConfig(t, "sqlite://"+dir+"/paymux.db", dir))
+	r := startApp(t, testConfig(t, "sqlite://"+dir+"/xpay.db", dir))
 	waitReady(t, r)
 	if r.app.RestartRequested() {
 		t.Fatal("a restart is requested before anyone asked")
@@ -31,7 +31,7 @@ func TestRestartRequestStopsStartGracefully(t *testing.T) {
 // A plain shutdown is not a restart.
 func TestShutdownIsNotARestart(t *testing.T) {
 	dir := t.TempDir()
-	r := startApp(t, testConfig(t, "sqlite://"+dir+"/paymux.db", dir))
+	r := startApp(t, testConfig(t, "sqlite://"+dir+"/xpay.db", dir))
 	waitReady(t, r)
 	r.stop()
 	<-r.done

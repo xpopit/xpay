@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/httpapi"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/httpapi"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func (f *fixture) scopedKey(mode string, scopes ...string) string {

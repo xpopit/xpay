@@ -47,11 +47,11 @@ test("the theme style is complete when it is appended", async () => {
 
 test("an existing style without the nonce is replaced, not edited", async () => {
   const stale = document.createElement("style");
-  stale.id = "paymux-dashboard-theme";
+  stale.id = "xpay-dashboard-theme";
   stale.textContent = "x{}";
   document.head.append(stale);
   await applyDashboardTheme("stripe");
-  const tags = document.querySelectorAll("style#paymux-dashboard-theme");
+  const tags = document.querySelectorAll("style#xpay-dashboard-theme");
   expect(tags).toHaveLength(1);
   expect(tags[0]).not.toBe(stale);
   expect(tags[0].getAttribute("nonce")).toBe("n0nce");

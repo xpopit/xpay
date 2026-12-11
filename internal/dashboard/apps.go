@@ -18,15 +18,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/outbound/stdwebhooks"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/outbound/stdwebhooks"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 const (

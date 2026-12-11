@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func lookupWith(base func(string) (string, bool), kv ...string) func(string) (string, bool) {
@@ -30,11 +30,11 @@ func b64key(b byte) string {
 	return base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{b}, 32))
 }
 
-// "paymux secrets reseal" after a master key change: the new key is active, the
+// "xpay secrets reseal" after a master key change: the new key is active, the
 // old one is listed, and every sealed value is rewritten under the new one.
 func TestSecretsResealRotatesTheMasterKey(t *testing.T) {
 	dir := t.TempDir()
-	oldEnv := lookupWith(migrateEnv(dir), "PAYMUX_MASTER_KEY", b64key('a'))
+	oldEnv := lookupWith(migrateEnv(dir), "XPAY_MASTER_KEY", b64key('a'))
 	var out, errb bytes.Buffer
 	if code := Run(context.Background(), []string{"migrate"}, oldEnv, &out, &errb); code != 0 {
 		t.Fatalf("migrate: %s", errb.String())
@@ -48,7 +48,7 @@ func TestSecretsResealRotatesTheMasterKey(t *testing.T) {
 	}
 	db.Close()
 
-	newEnv := lookupWith(oldEnv, "PAYMUX_MASTER_KEY", b64key('b'), "PAYMUX_MASTER_KEY_OLD", b64key('a'))
+	newEnv := lookupWith(oldEnv, "XPAY_MASTER_KEY", b64key('b'), "XPAY_MASTER_KEY_OLD", b64key('a'))
 	out.Reset()
 	errb.Reset()
 	if code := Run(context.Background(), []string{"secrets", "reseal"}, newEnv, &out, &errb); code != 0 {
@@ -71,7 +71,7 @@ func TestSecretsResealRotatesTheMasterKey(t *testing.T) {
 		t.Errorf("second run: code %d stdout=%q stderr=%q", code, out.String(), errb.String())
 	}
 	// Without the old key a value sealed under it would be unreadable: refuse.
-	wrong := lookupWith(oldEnv, "PAYMUX_MASTER_KEY", b64key('c'), "PAYMUX_MASTER_KEY_OLD", b64key('d'))
+	wrong := lookupWith(oldEnv, "XPAY_MASTER_KEY", b64key('c'), "XPAY_MASTER_KEY_OLD", b64key('d'))
 	db = openDB(t, oldEnv)
 	enc2, _ := oldBox.Seal([]byte("x"), secrets.AADTOTP("usr_2"))
 	if err := db.InsertUser(context.Background(), store.UserRow{ID: "usr_2", Email: "b@example.com", PasswordHash: "h", TOTPLastStep: 3, Role: "viewer",

@@ -10,9 +10,9 @@ import (
 	"syscall"
 )
 
-// lockDir takes an exclusive non-blocking flock on <dir>/paymux.lock.
+// lockDir takes an exclusive non-blocking flock on <dir>/xpay.lock.
 func lockDir(dir string) (func(), error) {
-	path := filepath.Join(dir, "paymux.lock")
+	path := filepath.Join(dir, "xpay.lock")
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, fmt.Errorf("open lock file %s: %w", path, err)

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/selfupdate"
-	"github.com/velixio/paymux/pkg/hub"
+	"github.com/xpopit/xpay/internal/selfupdate"
+	"github.com/xpopit/xpay/pkg/hub"
 )
 
-const updateUsage = "usage: paymux update [--check] [--version vX.Y.Z] [--repo owner/name] [--dest path] [--force]\n" +
+const updateUsage = "usage: xpay update [--check] [--version vX.Y.Z] [--repo owner/name] [--dest path] [--force]\n" +
 	"                    [--cosign-key file | --cosign-identity id --cosign-issuer url | --insecure-skip-signature]"
 
 const (
@@ -29,7 +29,7 @@ func compareVersions(a, b string) int          { return selfupdate.CompareVersio
 // currentVersion is the running binary's version (replaced in tests).
 var currentVersion = func() string { return hub.Version }
 
-// runUpdate handles "paymux update": find the newest release (or the one
+// runUpdate handles "xpay update": find the newest release (or the one
 // asked for), download the build for this platform, check it against the
 // release's SHA256SUMS and the cosign signature of that file, try the new
 // binary, and replace the running one atomically. The signature is checked by
@@ -39,7 +39,7 @@ func runUpdate(ctx context.Context, args []string, lookup func(string) (string, 
 	fs := flag.NewFlagSet("update", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	repoDefault := defaultUpdateRepo
-	if v, ok := lookup("PAYMUX_UPDATE_REPO"); ok && v != "" {
+	if v, ok := lookup("XPAY_UPDATE_REPO"); ok && v != "" {
 		repoDefault = v
 	}
 	check := fs.Bool("check", false, "only report whether a newer release exists")
@@ -60,7 +60,7 @@ func runUpdate(ctx context.Context, args []string, lookup func(string) (string, 
 		return 2
 	}
 	fail := func(format string, a ...any) int {
-		fmt.Fprintf(stderr, "paymux update: "+format+"\n", a...)
+		fmt.Fprintf(stderr, "xpay update: "+format+"\n", a...)
 		return 1
 	}
 	token, _ := lookup("GITHUB_TOKEN")
@@ -77,9 +77,9 @@ func runUpdate(ctx context.Context, args []string, lookup func(string) (string, 
 		case dev:
 			fmt.Fprintf(stdout, "this is a development build (%s); the latest release is %s\n", cur, rel.Tag)
 		case compareVersions(cur, rel.Tag) < 0:
-			fmt.Fprintf(stdout, "update available: %s -> %s (run \"paymux update\")\n", cur, rel.Tag)
+			fmt.Fprintf(stdout, "update available: %s -> %s (run \"xpay update\")\n", cur, rel.Tag)
 		default:
-			fmt.Fprintf(stdout, "paymux %s is up to date (latest release %s)\n", cur, rel.Tag)
+			fmt.Fprintf(stdout, "xpay %s is up to date (latest release %s)\n", cur, rel.Tag)
 		}
 		return 0
 	}
@@ -87,7 +87,7 @@ func runUpdate(ctx context.Context, args []string, lookup func(string) (string, 
 		return fail("this is a development build (version %q), so it cannot tell whether it is current; use --force to install %s anyway", cur, rel.Tag)
 	}
 	if !dev && !*force && compareVersions(cur, rel.Tag) >= 0 {
-		fmt.Fprintf(stdout, "paymux %s is up to date (latest release %s)\n", cur, rel.Tag)
+		fmt.Fprintf(stdout, "xpay %s is up to date (latest release %s)\n", cur, rel.Tag)
 		return 0
 	}
 
@@ -99,18 +99,18 @@ func runUpdate(ctx context.Context, args []string, lookup func(string) (string, 
 	}
 	res, err := u.Install(ctx, rel, selfupdate.InstallOptions{Repo: *repo, Dest: exe, Current: cur,
 		CosignKey: *cosignKey, CosignIdentity: *cosignIdentity, CosignIssuer: *cosignIssuer, SkipSignature: *skipSig,
-		Logf: func(format string, a ...any) { fmt.Fprintf(stderr, "paymux update: "+format+"\n", a...) }})
+		Logf: func(format string, a ...any) { fmt.Fprintf(stderr, "xpay update: "+format+"\n", a...) }})
 	if err != nil {
 		return fail("%v", err)
 	}
 	exe, prev := res.Exe, res.Prev
-	fmt.Fprintf(stdout, "updated paymux %s -> %s (%s)\n", cur, rel.Tag, exe)
+	fmt.Fprintf(stdout, "updated xpay %s -> %s (%s)\n", cur, rel.Tag, exe)
 	if prev != "" {
 		fmt.Fprintf(stdout, "the previous binary is kept at %s; to go back, move it over %s\n", prev, exe)
 	}
 	fmt.Fprintln(stdout, "restart to run the new version:")
-	fmt.Fprintln(stdout, "  systemd:         systemctl restart paymux")
-	fmt.Fprintln(stdout, "  by hand:         stop \"paymux serve\" and start it again")
+	fmt.Fprintln(stdout, "  systemd:         systemctl restart xpay")
+	fmt.Fprintln(stdout, "  by hand:         stop \"xpay serve\" and start it again")
 	if _, err := os.Stat("/.dockerenv"); err == nil {
 		fmt.Fprintln(stdout, "  note: this looks like a container; the next image pull replaces the binary again, so prefer updating the image")
 	}

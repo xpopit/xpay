@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Paymux API
+  title: xPay API
   version: 0.1.0
   summary: Create and manage payments and refunds.
   description: |
@@ -51,7 +51,7 @@ info:
     ("currency is not supported", "only offers can be updated for card
     subscriptions"), the call answers 422 `provider_rejected` with the provider's
     message (scrubbed of credentials and personal data, and cut to 300
-    characters). It is the request to fix, not a Paymux fault: do not retry it
+    characters). It is the request to fix, not a xPay fault: do not retry it
     unchanged. 422 `unsupported` says the provider cannot do what was asked at
     all. A provider outage is not one of these; it answers 5xx and can be retried.
 servers:
@@ -69,7 +69,7 @@ paths:
       summary: Create a payment
       description: |
         Creates a payment. Apps in `hosted` checkout mode
-        receive a `checkout_url` of the form `<PAYMUX_BASE_URL>/pay/<id>?t=<secret>`.
+        receive a `checkout_url` of the form `<XPAY_BASE_URL>/pay/<id>?t=<secret>`.
         Apps in `provider_action` mode omit that browser credential, immediately
         create the provider order, and return an executable `checkout` action in
         this response. The checkout-action endpoint remains available for retries
@@ -274,9 +274,9 @@ paths:
       description: |
         For an app configured with `provider_action` checkout mode, the merchant
         backend calls this endpoint and sends the returned action to its browser.
-        The Paymux checkout URL and customer token never enter the browser.
+        The xPay checkout URL and customer token never enter the browser.
         The browser executes the response with `executeCheckout` from
-        `@paymux-js/sdk/checkout`. Provider launch data contains no provider secret key.
+        `@xpay-js/sdk/checkout`. Provider launch data contains no provider secret key.
       parameters:
         - $ref: "#/components/parameters/PaymentId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -531,9 +531,9 @@ paths:
       x-required-scope: payments:write
       summary: Create a payment link
       description: |
-        A payment link is a shareable page at `<PAYMUX_BASE_URL>/l/<slug>` (also served on the app's custom domains).
+        A payment link is a shareable page at `<XPAY_BASE_URL>/l/<slug>` (also served on the app's custom domains).
         The customer enters their name, email and optionally phone (and, where the usual rules require it, their billing
-        details), and Paymux creates a normal payment for them with `metadata.payment_link_id` set to the link's id and
+        details), and xPay creates a normal payment for them with `metadata.payment_link_id` set to the link's id and
         `order_ref` set to the link's id, then sends them into the usual pay flow. You get the usual `payment.*` events.
 
         Give either a fixed `amount`, or `min_amount` (and optionally `max_amount`) to let the customer choose.
@@ -954,16 +954,16 @@ components:
       required: false
       schema: { type: string, maxLength: 255 }
     BuyerIP:
-      name: Paymux-Buyer-IP
+      name: xPay-Buyer-IP
       in: header
       required: false
       description: >-
-        The buyer's IP as your server saw it at your own order page. Paymux
+        The buyer's IP as your server saw it at your own order page. xPay
         compares it with the IP the provider saw pay (`review_ip_mismatch`)
         and holds a VPN, proxy or Tor IP for review (`review_vpn`). A private
         address is ignored. It is outside the idempotency check: a retry that
         adds or changes it replays the first response. Send it in
-        `provider_action` mode, where the buyer never opens a Paymux page.
+        `provider_action` mode, where the buyer never opens a xPay page.
       schema: { type: string, example: "203.0.113.24" }
     IdempotencyKeyRequired:
       name: Idempotency-Key
@@ -1147,7 +1147,7 @@ components:
           description: |
             Minor units. Normally this is exactly what the customer pays. When the app issues
             invoices and its tax profile has `prices_include_tax=false`, `amount` is the
-            **taxable value** instead: Paymux charges the taxable value plus GST at the
+            **taxable value** instead: xPay charges the taxable value plus GST at the
             profile's rate (none for a zero-rated export under a valid LUT), the payment's
             `amount` in the response is that total, and the invoice total equals
             `amount_received`. Amounts are never silently reinterpreted otherwise.
@@ -1291,7 +1291,7 @@ components:
             checkout_url:
               type: string
               format: uri
-              description: "`<PAYMUX_BASE_URL>/pay/<id>?t=<secret>`. Present only for hosted mode and shown only in this response."
+              description: "`<XPAY_BASE_URL>/pay/<id>?t=<secret>`. Present only for hosted mode and shown only in this response."
             checkout:
               allOf:
                 - $ref: "#/components/schemas/CheckoutAction"
@@ -1446,7 +1446,7 @@ components:
             checkout_url:
               type: string
               format: uri
-              description: "`<PAYMUX_BASE_URL>/s/<id>?t=<secret>`. Shown only in this response."
+              description: "`<XPAY_BASE_URL>/s/<id>?t=<secret>`. Shown only in this response."
             proration:
               $ref: "#/components/schemas/ProrationOutcome"
     SubscriptionList:
@@ -1509,7 +1509,7 @@ components:
         id: { type: string, pattern: "^plink_[0-9a-z]{26}$" }
         object: { type: string, const: payment_link }
         livemode: { type: boolean, description: "false for an object of test mode, true for a live one" }
-        url: { type: string, format: uri, description: "`<PAYMUX_BASE_URL>/l/<slug>`; share this." }
+        url: { type: string, format: uri, description: "`<XPAY_BASE_URL>/l/<slug>`; share this." }
         slug: { type: string, pattern: "^[a-z0-9]{12}$" }
         app_id: { type: string }
         amount: { type: [integer, "null"], description: The fixed price; null when the customer chooses. }
@@ -1642,12 +1642,12 @@ components:
       description: |
         `pending` is recorded and not yet with the provider; `processing` is on its way; `succeeded` has arrived;
         `failed` will not arrive (the money stays with you); `reversed` arrived and came back. A status the
-        provider reports that Paymux does not know stays `processing`.
+        provider reports that xPay does not know stays `processing`.
 
         `needs_review` means the outcome is unknown: the submission to the provider kept ending in a timeout or a
-        cut connection, so the provider may or may not have the payout. Paymux stops sending, asks the provider for
+        cut connection, so the provider may or may not have the payout. xPay stops sending, asks the provider for
         it by its reference, and raises an ops alert; the payout moves on when the provider answers. Treat it as
-        possibly paid. A `failed` payout whose failure Paymux concluded itself (not the provider) is likewise
+        possibly paid. A `failed` payout whose failure xPay concluded itself (not the provider) is likewise
         checked with the provider, and can become `processing` or `succeeded` (a `payout.failed` event is then
         followed by the later one).
     Payout:

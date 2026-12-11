@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Run with: go test -tags sandbox ./connectors/paddle -run Sandbox -v
@@ -39,7 +39,7 @@ func TestSandboxCreateCheckout(t *testing.T) {
 	ref := "sbx_" + time.Now().Format("150405")
 	res, err := c.CreateCheckout(ctx, connector.CheckoutRequest{
 		PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref, Amount: 500, Currency: "USD",
-		Description: "Paymux sandbox check",
+		Description: "xPay sandbox check",
 	})
 	if err != nil || res.ProviderOrderID == "" || res.NextAction.URL == "" {
 		t.Fatalf("res=%+v err=%v", res, err)

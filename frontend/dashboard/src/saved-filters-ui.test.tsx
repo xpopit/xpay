@@ -14,7 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const KEY = "paymux-filters:u@example.com (admin):/dashboard/payments";
+const KEY = "xpay-filters:u@example.com (admin):/dashboard/payments";
 const form = (method = "get", autoSearch = false, value = "") =>
   `<form class="filters" method="${method}" action="/dashboard/payments"${autoSearch ? ' data-auto-search="true"' : ""}><input type="search" name="q" value="${value}" aria-label="Search payments"><select name="status" aria-label="Status"><option value="">Any</option><option value="succeeded">Succeeded</option></select><input type="hidden" name="csrf" value="tok"><button type="submit">Filter</button></form><p>Payments body</p>`;
 

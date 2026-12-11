@@ -111,7 +111,7 @@ func AppIDForAttemptRef(ctx context.Context, q Queryer, providerRef string) (str
 	return id, notFound(err)
 }
 
-// UnknownObject is an inbound provider object Paymux could not match.
+// UnknownObject is an inbound provider object xPay could not match.
 type UnknownObject struct {
 	ID, ProviderAccountID, ProviderEventID, Kind, ProviderID, Detail string
 	CreatedAt                                                        time.Time
@@ -464,7 +464,7 @@ func DemoteDomain(ctx context.Context, tx Tx, id, errText string, now time.Time)
 	return err
 }
 
-// CountObservedProviderPaymentsSince counts attempts where Paymux has learned a
+// CountObservedProviderPaymentsSince counts attempts where xPay has learned a
 // provider payment ID. A checkout order by itself does not imply that the
 // customer tried to pay, so it must not be used as evidence that a webhook is
 // missing.

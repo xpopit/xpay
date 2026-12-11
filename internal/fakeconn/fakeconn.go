@@ -10,7 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const schema = `{"type":"object","required":["api_key"],"additionalProperties":false,

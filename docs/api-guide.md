@@ -1,16 +1,16 @@
 # Application integration
 
-This guide covers the HTTP integration between your application backend and the Paymux hub. The [OpenAPI specification](openapi.yaml) defines exact fields and responses. Go applications can use the independent [merchant SDK](../sdk/go/README.md); `pkg/connector` is the provider integration SDK, and `framework` is for embedding the hub.
+This guide covers the HTTP integration between your application backend and the xPay hub. The [OpenAPI specification](openapi.yaml) defines exact fields and responses. Go applications can use the independent [merchant SDK](../sdk/go/README.md); `pkg/connector` is the provider integration SDK, and `framework` is for embedding the hub.
 
 ## Authenticate from your backend
 
 Create an application in the dashboard and save its API key when displayed. Send it as a bearer token:
 
 ```sh
-export PAYMUX_URL=http://localhost:8080
-export PAYMUX_API_KEY=pmx_test_sk_REPLACE_ME
-curl --fail-with-body "$PAYMUX_URL/v1/payments?limit=20" \
-  -H "Authorization: Bearer $PAYMUX_API_KEY"
+export XPAY_URL=http://localhost:8080
+export XPAY_API_KEY=pmx_test_sk_REPLACE_ME
+curl --fail-with-body "$XPAY_URL/v1/payments?limit=20" \
+  -H "Authorization: Bearer $XPAY_API_KEY"
 ```
 
 Keep secret keys out of browser code, mobile bundles, public URLs, and source control. The key selects both the application and test/live mode. A key for one app cannot retrieve another app's payment; a live key does not see test records.
@@ -30,8 +30,8 @@ A write scope permits the corresponding reads. Legacy/unscoped keys have the ord
 ## Create a payment
 
 ```sh
-curl --fail-with-body "$PAYMUX_URL/v1/payments" \
-  -H "Authorization: Bearer $PAYMUX_API_KEY" \
+curl --fail-with-body "$XPAY_URL/v1/payments" \
+  -H "Authorization: Bearer $XPAY_API_KEY" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: order-1048-payment-1" \
   -d '{"amount":49900,"currency":"INR","order_ref":"order-1048","description":"Pro plan"}'
@@ -64,7 +64,7 @@ instrument metadata, an attempt's `method_details` contains display fields such
 as card network, last four digits, funding type, issuer and domestic or
 international status. Bank payments may include the provider's bank code or
 name, wallets may include the wallet code or name, and UPI may include only the
-payer account type. Paymux never exposes a full card number, expiry, CVV, UPI
+payer account type. xPay never exposes a full card number, expiry, CVV, UPI
 VPA, authentication data, fingerprint or reusable provider token. Use these
 fields for support and recognition only; payment status remains authoritative.
 
@@ -90,8 +90,8 @@ Do not use your customer's ID as a permanent idempotency key: that would conflat
 Lists return `object`, `data`, `has_more`, and, when present, `next_cursor`. Pass that cursor as `starting_after` on the next request. Payment lists accept `limit` from 1 to 100 (default 20) and a status filter. Check each operation's parameters: not every list has identical filters.
 
 ```sh
-curl --get --fail-with-body "$PAYMUX_URL/v1/payments" \
-  -H "Authorization: Bearer $PAYMUX_API_KEY" \
+curl --get --fail-with-body "$XPAY_URL/v1/payments" \
+  -H "Authorization: Bearer $XPAY_API_KEY" \
   --data-urlencode "limit=20" \
   --data-urlencode "starting_after=REPLACE_WITH_NEXT_CURSOR"
 ```

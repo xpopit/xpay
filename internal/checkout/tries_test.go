@@ -3,8 +3,8 @@ package checkout_test
 import (
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func triesOf(t *testing.T, e *env, paymentID string) []store.ProviderPaymentAttempt {

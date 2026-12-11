@@ -1,6 +1,6 @@
 # Dashboard themes
 
-A theme sets the colours of the dashboard. Paymux ships three (**Stripe**, **Paddle** and **Midnight**), you can make your own from a few colours, and each person can pick the one they like. Customer pages (the pay page, subscription checkout, invoices) are not changed by a dashboard theme: they keep using the `tokens` of the page theme described in [the dashboard guide](dashboard.md#themes-and-responsive-behavior).
+A theme sets the colours of the dashboard. xPay ships three (**Stripe**, **Paddle** and **Midnight**), you can make your own from a few colours, and each person can pick the one they like. Customer pages (the pay page, subscription checkout, invoices) are not changed by a dashboard theme: they keep using the `tokens` of the page theme described in [the dashboard guide](dashboard.md#themes-and-responsive-behavior).
 
 ## Who sees which theme
 

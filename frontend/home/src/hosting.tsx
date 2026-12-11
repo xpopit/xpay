@@ -32,7 +32,7 @@ export default function Page() {
               "Use SQLite for a single-instance installation or Postgres for your database infrastructure. A hardened systemd service, distroless Docker image and reverse-proxy examples are included."
             }
           </p>
-          <SiteLink href="https://github.com/velixio/paymux/tree/main/deploy">
+          <SiteLink href="https://github.com/xpopit/xpay/tree/main/deploy">
             {"Explore the deployment kit"}
           </SiteLink>
         </article>

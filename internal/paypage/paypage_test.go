@@ -15,21 +15,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/domains"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/paypage"
-	"github.com/velixio/paymux/internal/routing"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/domains"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/paypage"
+	"github.com/xpopit/xpay/internal/routing"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 var (
@@ -662,17 +662,17 @@ func TestWellKnownServesTheActivationToken(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r := e.do("GET", "/.well-known/paymux/"+d.Token, "pay.shop.example.org", nil)
+		r := e.do("GET", "/.well-known/xpay/"+d.Token, "pay.shop.example.org", nil)
 		if r.status != 200 || strings.TrimSpace(r.body) != d.Token || !strings.HasPrefix(r.header.Get("Content-Type"), "text/plain") {
 			t.Errorf("token file: %d %q %v", r.status, r.body, r.header)
 		}
-		if r := e.do("GET", "/.well-known/paymux/wrong", "pay.shop.example.org", nil); r.status != 404 {
+		if r := e.do("GET", "/.well-known/xpay/wrong", "pay.shop.example.org", nil); r.status != 404 {
 			t.Errorf("wrong token: %d", r.status)
 		}
-		if r := e.do("GET", "/.well-known/paymux/"+d.Token, "", nil); r.status != 404 {
+		if r := e.do("GET", "/.well-known/xpay/"+d.Token, "", nil); r.status != 404 {
 			t.Errorf("the base host has no activation file: %d", r.status)
 		}
-		if r := e.do("GET", "/.well-known/paymux/"+d.Token, "other.example.org", nil); r.status != http.StatusMisdirectedRequest {
+		if r := e.do("GET", "/.well-known/xpay/"+d.Token, "other.example.org", nil); r.status != http.StatusMisdirectedRequest {
 			t.Errorf("unknown host: %d", r.status)
 		}
 	})

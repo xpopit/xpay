@@ -8,17 +8,17 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
-const endpointUsage = "usage: paymux endpoint add --app <app_id> --url <url> [--events a,b] [--mode test|live]"
+const endpointUsage = "usage: xpay endpoint add --app <app_id> --url <url> [--events a,b] [--mode test|live]"
 
-// runEndpoint handles "paymux endpoint ...". Like migrate, it opens the
-// database directly, so with SQLite it cannot run while "paymux serve" holds
+// runEndpoint handles "xpay endpoint ...". Like migrate, it opens the
+// database directly, so with SQLite it cannot run while "xpay serve" holds
 // the data-dir lock.
 func runEndpoint(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "add" {
@@ -47,29 +47,29 @@ func runEndpoint(ctx context.Context, args []string, env func(string) (string, b
 
 	cfg, err := config.Load(env)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux endpoint add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay endpoint add: %v\n", err)
 		return 1
 	}
 	box, err := secrets.NewBox(cfg.MasterKey, cfg.OldMasterKeys...)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux endpoint add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay endpoint add: %v\n", err)
 		return 1
 	}
 	db, err := store.Open(ctx, cfg.DatabaseURL, cfg.DataDir, slog.New(slog.NewTextHandler(stderr, nil)))
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux endpoint add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay endpoint add: %v\n", err)
 		return 1
 	}
 	defer db.Close()
 	if err := db.Migrate(ctx, migrations.FS); err != nil {
-		fmt.Fprintf(stderr, "paymux endpoint add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay endpoint add: %v\n", err)
 		return 1
 	}
 
 	svc := outbound.New(outbound.Options{DB: db, Box: box})
 	ep, secret, err := svc.CreateEndpoint(ctx, outbound.CreateEndpointInput{AppID: *app, URL: *url, EventTypes: types, Mode: *mode})
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux endpoint add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay endpoint add: %v\n", err)
 		return 1
 	}
 	all := "all"

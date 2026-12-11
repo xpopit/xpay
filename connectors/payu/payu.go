@@ -19,8 +19,8 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 const maxRefundTokenLen = 23 // PayU limit for cancel_refund_transaction var2
@@ -49,7 +49,7 @@ var info = connector.Info{
 	Currencies:    []string{"INR"},
 	Methods:       []string{"card", "upi", "netbanking", "wallet", "emi"},
 	// Recurring: standing instructions on cards, UPI AutoPay and net-banking
-	// e-mandates; Paymux triggers every debit. PayU wants a pre-debit notice
+	// e-mandates; xPay triggers every debit. PayU wants a pre-debit notice
 	// for every debit attempt, retries included. The e-NACH ceiling is Rs 1 crore.
 	SubscriptionModes:        []connector.BillingMode{connector.MerchantTriggered},
 	PreDebitPerAttempt:       true,
@@ -158,7 +158,7 @@ func (p *payu) CreateCheckout(_ context.Context, req connector.CheckoutRequest) 
 		return connector.CheckoutResult{}, errors.New("payu: amount must be positive")
 	}
 	// PayU rejects empty productinfo/firstname/email, but billing details are
-	// optional in Paymux, so fall back to neutral placeholders.
+	// optional in xPay, so fall back to neutral placeholders.
 	productinfo := orDefault(req.Description, "Payment")
 	firstname := orDefault(req.Customer.Name, "Customer")
 	email := orDefault(req.Customer.Email, "noreply@example.com")

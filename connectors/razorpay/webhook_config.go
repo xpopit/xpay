@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // razorpayWebhookEvents is the complete set consumed by ParseWebhook.
@@ -64,7 +64,7 @@ func (r *razorpay) webhookPath() (string, error) {
 }
 
 // ConfigureWebhook uses Razorpay's account webhook API. Razorpay expects the
-// caller to choose the signing secret, so Paymux generates it before creation
+// caller to choose the signing secret, so xPay generates it before creation
 // and the hub stores it in the encrypted provider config after success.
 func (r *razorpay) ConfigureWebhook(ctx context.Context, cfg connector.ProviderWebhookConfig) (connector.ProviderWebhookResult, error) {
 	if cfg.URL == "" {

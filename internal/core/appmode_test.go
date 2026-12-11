@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // legacyApp inserts an app as the migration leaves one made before apps had
@@ -39,7 +39,7 @@ func count(t *testing.T, db *store.DB, query string, args ...any) int {
 func TestSplitAppModesMovesOnlyTestRowsToANewTestApp(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		now := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
-		if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "Paymux", now) }); err != nil {
+		if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "xPay", now) }); err != nil {
 			t.Fatal(err)
 		}
 		// The rows go in before the app: a legacy app held both modes, which
@@ -149,7 +149,7 @@ func TestSplitAppModesMovesOnlyTestRowsToANewTestApp(t *testing.T) {
 func TestCreateAppMakesASeparateLiveAndTestApp(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		now := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
-		if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "Paymux", now) }); err != nil {
+		if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "xPay", now) }); err != nil {
 			t.Fatal(err)
 		}
 		svc := core.NewService(core.Options{DB: db, Now: func() time.Time { return now }})

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/invoice/einvoice"
+	"github.com/xpopit/xpay/internal/invoice/einvoice"
 )
 
 func TestBatchIsAJSONArrayOfValidDocuments(t *testing.T) {

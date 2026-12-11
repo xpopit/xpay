@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // ist is Asia/Kolkata without needing tzdata; PayU timestamps are IST.

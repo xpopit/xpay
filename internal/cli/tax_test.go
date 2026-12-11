@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // checksum completes a 14-character GSTIN prefix with its check character.

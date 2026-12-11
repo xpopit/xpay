@@ -6,12 +6,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/billing"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/billing"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Proration of a mid-period amount change (merchant-triggered subscriptions).

@@ -19,22 +19,22 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/inbound"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/inbound"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Options configures a Service.
 type Options struct {
 	DB      *store.DB
 	Box     *secrets.Box
-	BaseURL *url.URL // PAYMUX_BASE_URL: webhooks
-	// CheckoutURL is PAYMUX_CHECKOUT_URL, the origin of the customer pages (return
+	BaseURL *url.URL // XPAY_BASE_URL: webhooks
+	// CheckoutURL is XPAY_CHECKOUT_URL, the origin of the customer pages (return
 	// URLs, the simulator page); nil means BaseURL.
 	CheckoutURL *url.URL
 	Logger      *slog.Logger
@@ -374,7 +374,7 @@ func (s *Service) ConfigureWebhook(ctx context.Context, actor audit.Actor, sc co
 
 // testRef is the payment reference TestConnection asks the provider about.
 // No provider has a payment with it.
-const testRef = "paymux-connection-test"
+const testRef = "xpay-connection-test"
 
 // TestConnection checks an account's credentials by asking the provider for a
 // payment that cannot exist. "Not found" proves the credentials were accepted;
@@ -827,7 +827,7 @@ func (u *urls) CheckoutOrigin() string { return u.s.checkoutURL }
 
 // ReturnURL points at the app's primary active custom domain when the
 // attempt's app has one, else at the checkout URL (the base URL unless
-// PAYMUX_CHECKOUT_URL is set).
+// XPAY_CHECKOUT_URL is set).
 func (u *urls) ReturnURL(providerRef string) string {
 	base := u.s.checkoutURL
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)

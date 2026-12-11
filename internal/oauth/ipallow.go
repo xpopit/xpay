@@ -6,8 +6,8 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/velixio/paymux/internal/clientip"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/clientip"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // ParseAllowEntry parses one allowlist entry: a CIDR, or a single address

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // evidenceReviewDelay is how long a dispute stays under review after evidence

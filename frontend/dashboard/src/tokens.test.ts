@@ -100,7 +100,7 @@ test("link buttons use the on-primary text colour, not the link colour", () => {
   // The generic in-app link colour must not apply to a.btn ...
   expect(work).toMatch(/a:not\(\.navigation-item\)[^{]*:not\(\.btn\)/);
   // ... and a.btn sets its own text and background from the tokens.
-  const rule = shell.match(/\.paymux-react a\.btn\s*\{([^}]*)\}/)?.[1] ?? "";
+  const rule = shell.match(/\.xpay-react a\.btn\s*\{([^}]*)\}/)?.[1] ?? "";
   expect(rule).toContain("color: var(--primary-foreground)");
   expect(rule).toContain("background: var(--primary)");
 });
@@ -151,13 +151,13 @@ test("the server page stays hidden while the workspace loads, with a fallback", 
   const dash = read("../../../web/static/css/dash.css");
   const rule =
     dash.match(
-      /#paymux-react-root \+ #paymux-server-page\s*\{([^}]*)\}/,
+      /#xpay-react-root \+ #xpay-server-page\s*\{([^}]*)\}/,
     )?.[1] ?? "";
   expect(rule).toContain("visibility: hidden");
   // Shown anyway after 2 s when the script is blocked or slow.
-  expect(rule).toMatch(/animation: paymux-server-reveal 0s 2s forwards/);
+  expect(rule).toMatch(/animation: xpay-server-reveal 0s 2s forwards/);
   expect(dash).toMatch(
-    /@keyframes paymux-server-reveal\s*\{\s*to\s*\{\s*visibility: visible;/,
+    /@keyframes xpay-server-reveal\s*\{\s*to\s*\{\s*visibility: visible;/,
   );
 });
 
@@ -180,9 +180,9 @@ test("loading placeholders are neutral and wait 150 ms before showing", () => {
     work.match(
       /\.workspace-loading,\s*\.revenue-chart-loading\s*\{([^}]*)\}/,
     )?.[1] ?? "";
-  expect(rule).toMatch(/animation: paymux-delayed-show 0s 150ms both/);
+  expect(rule).toMatch(/animation: xpay-delayed-show 0s 150ms both/);
   expect(work).toMatch(
-    /@keyframes paymux-delayed-show\s*\{\s*from\s*\{\s*opacity: 0;/,
+    /@keyframes xpay-delayed-show\s*\{\s*from\s*\{\s*opacity: 0;/,
   );
 });
 

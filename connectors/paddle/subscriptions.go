@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Recurring billing through Paddle subscriptions (provider_managed). Paddle is
-// the merchant of record: it charges, retries and emails the customer; Paymux
+// the merchant of record: it charges, retries and emails the customer; xPay
 // creates the checkout, mirrors the subscription from webhooks and cancels it.
 //
 // CreateSubscriptionCheckout creates a transaction whose one item is a
@@ -103,7 +103,7 @@ func (p *paddle) recurringPrice(name, desc, amount, currency, interval string, f
 		"description":   desc,
 		"name":          name,
 		"unit_price":    map[string]string{"amount": amount, "currency_code": currency},
-		"tax_mode":      "internal", // the customer pays the amount Paymux asked for
+		"tax_mode":      "internal", // the customer pays the amount xPay asked for
 		"billing_cycle": map[string]any{"interval": interval, "frequency": frequency},
 	}
 }
@@ -122,7 +122,7 @@ func (p *paddle) CreateSubscriptionCheckout(ctx context.Context, req connector.S
 		return connector.CheckoutResult{}, err
 	}
 	name := title(req.Description, "Subscription")
-	price := p.recurringPrice(name, "Paymux subscription "+req.ProviderRef, amount, req.Currency, req.Interval, req.IntervalCount)
+	price := p.recurringPrice(name, "xPay subscription "+req.ProviderRef, amount, req.Currency, req.Interval, req.IntervalCount)
 	price["product"] = map[string]any{"name": name, "tax_category": p.cfg.TaxCategory}
 	if req.StartAt > 0 {
 		if d := time.UnixMilli(req.StartAt).Sub(p.deps.Now()); d > 0 {
@@ -221,7 +221,7 @@ func (p *paddle) UpdateSubscriptionAmount(ctx context.Context, ref connector.Sub
 	if err != nil {
 		return err
 	}
-	price := p.recurringPrice(firstNonEmpty(it.Name, "Subscription"), firstNonEmpty(it.Description, "Paymux subscription"), amt, cur,
+	price := p.recurringPrice(firstNonEmpty(it.Name, "Subscription"), firstNonEmpty(it.Description, "xPay subscription"), amt, cur,
 		it.BillingCycle.Interval, it.BillingCycle.Frequency)
 	price["product_id"] = it.ProductID
 	in := map[string]any{

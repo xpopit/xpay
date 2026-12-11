@@ -21,8 +21,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 const (
@@ -82,7 +82,7 @@ var info = connector.Info{
 	// Each execution session needs its own notice, retries included.
 	PreDebitPerAttempt: true,
 	// Zoho's help pages: the Rs 1 that authorises a future-dated mandate "will be
-	// settled in your next payout", so Zoho does not reverse it; Paymux refunds it.
+	// settled in your next payout", so Zoho does not reverse it; xPay refunds it.
 	RefundsVerificationDebit: false,
 	MandateSetupAmount:       100, // the Rs 1 verification debit of a registration without a charge due (trials)
 	// Rs 1, as the verification debit shows Zoho takes; Zoho publishes no other minimum (see docs/provider-verification.md).
@@ -211,7 +211,7 @@ func (m *methodField) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// methodName maps Zoho's payment method types to the names Paymux uses.
+// methodName maps Zoho's payment method types to the names xPay uses.
 func methodName(t methodField) string {
 	switch strings.ToLower(t.Type) {
 	case "net_banking", "netbanking":
@@ -225,8 +225,8 @@ type metaItem struct {
 	Value string `json:"value"`
 }
 
-// metaRef is the key under which Paymux's own reference rides on a refund.
-const metaRef = "paymux_ref"
+// metaRef is the key under which xPay's own reference rides on a refund.
+const metaRef = "xpay_ref"
 
 type paymentEntity struct {
 	PaymentID      string         `json:"payment_id"`
@@ -256,8 +256,8 @@ type refundEntity struct {
 	MetaData    []metaItem `json:"meta_data"`
 }
 
-// ref is the Paymux reference of a refund: the one stored in its meta_data when
-// the refund was made through Paymux, else Zoho's own reference_number.
+// ref is the xPay reference of a refund: the one stored in its meta_data when
+// the refund was made through xPay, else Zoho's own reference_number.
 func (r refundEntity) ref() string {
 	for _, m := range r.MetaData {
 		if m.Key == metaRef && m.Value != "" {
@@ -589,7 +589,7 @@ func (z *zoho) FetchPayment(ctx context.Context, ref connector.PaymentRef) (conn
 		}
 		return snap, err
 	}
-	// A debit made through a mandate is known by Paymux's reference only: its
+	// A debit made through a mandate is known by xPay's reference only: its
 	// execution session was remembered when it was made.
 	if ref.ProviderRef != "" {
 		if sid := z.kvGet(ctx, "zoho:execd:"+ref.ProviderRef); sid != "" {
@@ -630,7 +630,7 @@ func (z *zoho) Refund(ctx context.Context, req connector.RefundRequest) (connect
 		return connector.RefundSnapshot{}, err
 	}
 	// Zoho documents no idempotency for refunds, so a retried refund is looked up
-	// first: the payment lists its refunds with their meta_data, where Paymux's
+	// first: the payment lists its refunds with their meta_data, where xPay's
 	// reference was stored.
 	var pay struct {
 		Payment paymentEntity `json:"payment"`

@@ -170,7 +170,7 @@ test("auth page is never persisted as a tab", async () => {
   expect(document.querySelector(".auth-workspace")).not.toBeNull();
   expect(document.querySelector(".app-shell")).toBeNull();
   expect(
-    Object.keys(localStorage).filter((k) => k.startsWith("paymux-tabs:")),
+    Object.keys(localStorage).filter((k) => k.startsWith("xpay-tabs:")),
   ).toEqual([]);
 });
 

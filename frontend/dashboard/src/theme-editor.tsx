@@ -9,7 +9,7 @@ import {
 } from "./theme-derive";
 import { writeStyle } from "./theme-style";
 
-const STYLE_ID = "paymux-theme-preview";
+const STYLE_ID = "xpay-theme-preview";
 const HEX = /^#[0-9a-f]{6}$/i;
 const PAIR_LABELS: Record<string, string> = {
   "--foreground|--background": "Text on the page",

@@ -1,6 +1,6 @@
 # Payment Invariants
 
-*Written 2026-12-07. These invariants are binding for every change that touches money, payment evidence, or settlement in this repository — the legacy PayMux monolith in the root and the new Rust platform under `xpay-platform/`. The settlement boundary is defined in [MASTER-PROMPT](MASTER-PROMPT-XPAY-PLATFORM.md) §22 and [ARCHITECTURE](../xpay-platform/docs/ARCHITECTURE.md); the gates that verify these invariants are listed in [QA-PLAN](QA-PLAN.md). Note: MASTER-PROMPT's SurrealDB/Redis/JetStream/NATS stack clauses (§2, §16, §22, §23, §33, §37) are superseded by the 2026-12-06 owner decision recorded in [.planning/DECISIONS-REQUIRED.md](../.planning/DECISIONS-REQUIRED.md) — SQLite + PostgreSQL only; the settlement rules themselves still apply.*
+*Written 2026-12-07. These invariants are binding for every change that touches money, payment evidence, or settlement in this repository — the legacy xPay monolith in the root and the new Rust platform under `xpay-platform/`. The settlement boundary is defined in [MASTER-PROMPT](MASTER-PROMPT-XPAY-PLATFORM.md) §22 and [ARCHITECTURE](../xpay-platform/docs/ARCHITECTURE.md); the gates that verify these invariants are listed in [QA-PLAN](QA-PLAN.md). Note: MASTER-PROMPT's SurrealDB/Redis/JetStream/NATS stack clauses (§2, §16, §22, §23, §33, §37) are superseded by the 2026-12-06 owner decision recorded in [.planning/DECISIONS-REQUIRED.md](../.planning/DECISIONS-REQUIRED.md) — SQLite + PostgreSQL only; the settlement rules themselves still apply.*
 
 ## Trust rule (read first)
 
@@ -68,7 +68,7 @@ One merchant's data, balances, webhooks and references are never readable or wri
 
 Outbound webhooks are signed with per-endpoint secrets (stored encrypted, rotatable); delivery is at-least-once with safe retries, so receivers must deduplicate; delivery state is independent of payment state — a failed webhook never changes a payment, and a successful payment never implies delivery.
 
-- Anchors: `internal/outbound/endpoints.go` and `internal/outbound/endpoints_test.go`; delivery rules in [webhooks](webhooks.md); "Do not infer webhook delivery from payment success" in `docs/design/paymux/README.md:34`.
+- Anchors: `internal/outbound/endpoints.go` and `internal/outbound/endpoints_test.go`; delivery rules in [webhooks](webhooks.md); "Do not infer webhook delivery from payment success" in `docs/design/xpay/README.md:34`.
 - Verified by: G18 (Webhook Delivery and Retry).
 
 ### 9. Immutable audit evidence

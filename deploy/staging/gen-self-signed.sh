@@ -4,7 +4,7 @@
 #   deploy/staging/gen-self-signed.sh pay.staging.example.test /path/to/out
 #
 # Writes fullchain.pem, privkey.pem (mode 0600) and staging-ca.pem into the
-# output directory. Paths match deploy/nginx/paymux.example.com.conf, which
+# output directory. Paths match deploy/nginx/xpay.example.com.conf, which
 # expects ssl_certificate / ssl_certificate_key. Import staging-ca.pem into the
 # test devices' trust stores (or use --insecure) so the browser accepts it.
 set -eu

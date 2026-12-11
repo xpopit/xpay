@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // active returns a charged, active UPI subscription (period 0 paid at t0).
@@ -24,7 +24,7 @@ func active(t *testing.T, e *env, mut func(*subscriptions.CreateInput)) store.Su
 }
 
 // A provider with no API to revoke a mandate (Zoho) answers ErrUnsupported; the
-// job is then done, not retried: Paymux stops presenting debits on its own.
+// job is then done, not retried: xPay stops presenting debits on its own.
 func TestRevokeUnsupportedByTheProviderIsNotRetried(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		e := newEnv(t, db, t0)
@@ -284,7 +284,7 @@ func TestUpdatePaymentMethod(t *testing.T) {
 		if got.MandateID != pm.ID || e.mandate(old).Status != "revoked" || len(e.r.revoked) != 1 {
 			t.Errorf("after swap: %+v revoked=%v", got, e.r.revoked)
 		}
-		// Provider-managed subscriptions cannot do this through Paymux.
+		// Provider-managed subscriptions cannot do this through xPay.
 		e.routeTo("razorpay")
 		mc := e.mustCreate(func(i *subscriptions.CreateInput) { i.Method = "" })
 		e.setSubStatus(mc.Subscription.ID, "active")

@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/logging"
-	"github.com/velixio/paymux/internal/metrics"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/logging"
+	"github.com/xpopit/xpay/internal/metrics"
 )
 
 // requestTimeout bounds every route but the exports (a variable for the tests).

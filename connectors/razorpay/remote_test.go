@@ -6,10 +6,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/velixio/paymux/connectors/remote"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
-	"github.com/velixio/paymux/pkg/connector/wire"
+	"github.com/xpopit/xpay/connectors/remote"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector/wire"
 )
 
 // The Razorpay connector, served by a remote-connector service (the wire

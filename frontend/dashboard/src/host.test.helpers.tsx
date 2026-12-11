@@ -25,13 +25,13 @@ export function pageHtml(
     .map((w) => `<div class="dev-banner">${w}</div>`)
     .join("");
   const root = opts.dashboardTheme
-    ? `<div id="paymux-react-root" data-dashboard-theme="${opts.dashboardTheme}"${opts.themeVersion ? ` data-dashboard-theme-version="${opts.themeVersion}"` : ""}></div>`
+    ? `<div id="xpay-react-root" data-dashboard-theme="${opts.dashboardTheme}"${opts.themeVersion ? ` data-dashboard-theme-version="${opts.themeVersion}"` : ""}></div>`
     : "";
-  return `<title>${title} - xPay</title>${root}<div id="paymux-server-page"><header class="dash-head"><span class="muted">u@example.com (admin)</span><form class="modeform" method="post" action="/dashboard/mode"><span class="mode">live mode</span><input type="hidden" name="csrf" value="tok"><button name="mode" value="test">Switch to test</button></form></header>${banners}<nav class="dash-nav">${opts.nav ?? NAV}</nav><section class="dash-main">${body}</section></div>`;
+  return `<title>${title} - xPay</title>${root}<div id="xpay-server-page"><header class="dash-head"><span class="muted">u@example.com (admin)</span><form class="modeform" method="post" action="/dashboard/mode"><span class="mode">live mode</span><input type="hidden" name="csrf" value="tok"><button name="mode" value="test">Switch to test</button></form></header>${banners}<nav class="dash-nav">${opts.nav ?? NAV}</nav><section class="dash-main">${body}</section></div>`;
 }
 export const loginHtml =
-  '<title>Sign in - xPay</title><div id="paymux-server-page"><form action="/dashboard/login"><input name="csrf" value="t"></form></div>';
-export const storageName = "paymux-tabs:u@example.com (admin):live mode";
+  '<title>Sign in - xPay</title><div id="xpay-server-page"><form action="/dashboard/login"><input name="csrf" value="t"></form></div>';
+export const storageName = "xpay-tabs:u@example.com (admin):live mode";
 
 type Handler = (call: number) => string;
 export let handlers: Record<string, Handler>;

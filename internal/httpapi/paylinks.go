@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/paylinks"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/paylinks"
 )
 
 func (a *API) linksEnabled(w http.ResponseWriter, r *http.Request) bool {

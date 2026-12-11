@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/inbound"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/inbound"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // idConn is a connector that may derive a webhook's event id from the request
@@ -29,7 +29,7 @@ func (c *idConn) ParseWebhook(context.Context, connector.WebhookRequest) ([]conn
 }
 func (c *idConn) WebhookEventID(connector.WebhookRequest) (string, bool) { return c.id, c.idOK }
 
-// L3: the inbound request must never make Paymux call the provider. A connector
+// L3: the inbound request must never make xPay call the provider. A connector
 // that can name the event from the request alone is asked for that, and
 // ParseWebhook (which may fetch, for an unsigned notice) is left to the
 // background job.

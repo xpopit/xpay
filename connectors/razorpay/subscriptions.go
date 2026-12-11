@@ -8,11 +8,11 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Razorpay Subscriptions (provider_managed billing). Razorpay owns the
-// schedule, pre-debit notices and retries; Paymux creates the subscription,
+// schedule, pre-debit notices and retries; xPay creates the subscription,
 // mirrors its state from webhooks and cancels or re-prices it on request.
 //
 // From Razorpay's documentation: total_count times the interval may not exceed
@@ -79,7 +79,7 @@ func (r *razorpay) planFor(ctx context.Context, p planInfo) (string, error) {
 	in := map[string]any{
 		"period": p.Period, "interval": p.Interval,
 		"item": map[string]any{
-			"name":     fmt.Sprintf("Paymux %s %d every %d %s", p.Currency, p.Amount, p.Interval, p.Period),
+			"name":     fmt.Sprintf("xPay %s %d every %d %s", p.Currency, p.Amount, p.Interval, p.Period),
 			"amount":   p.Amount,
 			"currency": p.Currency,
 		},

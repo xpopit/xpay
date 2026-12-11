@@ -12,15 +12,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/billing"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/routing"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/billing"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/routing"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // CreateInput is the input of Create. Amount is in minor units per period.

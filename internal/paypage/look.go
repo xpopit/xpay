@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 // A request's theme and language depend on its app, which a handler only

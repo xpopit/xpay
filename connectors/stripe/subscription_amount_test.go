@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // subWithItem is a subscription whose single item carries the inline price.
@@ -17,7 +17,7 @@ func subWithItem() map[string]any {
 }
 
 // A new amount is a new inline price on the subscription item, effective from
-// the next invoice: no proration (Paymux decides that itself).
+// the next invoice: no proration (xPay decides that itself).
 func TestUpdateSubscriptionAmountSwapsTheItemPriceWithoutProration(t *testing.T) {
 	f := newFake()
 	f.reply("GET /v1/subscriptions/sub_1N1", 200, subWithItem())

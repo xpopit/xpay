@@ -4,17 +4,17 @@ import (
 	"encoding/json"
 	"testing"
 
-	_ "github.com/velixio/paymux/connectors/payu"
-	_ "github.com/velixio/paymux/connectors/stripe"
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	_ "github.com/xpopit/xpay/connectors/payu"
+	_ "github.com/xpopit/xpay/connectors/stripe"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
-// AUDIT: the Paymux account mode is not bound to the provider credentials'
+// AUDIT: the xPay account mode is not bound to the provider credentials'
 // mode. A LIVE-mode account can be created with PayU's sandbox switch on, or
-// with a Stripe test key, so a live Paymux payment is "succeeded" by a sandbox
+// with a Stripe test key, so a live xPay payment is "succeeded" by a sandbox
 // payment made with a public test card (no money moves). The simulator is
 // refused in live mode; real connectors are not checked at all.
 func TestAuditPayLiveAccountRefusesSandboxCredentials(t *testing.T) {

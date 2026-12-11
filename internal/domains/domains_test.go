@@ -53,7 +53,7 @@ func TestBaseHostServesEverything(t *testing.T) {
 
 func TestCustomHostOnlyCustomerRoutes(t *testing.T) {
 	r := newRouter()
-	for _, p := range []string{"/pay/pay_1", "/return/pa_1/REF", "/i/inv_1", "/i/inv_1.pdf", "/s/sub_1", "/assets/css/app.css", "/.well-known/paymux/tok"} {
+	for _, p := range []string{"/pay/pay_1", "/return/pa_1/REF", "/i/inv_1", "/i/inv_1.pdf", "/s/sub_1", "/assets/css/app.css", "/.well-known/xpay/tok"} {
 		if w := do(r, "pay.voicestudio.example", p); w.Code != 200 || w.Body.String() != "cust:app_vs" {
 			t.Errorf("%s: %d %q", p, w.Code, w.Body.String())
 		}
@@ -66,7 +66,7 @@ func TestCustomHostOnlyCustomerRoutes(t *testing.T) {
 }
 
 func TestPendingDomainServesCustomerRoutes(t *testing.T) {
-	if w := do(newRouter(), "pay.pending.example", "/.well-known/paymux/tok"); w.Code != 200 {
+	if w := do(newRouter(), "pay.pending.example", "/.well-known/xpay/tok"); w.Code != 200 {
 		t.Fatalf("pending domain verification route: %d", w.Code)
 	}
 }

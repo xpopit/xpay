@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 var bg = context.Background()
@@ -70,8 +70,8 @@ func TestCheckoutCreatesAStripeSessionAndRedirects(t *testing.T) {
 		"mode": "payment", "client_reference_id": "pay_ref_01", "line_items[0][quantity]": "1",
 		"line_items[0][price_data][currency]": "inr", "line_items[0][price_data][unit_amount]": "49900",
 		"line_items[0][price_data][product_data][name]": "Pro plan", "customer_email": "asha@example.com",
-		"metadata[paymux_ref]": "pay_ref_01", "metadata[paymux_payment]": "pay_01", "metadata[paymux_attempt]": "att_01",
-		"payment_intent_data[metadata][paymux_ref]": "pay_ref_01",
+		"metadata[xpay_ref]": "pay_ref_01", "metadata[xpay_payment]": "pay_01", "metadata[xpay_attempt]": "att_01",
+		"payment_intent_data[metadata][xpay_ref]": "pay_ref_01",
 		"success_url": "https://pay.example.com/return/acc/pay_ref_01?session_id={CHECKOUT_SESSION_ID}",
 		"cancel_url":  "https://pay.example.com/return/acc/pay_ref_01?stripe_canceled=1",
 	}

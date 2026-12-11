@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
-// Holding payments for Paymux's decision. Written from Whop's OpenAPI spec;
+// Holding payments for xPay's decision. Written from Whop's OpenAPI spec;
 // not sandbox-verified yet (see the package comment).
 //
 // A payment rule with action "review" makes Whop authorize an eligible card
@@ -23,10 +23,10 @@ var (
 )
 
 const (
-	holdRuleName = "Paymux: hold for review"
-	// holdMetaKey and holdMetaValue mark the one rule Paymux manages, so it is
+	holdRuleName = "xPay: hold for review"
+	// holdMetaKey and holdMetaValue mark the one rule xPay manages, so it is
 	// found again whatever its name or id, and no other rule is ever touched.
-	holdMetaKey   = "paymux"
+	holdMetaKey   = "xpay"
 	holdMetaValue = "hold"
 	maxRulePages  = 5
 )
@@ -70,7 +70,7 @@ func (w *whop) settleHold(ctx context.Context, ref connector.PaymentRef, action 
 		in = map[string]any{}
 	}
 	err := w.do(ctx, "POST", path, nil, in, nil,
-		map[string]string{"Idempotency-Key": "paymux-" + action + "-" + ref.ProviderPaymentID + "-" + rand.Text()})
+		map[string]string{"Idempotency-Key": "xpay-" + action + "-" + ref.ProviderPaymentID + "-" + rand.Text()})
 	if err != nil {
 		if !errors.Is(err, connector.ErrRejected) {
 			return connector.PaymentSnapshot{}, err
@@ -94,11 +94,11 @@ type paymentRule struct {
 	Metadata map[string]string `json:"metadata"`
 }
 
-func (r paymentRule) isPaymuxHold() bool {
+func (r paymentRule) isxPayHold() bool {
 	return r.Action == "review" && r.Metadata[holdMetaKey] == holdMetaValue && r.Status != "deleted"
 }
 
-// holdRules lists the account's Paymux hold rules, active ones first. Active
+// holdRules lists the account's xPay hold rules, active ones first. Active
 // and inactive rules are asked for one status at a time, since the default
 // status filter of GET /payment_rules is not stated in the spec.
 func (w *whop) holdRules(ctx context.Context) (active, inactive []paymentRule, err error) {
@@ -116,7 +116,7 @@ func (w *whop) holdRules(ctx context.Context) (active, inactive []paymentRule, e
 				return nil, nil, err
 			}
 			for _, r := range list.Data {
-				if !r.isPaymuxHold() || r.Status != status {
+				if !r.isxPayHold() || r.Status != status {
 					continue
 				}
 				if status == "active" {
@@ -135,7 +135,7 @@ func (w *whop) holdRules(ctx context.Context) (active, inactive []paymentRule, e
 }
 
 // SetHold turns holding of every new payment on or off by keeping exactly one
-// active Paymux rule: on finds the rule marked {"paymux":"hold"} (activating it
+// active xPay rule: on finds the rule marked {"xpay":"hold"} (activating it
 // when inactive) or creates it; off deactivates it. The rule is never deleted,
 // so the payments it decided keep naming it.
 //
@@ -154,7 +154,7 @@ func (w *whop) SetHold(ctx context.Context, on bool) (connector.HoldState, error
 				return connector.HoldState{}, err
 			}
 		}
-		return connector.HoldState{On: false, Detail: "holding is off: no active Paymux rule on the Whop account"}, nil
+		return connector.HoldState{On: false, Detail: "holding is off: no active xPay rule on the Whop account"}, nil
 	}
 	var keep string
 	switch {
@@ -219,8 +219,8 @@ func (w *whop) setRuleActive(ctx context.Context, id string, active bool) error 
 	return fmt.Errorf("whop: %s payment rule %s: %w", verb, id, err)
 }
 
-// HoldState reports whether an active Paymux rule exists on the account, so
-// Paymux notices when someone switched it off (or on) in the Whop dashboard.
+// HoldState reports whether an active xPay rule exists on the account, so
+// xPay notices when someone switched it off (or on) in the Whop dashboard.
 func (w *whop) HoldState(ctx context.Context) (connector.HoldState, error) {
 	active, inactive, err := w.holdRules(ctx)
 	if err != nil {
@@ -232,5 +232,5 @@ func (w *whop) HoldState(ctx context.Context) (connector.HoldState, error) {
 	case len(inactive) > 0:
 		return connector.HoldState{Detail: "Whop payment rule " + inactive[0].ID + " is inactive"}, nil
 	}
-	return connector.HoldState{Detail: "no Paymux payment rule on the Whop account"}, nil
+	return connector.HoldState{Detail: "no xPay payment rule on the Whop account"}, nil
 }

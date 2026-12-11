@@ -1,4 +1,4 @@
-# Staging TLS for the Paymux hub (deploy/docker-compose.staging.yml publishes
+# Staging TLS for the xPay hub (deploy/docker-compose.staging.yml publishes
 # the hub on 127.0.0.1:18081).
 #
 # Local staging has no public DNS, so this file uses Caddy's *internal* CA
@@ -42,7 +42,7 @@ pay.staging.example.test {
 		max_size 40MB
 	}
 
-	# The staging hub (deploy/docker-compose.staging.yml, PAYMUX_STAGING_PORT).
+	# The staging hub (deploy/docker-compose.staging.yml, XPAY_STAGING_PORT).
 	reverse_proxy 127.0.0.1:18081 {
 		header_up X-Forwarded-For {remote_host}
 		health_uri /healthz

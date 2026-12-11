@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var nonceRE = regexp.MustCompile(`name="nonce" value="([^"]+)"`)

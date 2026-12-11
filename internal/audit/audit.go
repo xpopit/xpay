@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // ActorType says who performed an action.

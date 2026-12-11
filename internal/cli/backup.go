@@ -9,23 +9,23 @@ import (
 	"log/slog"
 	"text/tabwriter"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
-const backupUsage = "usage: paymux backup --to <file>"
+const backupUsage = "usage: xpay backup --to <file>"
 
-const dbUsage = "usage: paymux db copy --from <database-url> --to <database-url> [--force]"
+const dbUsage = "usage: xpay db copy --from <database-url> --to <database-url> [--force]"
 
 func lockedHint(err error) string {
 	if errors.Is(err, store.ErrLocked) {
-		return "\nstop \"paymux serve\" first: a SQLite database is locked by the running server"
+		return "\nstop \"xpay serve\" first: a SQLite database is locked by the running server"
 	}
 	return ""
 }
 
-// runBackup handles "paymux backup --to <file>". With SQLite it writes a
+// runBackup handles "xpay backup --to <file>". With SQLite it writes a
 // consistent standalone copy (VACUUM INTO); PostgreSQL is backed up with
 // pg_dump and the command says so.
 func runBackup(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
@@ -40,7 +40,7 @@ func runBackup(ctx context.Context, args []string, env func(string) (string, boo
 		return 2
 	}
 	fail := func(err error) int {
-		fmt.Fprintf(stderr, "paymux backup: %v%s\n", err, lockedHint(err))
+		fmt.Fprintf(stderr, "xpay backup: %v%s\n", err, lockedHint(err))
 		return 1
 	}
 	cfg, err := config.Load(env)
@@ -59,7 +59,7 @@ func runBackup(ctx context.Context, args []string, env func(string) (string, boo
 	return 0
 }
 
-// runDB handles "paymux db copy": copy every table from one database to
+// runDB handles "xpay db copy": copy every table from one database to
 // another, across dialects, and verify row counts and checksums.
 func runDB(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "copy" {
@@ -79,7 +79,7 @@ func runDB(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	fail := func(err error) int {
-		fmt.Fprintf(stderr, "paymux db copy: %v%s\n", err, lockedHint(err))
+		fmt.Fprintf(stderr, "xpay db copy: %v%s\n", err, lockedHint(err))
 		return 1
 	}
 	if *from == *to {

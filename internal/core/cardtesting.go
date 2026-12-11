@@ -9,11 +9,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Card-testing flags. FlagCardTesting marks a payment that stopped taking new
@@ -63,7 +63,7 @@ func (s *Service) intPolicy(ctx context.Context, q store.Queryer, appID, key str
 // pending.
 func isDecline(snap Snapshot) bool {
 	if snap.Voided {
-		return false // Paymux released the hold: no card was declined
+		return false // xPay released the hold: no card was declined
 	}
 	return snap.Status == state.AttemptFailed || snap.FailureCode != "" || snap.FailureMessage != ""
 }

@@ -10,18 +10,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/connectors/remote"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/connectors/remote"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 const secret = "whsec_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 
 var env = map[string]string{
-	"REMOTE_SECRET":     secret,
-	"RAZORPAY_CONFIG":   `{"key_id":"rzp_test_k","key_secret":"s","webhook_secret":"w"}`,
-	"PAYMUX_BASE_URL":   "https://pay.example.com/",
-	"PAYMUX_ACCOUNT_ID": "pa_1",
+	"REMOTE_SECRET":   secret,
+	"RAZORPAY_CONFIG": `{"key_id":"rzp_test_k","key_secret":"s","webhook_secret":"w"}`,
+	"XPAY_BASE_URL":   "https://pay.example.com/",
+	"XPAY_ACCOUNT_ID": "pa_1",
 }
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
@@ -65,7 +65,7 @@ func TestBuildNeedsItsEnvironment(t *testing.T) {
 			t.Errorf("built without %s", k)
 		}
 	}
-	bad := map[string]string{"REMOTE_SECRET": "not base64!", "RAZORPAY_CONFIG": env["RAZORPAY_CONFIG"], "PAYMUX_BASE_URL": "x", "PAYMUX_ACCOUNT_ID": "a"}
+	bad := map[string]string{"REMOTE_SECRET": "not base64!", "RAZORPAY_CONFIG": env["RAZORPAY_CONFIG"], "XPAY_BASE_URL": "x", "XPAY_ACCOUNT_ID": "a"}
 	if _, err := build(func(k string) string { return bad[k] }, quiet()); err == nil {
 		t.Error("accepted a bad secret")
 	}

@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // noResponder hides the DisputeResponder side of a connector: an interface

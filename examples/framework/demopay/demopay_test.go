@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	_ "github.com/velixio/paymux/examples/framework/demopay"
-	"github.com/velixio/paymux/pkg/connector"
+	_ "github.com/xpopit/xpay/examples/framework/demopay"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func TestDemoConnectorRegistersAndRedirects(t *testing.T) {

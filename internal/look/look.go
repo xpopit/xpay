@@ -6,8 +6,8 @@ package look
 import (
 	"context"
 
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 // Look is the theme and language of one page.

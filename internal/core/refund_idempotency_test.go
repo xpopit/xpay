@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
 )
 
 // R-A5 / H-1. Concurrent requests with one Idempotency-Key make one refund and

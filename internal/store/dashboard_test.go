@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 func seedBase(t *testing.T, db *store.DB) {
 	t.Helper()
 	err := db.Write(ctx, func(tx store.Tx) error {
-		if err := store.SeedOrg(ctx, tx, "Paymux", t0); err != nil {
+		if err := store.SeedOrg(ctx, tx, "xPay", t0); err != nil {
 			return err
 		}
 		for _, a := range []store.App{

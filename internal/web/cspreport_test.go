@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 type reportEnv struct {

@@ -177,7 +177,7 @@ test("opened items are remembered and listed first next time", async () => {
     await screen.findByRole("option", { name: /Create payment link/ }),
   );
   await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
-  expect(localStorage.getItem("paymux-recent:u@example.com (admin)")).toContain(
+  expect(localStorage.getItem("xpay-recent:u@example.com (admin)")).toContain(
     "Create payment link",
   );
   ctrlK();

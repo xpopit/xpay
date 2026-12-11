@@ -12,15 +12,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // OTLPOptions configures the optional export of the stored rows to an
-// OpenTelemetry collector (PAYMUX_OTLP_LOGS_ENDPOINT).
+// OpenTelemetry collector (XPAY_OTLP_LOGS_ENDPOINT).
 type OTLPOptions struct {
 	Endpoint string            // the collector's logs URL, e.g. http://collector:4318/v1/logs
 	Headers  map[string]string // sent with every request (an auth token, a tenant)
-	Service  string            // service.name; default "paymux"
+	Service  string            // service.name; default "xpay"
 	Version  string            // service.version
 	// Client sends the requests; the default has a 10 second timeout and, on
 	// purpose, no address guard: the endpoint is set by the operator, who may
@@ -58,7 +58,7 @@ type OTLP struct {
 // NewOTLP builds a shipper. Call Start to begin sending.
 func NewOTLP(o OTLPOptions) *OTLP {
 	if o.Service == "" {
-		o.Service = "paymux"
+		o.Service = "xpay"
 	}
 	if o.QueueSize <= 0 {
 		o.QueueSize = 64
@@ -275,6 +275,6 @@ func (s *OTLP) payload(rows []store.LogRow) map[string]any {
 	}
 	return map[string]any{"resourceLogs": []any{map[string]any{
 		"resource":  map[string]any{"attributes": res},
-		"scopeLogs": []any{map[string]any{"scope": map[string]any{"name": "paymux/dblog"}, "logRecords": records}},
+		"scopeLogs": []any{map[string]any{"scope": map[string]any{"name": "xpay/dblog"}, "logRecords": records}},
 	}}}
 }

@@ -3,7 +3,7 @@ package paylinks
 import (
 	"context"
 
-	"github.com/velixio/paymux/internal/core"
+	"github.com/xpopit/xpay/internal/core"
 )
 
 // FailReissue makes every client-secret reissue fail with err, and returns the

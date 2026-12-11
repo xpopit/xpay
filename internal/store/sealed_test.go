@@ -7,8 +7,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // A master key rotation reseals the columns listed in store/sealed.go. A new

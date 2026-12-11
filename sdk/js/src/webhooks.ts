@@ -16,7 +16,7 @@ function base64(value: string): Uint8Array {
   try {
     const raw = globalThis.atob(value);
     return Uint8Array.from(raw, character => character.charCodeAt(0));
-  } catch { throw new WebhookError("signature", "paymux: webhook secret or signature is not valid base64"); }
+  } catch { throw new WebhookError("signature", "xpay: webhook secret or signature is not valid base64"); }
 }
 function source(bytes: Uint8Array): ArrayBuffer { return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer; }
 
@@ -28,17 +28,17 @@ export class WebhookVerifier {
 
   constructor(secret: string, options: WebhookVerifierOptions = {}) {
     const encoded = secret.startsWith("whsec_") ? secret.slice(6) : secret;
-    const key = base64(encoded); if (!key.byteLength) throw new WebhookError("signature", "paymux: webhook secret is empty");
+    const key = base64(encoded); if (!key.byteLength) throw new WebhookError("signature", "xpay: webhook secret is empty");
     this.toleranceMs = options.toleranceMs ?? 300_000;
-    if (!Number.isFinite(this.toleranceMs) || this.toleranceMs <= 0 || this.toleranceMs > 3_600_000) throw new RangeError("paymux: webhook tolerance must be between zero and one hour");
+    if (!Number.isFinite(this.toleranceMs) || this.toleranceMs <= 0 || this.toleranceMs > 3_600_000) throw new RangeError("xpay: webhook tolerance must be between zero and one hour");
     this.now = options.now ?? Date.now;
     this.key = crypto.subtle.importKey("raw", source(key), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
   }
 
   async verify<T = unknown>(headers: WebhookHeaders, rawBody: string | Uint8Array): Promise<WebhookEvent<T>> {
     const id = header(headers, "webhook-id"), timestamp = header(headers, "webhook-timestamp"), signatures = header(headers, "webhook-signature");
-    if (!id || !timestamp || !signatures) throw new WebhookError("headers", "paymux: missing webhook headers");
-    if (!/^-?\d+$/.test(timestamp) || Math.abs(this.now() - Number(timestamp) * 1000) > this.toleranceMs) throw new WebhookError("timestamp", "paymux: webhook timestamp is invalid or outside tolerance");
+    if (!id || !timestamp || !signatures) throw new WebhookError("headers", "xpay: missing webhook headers");
+    if (!/^-?\d+$/.test(timestamp) || Math.abs(this.now() - Number(timestamp) * 1000) > this.toleranceMs) throw new WebhookError("timestamp", "xpay: webhook timestamp is invalid or outside tolerance");
     const body = typeof rawBody === "string" ? new TextEncoder().encode(rawBody) : rawBody;
     const prefix = new TextEncoder().encode(`${id}.${timestamp}.`);
     const signed = new Uint8Array(prefix.byteLength + body.byteLength); signed.set(prefix); signed.set(body, prefix.byteLength);
@@ -48,9 +48,9 @@ export class WebhookVerifier {
       const [version, encoded] = item.split(",", 2); if (version !== "v1" || !encoded) continue;
       try { if (await crypto.subtle.verify("HMAC", key, source(base64(encoded)), source(signed))) { valid = true; break; } } catch { /* try the next signature */ }
     }
-    if (!valid) throw new WebhookError("signature", "paymux: webhook signature does not match");
-    let payload: any; try { payload = JSON.parse(new TextDecoder().decode(body)); } catch { throw new WebhookError("payload", "paymux: webhook body is not valid JSON"); }
-    if (!payload?.type || payload?.data?.object === undefined) throw new WebhookError("payload", "paymux: webhook event is missing type or data.object");
+    if (!valid) throw new WebhookError("signature", "xpay: webhook signature does not match");
+    let payload: any; try { payload = JSON.parse(new TextDecoder().decode(body)); } catch { throw new WebhookError("payload", "xpay: webhook body is not valid JSON"); }
+    if (!payload?.type || payload?.data?.object === undefined) throw new WebhookError("payload", "xpay: webhook event is missing type or data.object");
     return { ...payload, id } as WebhookEvent<T>;
   }
 }

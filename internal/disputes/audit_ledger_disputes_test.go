@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/disputes"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/disputes"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Audit 2026-10 (ledger lane). Two disputes are open on one payment; one is

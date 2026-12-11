@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 // Options configures the Handler.

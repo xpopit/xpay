@@ -20,11 +20,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 // AddressThreshold is Rs 50,000 in paise: from this amount an Indian buyer's

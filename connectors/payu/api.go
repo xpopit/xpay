@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // errDuplicateToken is the error_code of a refund token reused with the same amount.
@@ -204,7 +204,7 @@ func (d txnDetail) snapshot(txnid string) (connector.PaymentSnapshot, error) {
 }
 
 // methodOf maps PayU's mode (CC, DC, NB, UPI, WALLET, EMI, CASH...) to the method
-// names Paymux uses. An unknown mode is passed on in lower case.
+// names xPay uses. An unknown mode is passed on in lower case.
 func methodOf(mode string) string {
 	switch strings.ToUpper(mode) {
 	case "CC", "DC":
@@ -329,7 +329,7 @@ type actionEntry struct {
 //     as transaction_details.<request_id>.<request_id>;
 //   - by payment (var1 = the PayU id, var2 = "payuid"): every action of the
 //     payment, the capture included, keyed by request id. A refund is picked by
-//     its token, the Paymux refund reference.
+//     its token, the xPay refund reference.
 //
 // An entry is accepted only when its request id (or token) is the one asked for,
 // and only when it is a refund; nothing is guessed at. A lookup by token alone
@@ -446,7 +446,7 @@ func (p *payu) ListPayments(ctx context.Context, tr connector.TimeRange, cur con
 	return pg, nil
 }
 
-// ListRefunds is not supported: PayU exposes no refund listing API that Paymux
+// ListRefunds is not supported: PayU exposes no refund listing API that xPay
 // uses. (A refund made in the dashboard is found by listing a payment's actions
 // with check_action_status, var2=payuid; see FetchRefund.)
 func (p *payu) ListRefunds(context.Context, connector.TimeRange, connector.Cursor) (connector.Page[connector.RefundSnapshot], error) {

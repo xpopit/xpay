@@ -1,4 +1,4 @@
-// Package alertcenter keeps the ops alerts Paymux raises, so that the dashboard
+// Package alertcenter keeps the ops alerts xPay raises, so that the dashboard
 // can list and acknowledge them. It is the notify.Recorder of
 // notify.Alerts: delivery by email and webhook is unchanged.
 package alertcenter
@@ -9,10 +9,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Errors, matched with errors.Is.

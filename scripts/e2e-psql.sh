@@ -4,7 +4,7 @@ set -euo pipefail
 dsn=$1
 shift
 if [[ -n ${E2E_PG_CONTAINER:-} ]]; then
-  exec docker --context "$E2E_DOCKER_CONTEXT" exec "$E2E_PG_CONTAINER" psql -U postgres -d paymux_test "$@"
+  exec docker --context "$E2E_DOCKER_CONTEXT" exec "$E2E_PG_CONTAINER" psql -U postgres -d xpay_test "$@"
 fi
 if command -v psql >/dev/null; then
   PGSERVICEFILE=/dev/null exec psql "$dsn" "$@"

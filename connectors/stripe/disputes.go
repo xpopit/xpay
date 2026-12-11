@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"sort"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type disputeWire struct {

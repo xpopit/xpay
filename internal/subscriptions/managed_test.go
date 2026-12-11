@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/connectors/razorpay"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/connectors/razorpay"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // rzp parses a Razorpay webhook fixture with the real connector, the way the

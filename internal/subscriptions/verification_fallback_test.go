@@ -5,17 +5,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Whether PayU and Zoho reverse the Rs 1 verification debit themselves is not
-// known (their connectors say they do). So Paymux checks: 72 hours after the
-// debit, if the provider has not reversed it, Paymux refunds it explicitly.
+// known (their connectors say they do). So xPay checks: 72 hours after the
+// debit, if the provider has not reversed it, xPay refunds it explicitly.
 // The refund is idempotent and never doubles one the provider or an operator
 // made.
 

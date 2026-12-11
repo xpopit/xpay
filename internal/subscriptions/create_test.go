@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/subscriptions"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/subscriptions"
 )
 
 var t0 = utc(2027, 1, 31, 4, 0) // 09:30 IST: outside the UPI peak windows

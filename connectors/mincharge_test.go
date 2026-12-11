@@ -4,16 +4,16 @@ import (
 	"slices"
 	"testing"
 
-	_ "github.com/velixio/paymux/connectors/cashfree"
-	_ "github.com/velixio/paymux/connectors/payu"
-	_ "github.com/velixio/paymux/connectors/razorpay"
-	_ "github.com/velixio/paymux/connectors/stripe"
-	_ "github.com/velixio/paymux/connectors/zoho"
-	"github.com/velixio/paymux/pkg/connector"
+	_ "github.com/xpopit/xpay/connectors/cashfree"
+	_ "github.com/xpopit/xpay/connectors/payu"
+	_ "github.com/xpopit/xpay/connectors/razorpay"
+	_ "github.com/xpopit/xpay/connectors/stripe"
+	_ "github.com/xpopit/xpay/connectors/zoho"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Info.MinChargeMinor states each provider's smallest charge, from its own
-// documentation, in minor units. Paymux never asks for less.
+// documentation, in minor units. xPay never asks for less.
 func TestBuiltInConnectorsStateTheirMinimumCharge(t *testing.T) {
 	want := map[string]map[string]int64{
 		"razorpay": {"INR": 100},

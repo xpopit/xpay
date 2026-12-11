@@ -3,8 +3,8 @@ package checkout_test
 import (
 	"testing"
 
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // AUDIT (F3 spot-check): the core's own ownership check (snapshotIsOurs) only
@@ -31,11 +31,11 @@ func TestAuditPayCoreAppliesForeignSnapshotThatNamesNoReferenceOrOrder(t *testin
 	})
 }
 
-// AUDIT: nothing stops one provider payment from settling two Paymux payments.
+// AUDIT: nothing stops one provider payment from settling two xPay payments.
 // provider_payment_id is not unique per account (a plain index), and
 // ApplyAttemptSnapshot never asks whether another attempt already holds it.
 // With a connector whose ownership check is fail-open (Zoho, above), one real
-// payment confirms any number of same-amount Paymux payments.
+// payment confirms any number of same-amount xPay payments.
 func TestAuditPayOneProviderPaymentSettlesTwoPayments(t *testing.T) {
 	each(t, func(t *testing.T, e *env) {
 		p1, st1 := startedAttempt(t, e)

@@ -143,7 +143,7 @@ func DeactivatePaymentLink(ctx context.Context, tx Tx, id, reason string, now ti
 }
 
 func claimHash(holder string) string {
-	sum := sha256.Sum256([]byte("paymux-link-claim|" + holder))
+	sum := sha256.Sum256([]byte("xpay-link-claim|" + holder))
 	return hex.EncodeToString(sum[:])
 }
 

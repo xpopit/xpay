@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // ImportRefund books a refund the provider made on its own (from its
@@ -71,7 +71,7 @@ func ImportRefund(ctx context.Context, db *store.DB, c *core.Service, accountID 
 }
 
 // refundPaymentIsOurs accepts both the canonical provider payment id and any
-// account-scoped retry id recorded for the same Paymux attempt.
+// account-scoped retry id recorded for the same xPay attempt.
 func refundPaymentIsOurs(ctx context.Context, db *store.DB, a store.Attempt, providerPaymentID string) (bool, error) {
 	if providerPaymentID == "" || providerPaymentID == a.ProviderPaymentID {
 		return true, nil
@@ -87,7 +87,7 @@ func refundPaymentIsOurs(ctx context.Context, db *store.DB, a store.Attempt, pro
 	return err == nil && matched.ID == a.ID, err
 }
 
-// importProviderRefund handles a refund notification for a refund Paymux has
+// importProviderRefund handles a refund notification for a refund xPay has
 // no row for: it fetches the refund from the provider and books it, or records
 // the notification as unknown when it is not ours or cannot be booked.
 func (s *Service) importProviderRefund(ctx context.Context, ev store.ProviderEventRow, n connector.Notification) error {

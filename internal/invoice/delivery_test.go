@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 func pdfOf(t *testing.T, e *env, blobID string) []byte {
@@ -43,7 +43,7 @@ func TestRenderJobStoresThePDF(t *testing.T) {
 	})
 }
 
-func TestEmailOnlyWhenDeliveryIsPaymuxOrBoth(t *testing.T) {
+func TestEmailOnlyWhenDeliveryIsxPayOrBoth(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		e := newEnv(t, db)
 
@@ -54,11 +54,11 @@ func TestEmailOnlyWhenDeliveryIsPaymuxOrBoth(t *testing.T) {
 			t.Fatalf("delivery=app sent %d emails", e.mailer.count())
 		}
 
-		e.setDelivery("paymux")
+		e.setDelivery("xpay")
 		p, _ := e.pay(118000, "INR", intraB2C, "pa_1")
 		e.runJobs()
 		if e.mailer.count() != 1 {
-			t.Fatalf("delivery=paymux sent %d emails", e.mailer.count())
+			t.Fatalf("delivery=xpay sent %d emails", e.mailer.count())
 		}
 		m := e.mailer.sent[0]
 		inv := only(t, e, p.ID)
@@ -106,7 +106,7 @@ func TestEmailOnlyWhenDeliveryIsPaymuxOrBoth(t *testing.T) {
 func TestFailedSendIsRecordedAndRetried(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		e := newEnv(t, db)
-		e.setDelivery("paymux")
+		e.setDelivery("xpay")
 		e.mailer.err = errors.New("smtp down")
 		p, _ := e.pay(118000, "INR", intraB2C, "pa_1")
 		e.runJobs() // the job fails and is rescheduled with backoff

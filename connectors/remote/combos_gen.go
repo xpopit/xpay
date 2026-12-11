@@ -2,7 +2,7 @@
 
 package remote
 
-import "github.com/velixio/paymux/pkg/connector"
+import "github.com/xpopit/xpay/pkg/connector"
 
 // capabilityBits maps each optional capability to its bit in a compose mask.
 var capabilityBits = map[connector.Capability]int{

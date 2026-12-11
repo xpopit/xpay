@@ -8,13 +8,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Job kinds of the hold schedules.
@@ -25,7 +25,7 @@ const (
 
 // registerHold installs the jobs of held payments on q: the deadline action
 // (every 10 minutes) and the check that every account still holds payments as
-// Paymux wants (every 15 minutes).
+// xPay wants (every 15 minutes).
 func (s *Service) registerHold(q *jobs.Queue) error {
 	q.Register(JobHoldDeadlines, func(ctx context.Context, _ json.RawMessage) error { return s.o.Core.HoldDeadlines(ctx) })
 	q.Register(JobHoldDrift, func(ctx context.Context, _ json.RawMessage) error { return s.CheckHoldDrift(ctx) })
@@ -37,7 +37,7 @@ func (s *Service) registerHold(q *jobs.Queue) error {
 
 // holdSnapshot is ToSnapshot for a connector that can hold payments: its
 // canceled payments are released holds, not declined cards. Its authorized
-// payments are decided by Paymux only on an account set to hold every payment
+// payments are decided by xPay only on an account set to hold every payment
 // (hold_all): a payment the provider held on its own rules (a merchant's
 // review rule at Whop) is left to the merchant there, as is one with no
 // capture deadline.
@@ -46,7 +46,7 @@ func holdSnapshot(live connectors.Live, snap connector.PaymentSnapshot) core.Sna
 	if _, ok := live.Connector.(connector.Capturer); ok {
 		// A hold has a time the provider acts on its own (CaptureBy). An
 		// authorized payment without one is no hold (a Whop crypto payment
-		// waiting for its coins): Paymux does not capture it.
+		// waiting for its coins): xPay does not capture it.
 		out.Holdable = live.Account.HoldAll && snap.CaptureBy > 0
 		out.CaptureBy = snap.CaptureBy
 		out.Voided = snap.Status == connector.PaymentCanceled
@@ -54,7 +54,7 @@ func holdSnapshot(live connectors.Live, snap connector.PaymentSnapshot) core.Sna
 	return out
 }
 
-// applySnapshot applies what the provider says of attempt a and, when Paymux
+// applySnapshot applies what the provider says of attempt a and, when xPay
 // must now capture or void the authorization, does so at the provider and
 // applies the answer. A capture the provider refuses puts the payment in
 // review, held (core.HoldRefusedCapture), so the buyer's app and the operator
@@ -194,7 +194,7 @@ type holdDrift struct {
 }
 
 // CheckHoldDrift compares what each provider account that can hold payments
-// reports (connector.HoldManager) with what Paymux wants (the account's
+// reports (connector.HoldManager) with what xPay wants (the account's
 // hold_all flag) and alerts when someone changed it at the provider.
 func (s *Service) CheckHoldDrift(ctx context.Context) error {
 	var accounts []store.ProviderAccount
@@ -238,7 +238,7 @@ func (s *Service) noteHoldDrift(ctx context.Context, pa store.ProviderAccount, s
 		want, got = "not hold payments", "holds every payment"
 	}
 	err := s.o.Alerts.Raise(ctx, notify.Alert{Severity: notify.SeverityWarning, Kind: "provider.hold_drift",
-		Message: fmt.Sprintf("Provider account %s (%s) should %s for Paymux's review, but at the provider it %s (%s). Someone changed it there; set it again on the provider page.",
+		Message: fmt.Sprintf("Provider account %s (%s) should %s for xPay's review, but at the provider it %s (%s). Someone changed it there; set it again on the provider page.",
 			pa.Name, pa.ID, want, got, st.Detail),
 		Refs: map[string]string{"provider_account": pa.ID}})
 	if err == nil {

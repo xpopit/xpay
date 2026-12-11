@@ -14,15 +14,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/oidc"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/oidc"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Single sign-on (OpenID Connect). A sign-in through the identity provider
 // replaces the password and TOTP steps: the IdP authenticated the person, so
-// Paymux asks nothing more. Users are matched by the provider's (issuer, subject);
+// xPay asks nothing more. Users are matched by the provider's (issuer, subject);
 // a password account is first linked by an admin. Someone not yet known is
 // created only when the e-mail is verified and in an allowed domain, with the
 // default role. Password logins still need TOTP.

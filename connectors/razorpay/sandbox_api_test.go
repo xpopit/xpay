@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 func sandboxConnector(t *testing.T) *razorpay {
@@ -93,7 +93,7 @@ func TestSandboxSubscriptionCreate(t *testing.T) {
 	r := sandboxConnector(t)
 	res, err := r.CreateSubscriptionCheckout(context.Background(), connector.SubscriptionRequest{
 		SubscriptionID: "sub_sbx", ProviderRef: "SBX" + time.Now().Format("150405"), Amount: 49900, Currency: "INR",
-		Interval: "month", IntervalCount: 1, TotalCount: 12, Description: "Paymux sandbox plan",
+		Interval: "month", IntervalCount: 1, TotalCount: 12, Description: "xPay sandbox plan",
 		Customer: connector.Customer{Name: "Sandbox Tester", Email: "sandbox@example.com"},
 	})
 	if err != nil {

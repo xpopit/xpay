@@ -94,7 +94,7 @@ test("editing a theme previews it live and leaving restores the page", async ({
   await expect(page.locator('[data-theme-card="inkwell"]')).toBeVisible();
 
   await page.goto("/dashboard/appearance/themes/inkwell/edit");
-  const preview = page.locator("style#paymux-theme-preview");
+  const preview = page.locator("style#xpay-theme-preview");
   await page.locator('input[name="light_accent"]').fill("#123456");
   await expect.poll(() => preview.textContent()).toContain("--primary:#123456");
   await expect(page.getByRole("table", { name: /contrast/i })).toBeVisible();

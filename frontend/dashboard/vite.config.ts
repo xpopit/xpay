@@ -8,7 +8,7 @@ export default defineConfig({
   base: "/assets/dashboard/",
   plugins: [
     {
-      name: "paymux-development-shell",
+      name: "xpay-development-shell",
       configureServer(server) {
         server.middlewares.use(async (req, res, next) => {
           if (
@@ -66,7 +66,7 @@ export default defineConfig({
         entryFileNames: "main.js",
         chunkFileNames: "[name]-[hash].js",
         // Libraries change far less often than the app: separate, hashed
-        // chunks stay cached across Paymux updates and load in parallel.
+        // chunks stay cached across xPay updates and load in parallel.
         codeSplitting: {
           groups: [
             {

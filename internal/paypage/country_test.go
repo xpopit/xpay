@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // The buyer's country decides how GST is charged (a buyer abroad is an

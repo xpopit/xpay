@@ -9,7 +9,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // The UI draws its controls from Meta. These tests pin every Meta to the
@@ -181,7 +181,7 @@ func TestTimeZoneSetting(t *testing.T) {
 		t.Errorf("levels %v", d.Levels)
 	}
 	if d.Default != `"server"` {
-		t.Errorf("default %s: an upgrade must keep following PAYMUX_TZ", d.Default)
+		t.Errorf("default %s: an upgrade must keep following XPAY_TZ", d.Default)
 	}
 	m, _ := MetaFor("time_zone")
 	if m.Kind != KindEnum {

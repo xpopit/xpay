@@ -32,7 +32,7 @@
 - Accessibility: the cards stay a real `<table>` (CSS `display: block`), so screen readers still get headers. A `data-label::before` label is decoration: mark it with `aria-hidden` semantics by using CSS content only, never extra DOM text.
 - Both themes (light and dark) and custom themes use only existing tokens (`--border`, `--muted-foreground`, and so on). Add no new colours.
 - Never add AI attribution or `Co-authored-by` trailers (`AGENTS.md`).
-- Do not run `make kill` or `make dev` while testing: `make kill` also stops the live Paymux on this machine. Use the e2e hub (`PAYMUX_E2E_PORT=8197`, `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome`, `PAYMUX_E2E_SKIP_FRONTEND_BUILD=1` after the first build).
+- Do not run `make kill` or `make dev` while testing: `make kill` also stops the live xPay on this machine. Use the e2e hub (`XPAY_E2E_PORT=8197`, `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome`, `XPAY_E2E_SKIP_FRONTEND_BUILD=1` after the first build).
 
 ## Review Focus
 
@@ -79,7 +79,7 @@
 - [ ] **Step 1: Write the failing e2e spec** `frontend/dashboard/e2e/phone.spec.ts`. Sign in the way `payment-timeline.spec.ts` does, set the viewport to 390×844, and for each of `payments`, `subscriptions`, `invoices`, `audit`, `logs`, `users` and `account`:
   - assert that no element with `[data-slot="table"]:not([data-phone="scroll"])` has `scrollWidth > clientWidth + 1`;
   - on `payments`, assert that the first row's Amount text (`td[data-label="Amount"]`) is visible inside the viewport.
-- [ ] **Step 2:** Run `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PAYMUX_E2E_PORT=8197 bunx playwright test --config playwright.dashboard.config.ts phone` from `frontend/` and see it fail.
+- [ ] **Step 2:** Run `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome XPAY_E2E_PORT=8197 bunx playwright test --config playwright.dashboard.config.ts phone` from `frontend/` and see it fail.
 - [ ] **Step 3: Implement the CSS and the opt-outs.**
 - [ ] **Step 4:** Run the spec and see it pass. Take 390px screenshots of Payments, Audit and Users in light and dark, and look at them. Take a 1280px screenshot of Payments and compare it with `main`: there should be no change.
 - [ ] **Step 5:** Run the whole dashboard browser suite (`bun run --cwd frontend test:dashboard`). Row navigation and peek must still pass.

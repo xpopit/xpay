@@ -10,10 +10,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/domains"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/domains"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 var hostLabelRE = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
@@ -35,14 +35,14 @@ func validHost(h string) bool {
 }
 
 // DomainChallenge is the DNS TXT record that proves control of d's zone:
-// name _paymux-challenge.<host>, value paymux-verify=<token>.
+// name _xpay-challenge.<host>, value xpay-verify=<token>.
 func DomainChallenge(d store.Domain) (name, value string) {
 	return domains.ChallengeName(d.Host), domains.ChallengeValue(d.Token)
 }
 
 // AddDomain registers a custom domain for an app (status pending). The first
 // domain of an app becomes its primary one. The returned Token is what the
-// activation check looks for at /.well-known/paymux/<token>, and the owner
+// activation check looks for at /.well-known/xpay/<token>, and the owner
 // must also publish the TXT record DomainChallenge returns.
 func (s *Service) AddDomain(ctx context.Context, actor audit.Actor, sc OrgScope, appID, host string) (store.Domain, error) {
 	if err := sc.validate(); err != nil {
@@ -104,7 +104,7 @@ func (s *Service) LookupHost(ctx context.Context, host string) (domains.Domain, 
 }
 
 // VerifyDomainToken reports whether token is the activation token of host. It
-// answers GET /.well-known/paymux/<token> on custom domains.
+// answers GET /.well-known/xpay/<token> on custom domains.
 func (s *Service) VerifyDomainToken(ctx context.Context, host, token string) bool {
 	if token == "" {
 		return false

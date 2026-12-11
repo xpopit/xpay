@@ -1,6 +1,6 @@
 # Features
 
-The complete feature list of Paymux. The [README](../README.md) has the short version.
+The complete feature list of xPay. The [README](../README.md) has the short version.
 
 ## What is built
 
@@ -10,18 +10,18 @@ The complete feature list of Paymux. The [README](../README.md) has the short ve
 - **Hosted pay page.** The customer sees a themed, translated page that asks for billing details only where the rules require them, then goes to the provider.
 - **Payment links.** A shareable page `/l/{slug}` creates a payment for whoever opens it: fixed price or "customer chooses" between a minimum and maximum, reusable or single-use, optional expiry. Created through the API or the dashboard, and served on custom domains too.
 - **Routing.** Rules at app level, then org level, then a catch-all; per-account accepted currencies and purposes; a circuit breaker skips accounts that keep failing.
-- **Custom domains** with on-demand TLS (Caddy asks the hub which hosts to certify) and a domain checklist. A domain is proven by a DNS TXT record (`_paymux-challenge.<host>`) and the activation file, so a name that merely points at the hub cannot be claimed.
+- **Custom domains** with on-demand TLS (Caddy asks the hub which hosts to certify) and a domain checklist. A domain is proven by a DNS TXT record (`_xpay-challenge.<host>`) and the activation file, so a name that merely points at the hub cannot be claimed.
 
 **Money you can reconcile**
 
-- **One ledger.** A state change, its ledger entries and its events commit in one transaction (transactional outbox). A provider webhook is only a hint: Paymux re-fetches the truth before changing anything.
+- **One ledger.** A state change, its ledger entries and its events commit in one transaction (transactional outbox). A provider webhook is only a hint: xPay re-fetches the truth before changing anything.
 - **Disputes.** Inbox with due dates, evidence upload and accept/submit for providers that support it, manual entry for those that do not, credit notes for lost disputes.
 - **Daily reconciliation** against each provider's own records, with an items list to resolve, a "run now" button and settlements.
 - **Subscriptions.** Provider-managed billing (Razorpay, Whop) and merchant-triggered billing on UPI/card/e-mandate mandates (PayU, Zoho) with dunning, pre-debit notices by provider and by e-mail, and the RBI/NPCI limits.
 
 **India**
 
-- **GST invoicing.** Tax invoices and credit notes with gapless numbering per fiscal year, CGST/SGST or IGST, LUT exports, FX rates, hosted copies, e-mail delivery and GST reports as CSV. Prices can include tax or exclude it (the amount you send is then the taxable value and Paymux adds the GST). PDFs can be digitally signed (PAdES) with a PKCS#12 certificate uploaded on the tax entity. Tax exceptions raise ops alerts, and the credit-note cutoff and the B2CL threshold are settings.
+- **GST invoicing.** Tax invoices and credit notes with gapless numbering per fiscal year, CGST/SGST or IGST, LUT exports, FX rates, hosted copies, e-mail delivery and GST reports as CSV. Prices can include tax or exclude it (the amount you send is then the taxable value and xPay adds the GST). PDFs can be digitally signed (PAdES) with a PKCS#12 certificate uploaded on the tax entity. Tax exceptions raise ops alerts, and the credit-note cutoff and the B2CL threshold are settings.
 - **State, country and address capture** on the pay page per the GST rules; a buyer abroad makes the sale an export.
 
 **Operations**
@@ -38,10 +38,10 @@ The complete feature list of Paymux. The [README](../README.md) has the short ve
 
 **Databases and deployment**
 
-- **SQLite or Postgres**, the same code and the same tests on both (`PAYMUX_DATABASE_URL`). SQLite backs up continuously with Litestream; Postgres with `pg_dump` or WAL archiving.
+- **SQLite or Postgres**, the same code and the same tests on both (`XPAY_DATABASE_URL`). SQLite backs up continuously with Litestream; Postgres with `pg_dump` or WAL archiving.
 - **Deploy kit** in [`deploy/`](../deploy): Caddyfile with on-demand TLS, an nginx site for a proxy on another device (`deploy/nginx/`), a hardened systemd unit, a Litestream config and a distroless Docker image (`Dockerfile`, non-root, static). `scripts/release.sh` builds linux and darwin archives for amd64 and arm64 with `SHA256SUMS` and optional cosign signatures; GitHub Actions workflows run the CI gate and tagged releases.
 
 **Extending**
 
 - **Connectors.** A connector is a Go package against the small public SDK in `pkg/connector`, with a conformance kit and fuzz harness. Or run it **out of process** in any language: the `remote` connector speaks a signed HTTP protocol (`pkg/connector/wire`).
-- **Hooks and framework mode.** Write a small `main` that calls `framework.Main` and register Go hooks (`OnPaymentSucceeded`, `OnRefundSucceeded`, `OnDisputeOpened`, `OnSubscriptionRenewed`, `OnInvoiceIssued`, `OnRoute`) that run after commit and cannot affect money. `paymux build --with` adds modules to the stock binary without writing a `main`.
+- **Hooks and framework mode.** Write a small `main` that calls `framework.Main` and register Go hooks (`OnPaymentSucceeded`, `OnRefundSucceeded`, `OnDisputeOpened`, `OnSubscriptionRenewed`, `OnInvoiceIssued`, `OnRoute`) that run after commit and cannot affect money. `xpay build --with` adds modules to the stock binary without writing a `main`.

@@ -48,7 +48,7 @@ describe("public documentation catalog", () => {
       "/docs/glossary",
     );
     expect(documentLink("openapi.yaml", "docs/api-guide.md")).toBe(
-      "https://github.com/velixio/paymux/blob/main/docs/openapi.yaml",
+      "https://github.com/xpopit/xpay/blob/main/docs/openapi.yaml",
     );
     expect(
       documentLink("../examples/api-client/main.go", "docs/README.md"),

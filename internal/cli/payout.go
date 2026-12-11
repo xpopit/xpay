@@ -8,19 +8,19 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/payouts"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/payouts"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
-const payoutUsage = "usage: paymux payout resolve --id po_... --status succeeded|failed --reason TEXT"
+const payoutUsage = "usage: xpay payout resolve --id po_... --status succeeded|failed --reason TEXT"
 
-// runPayout handles "paymux payout ...". Like the other commands that open the
-// database, it cannot run on SQLite while "paymux serve" holds the lock.
+// runPayout handles "xpay payout ...". Like the other commands that open the
+// database, it cannot run on SQLite while "xpay serve" holds the lock.
 func runPayout(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "resolve" {
 		fmt.Fprintln(stderr, payoutUsage)
@@ -39,7 +39,7 @@ func runPayout(ctx context.Context, args []string, env func(string) (string, boo
 		return 2
 	}
 	fail := func(err error) int {
-		fmt.Fprintf(stderr, "paymux payout resolve: %v\n", err)
+		fmt.Fprintf(stderr, "xpay payout resolve: %v\n", err)
 		if errors.Is(err, payouts.ErrInvalid) || errors.Is(err, payouts.ErrNotFound) {
 			return 2
 		}

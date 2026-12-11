@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/velixio/paymux/internal/jobs"
+	"github.com/xpopit/xpay/internal/jobs"
 )
 
 // Job kinds of the dispute schedules.

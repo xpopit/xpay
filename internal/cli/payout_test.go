@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func seedPayout(t *testing.T, dir, id, status string) {

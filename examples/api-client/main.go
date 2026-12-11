@@ -1,5 +1,5 @@
 // Command api-client creates one test payment using the application HTTP API.
-// Set PAYMUX_URL, PAYMUX_API_KEY and PAYMUX_IDEMPOTENCY_KEY before running.
+// Set XPAY_URL, XPAY_API_KEY and XPAY_IDEMPOTENCY_KEY before running.
 package main
 
 import (
@@ -15,7 +15,7 @@ import (
 
 func create(ctx context.Context, client *http.Client, baseURL, key, idempotency string) (string, error) {
 	if baseURL == "" || key == "" || idempotency == "" {
-		return "", fmt.Errorf("set PAYMUX_URL, PAYMUX_API_KEY and a stable PAYMUX_IDEMPOTENCY_KEY")
+		return "", fmt.Errorf("set XPAY_URL, XPAY_API_KEY and a stable XPAY_IDEMPOTENCY_KEY")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/v1/payments", strings.NewReader(`{"amount":49900,"currency":"INR","order_ref":"example-order","description":"Example payment"}`))
 	if err != nil {
@@ -46,7 +46,7 @@ func create(ctx context.Context, client *http.Client, baseURL, key, idempotency 
 }
 
 func main() {
-	id, err := create(context.Background(), &http.Client{Timeout: 15 * time.Second}, os.Getenv("PAYMUX_URL"), os.Getenv("PAYMUX_API_KEY"), os.Getenv("PAYMUX_IDEMPOTENCY_KEY"))
+	id, err := create(context.Background(), &http.Client{Timeout: 15 * time.Second}, os.Getenv("XPAY_URL"), os.Getenv("XPAY_API_KEY"), os.Getenv("XPAY_IDEMPOTENCY_KEY"))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

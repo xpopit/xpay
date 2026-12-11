@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func fixture(t testing.TB, name string) []byte {
@@ -38,7 +38,7 @@ func hook(body []byte, secret string, ts int64) connector.WebhookRequest {
 
 // Computed independently with Python hmac over the fixture: "1760000000." + body.
 func TestGoldenSignature(t *testing.T) {
-	if got := sign(testSecret, 1760000000, fixture(t, "event_checkout_session_completed")); got != "eec4b55194222ed23bf66fd26726ba9afd7a95435165970e5955eea7ddba58e5" {
+	if got := sign(testSecret, 1760000000, fixture(t, "event_checkout_session_completed")); got != "7715efa28308d1ecafcbb23267e0171baf272fc72e885c2c35a745dc81e3f9e6" {
 		t.Fatalf("signature drifted: %s", got)
 	}
 }
@@ -171,7 +171,7 @@ func TestParseWebhookEvents(t *testing.T) {
 	if s := parse("event_subscription_deleted")[0].Subscription; s.Status != "canceled" {
 		t.Errorf("subscription deleted = %+v", s)
 	}
-	// Events Paymux does not use yield nothing; a body that is not an event is an error.
+	// Events xPay does not use yield nothing; a body that is not an event is an error.
 	if ns := parse("event_customer_created"); len(ns) != 0 {
 		t.Errorf("customer.created = %+v", ns)
 	}

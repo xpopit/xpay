@@ -34,14 +34,14 @@ type Domain struct {
 
 // ChallengePrefix is prepended to a host to get the name of its challenge TXT
 // record.
-const ChallengePrefix = "_paymux-challenge."
+const ChallengePrefix = "_xpay-challenge."
 
 // ChallengeName is the DNS name whose TXT record proves control of host.
 func ChallengeName(host string) string { return ChallengePrefix + Normalize(host) }
 
 // ChallengeValue is the TXT record value that proves control of a domain with
 // the given token.
-func ChallengeValue(token string) string { return "paymux-verify=" + token }
+func ChallengeValue(token string) string { return "xpay-verify=" + token }
 
 // Lookup finds a custom domain by normalised host.
 type Lookup interface {
@@ -67,7 +67,7 @@ func ServesApp(ctx context.Context, appID string) bool {
 }
 
 // customerPrefixes are the only routes served on app custom domains.
-var customerPrefixes = []string{"/pay/", "/return/", "/i/", "/s/", "/assets/", "/theme/", "/l/", "/.well-known/paymux/", "/csp-report"}
+var customerPrefixes = []string{"/pay/", "/return/", "/i/", "/s/", "/assets/", "/theme/", "/l/", "/.well-known/xpay/", "/csp-report"}
 
 // IsCustomerRoute reports whether path may be served on a custom domain.
 func IsCustomerRoute(path string) bool {
@@ -120,7 +120,7 @@ type Router struct {
 	Customer http.Handler // customer routes on custom hosts (app id in context)
 
 	// CheckoutHost, CheckoutOrigin and Checkout are set when the customer pages
-	// have an origin of their own (PAYMUX_CHECKOUT_URL): that host serves the
+	// have an origin of their own (XPAY_CHECKOUT_URL): that host serves the
 	// checkout routes through Checkout and nothing else, and the base host
 	// answers the customer pages with a 308 to CheckoutOrigin.
 	CheckoutHost   string

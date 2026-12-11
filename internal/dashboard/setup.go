@@ -12,10 +12,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // First-run setup. While the hub has no users, /setup shows a one-time form

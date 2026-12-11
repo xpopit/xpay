@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/hub"
+	"github.com/xpopit/xpay/pkg/hub"
 )
 
 func TestServeRunsSetupFunctionsOnTheAppBeforeStarting(t *testing.T) {
@@ -14,7 +14,7 @@ func TestServeRunsSetupFunctionsOnTheAppBeforeStarting(t *testing.T) {
 	base := migrateEnv(dir)
 	lookup := func(k string) (string, bool) {
 		switch k {
-		case "PAYMUX_LISTEN", "PAYMUX_INTERNAL_LISTEN":
+		case "XPAY_LISTEN", "XPAY_INTERNAL_LISTEN":
 			return "127.0.0.1:0", true
 		}
 		return base(k)
@@ -51,7 +51,7 @@ func TestServeRunsSetupFunctionsOnTheAppBeforeStarting(t *testing.T) {
 
 func TestRunIsRunWithNoSetup(t *testing.T) {
 	code, out, _ := run("version")
-	if code != 0 || out != "paymux dev\n" {
+	if code != 0 || out != "xpay dev\n" {
 		t.Fatalf("code=%d out=%q", code, out)
 	}
 }

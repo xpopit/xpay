@@ -10,46 +10,46 @@ import (
 	"os"
 	"time"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/fxref"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/fxref"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 const (
-	taxEntityUsage = `usage: paymux tax-entity add --gstin GSTIN --legal-name NAME [--state CODE] [--trade-name N] [--pan PAN]
+	taxEntityUsage = `usage: xpay tax-entity add --gstin GSTIN --legal-name NAME [--state CODE] [--trade-name N] [--pan PAN]
            [--address TEXT] [--lut NUMBER --lut-from YYYY-MM-DD --lut-to YYYY-MM-DD]
            [--invoice-prefix INV] [--credit-note-prefix CN] [--number-format '{prefix}/{fy}/{seq:6}']
            [--series-reset fiscal_year|never] [--signatory NAME] [--footer TEXT] [--support-email EMAIL]`
-	appTaxUsage = `usage: paymux app tax --app SLUG --tax-entity ID|GSTIN [--sac 998315] [--rate 1800] [--inclusive=true]
+	appTaxUsage = `usage: xpay app tax --app SLUG --tax-entity ID|GSTIN [--sac 998315] [--rate 1800] [--inclusive=true]
            [--issue-invoices=true] [--invoice-prefix P] [--credit-note-prefix P]`
-	reportUsage = `usage: paymux report gst --entity ID|GSTIN --month YYYY-MM --out DIR`
-	taxUsage    = `usage: paymux tax backfill-invoices --from YYYY-MM-DD [--apply]
-       paymux tax issue-invoice --payment ID [--country CC] [--apply]
-       paymux tax fx import FILE.csv   (rows of date,currency,rate: INR per one unit, from FBIL's archive)`
-	fxUsage = `usage: paymux fx set --currency USD --date YYYY-MM-DD --rate 83.2500 [--source manual|provider]`
+	reportUsage = `usage: xpay report gst --entity ID|GSTIN --month YYYY-MM --out DIR`
+	taxUsage    = `usage: xpay tax backfill-invoices --from YYYY-MM-DD [--apply]
+       xpay tax issue-invoice --payment ID [--country CC] [--apply]
+       xpay tax fx import FILE.csv   (rows of date,currency,rate: INR per one unit, from FBIL's archive)`
+	fxUsage = `usage: xpay fx set --currency USD --date YYYY-MM-DD --rate 83.2500 [--source manual|provider]`
 )
 
 // openInvoice loads the config, opens and migrates the store and builds an
 // invoice service that can enqueue jobs but does not run them. On SQLite it
-// needs the data-dir lock, so stop "paymux serve" first (or use Postgres).
+// needs the data-dir lock, so stop "xpay serve" first (or use Postgres).
 func openInvoice(ctx context.Context, env func(string) (string, bool), name string, stderr io.Writer) (*invoice.Service, *store.DB, bool) {
 	cfg, err := config.Load(env)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux %s: %v\n", name, err)
+		fmt.Fprintf(stderr, "xpay %s: %v\n", name, err)
 		return nil, nil, false
 	}
 	db, err := store.Open(ctx, cfg.DatabaseURL, cfg.DataDir, slog.New(slog.NewTextHandler(stderr, nil)))
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux %s: %v\n", name, err)
+		fmt.Fprintf(stderr, "xpay %s: %v\n", name, err)
 		return nil, nil, false
 	}
 	if err := db.Migrate(ctx, migrations.FS); err != nil {
 		db.Close()
-		fmt.Fprintf(stderr, "paymux %s: %v\n", name, err)
+		fmt.Fprintf(stderr, "xpay %s: %v\n", name, err)
 		return nil, nil, false
 	}
 	return invoice.New(invoice.Options{DB: db, Jobs: jobs.New(db, jobs.Options{})}), db, true
@@ -67,20 +67,20 @@ func parseDay(s string) (time.Time, error) {
 }
 
 func fail(stderr io.Writer, name string, err error) int {
-	fmt.Fprintf(stderr, "paymux %s: %v\n", name, err)
+	fmt.Fprintf(stderr, "xpay %s: %v\n", name, err)
 	if errors.Is(err, invoice.ErrInvalid) {
 		return 2
 	}
 	return 1
 }
 
-// runTaxEntity implements "paymux tax-entity add".
+// runTaxEntity implements "xpay tax-entity add".
 func runTaxEntity(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "add" {
 		fmt.Fprintln(stderr, taxEntityUsage)
 		return 2
 	}
-	fs := flag.NewFlagSet("paymux tax-entity add", flag.ContinueOnError)
+	fs := flag.NewFlagSet("xpay tax-entity add", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var in invoice.TaxEntityInput
 	var lut, lutFrom, lutTo string
@@ -128,9 +128,9 @@ func runTaxEntity(ctx context.Context, args []string, env func(string) (string, 
 	return 0
 }
 
-// runAppTax implements "paymux app tax".
+// runAppTax implements "xpay app tax".
 func runAppTax(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("paymux app tax", flag.ContinueOnError)
+	fs := flag.NewFlagSet("xpay app tax", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var slug, entity string
 	in := invoice.AppTaxInput{SACCode: "998315", GSTRateBP: 1800, PricesIncludeTax: true, IssueInvoices: true}
@@ -179,13 +179,13 @@ func runAppTax(ctx context.Context, args []string, env func(string) (string, boo
 	return 0
 }
 
-// runReport implements "paymux report gst".
+// runReport implements "xpay report gst".
 func runReport(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "gst" {
 		fmt.Fprintln(stderr, reportUsage)
 		return 2
 	}
-	fs := flag.NewFlagSet("paymux report gst", flag.ContinueOnError)
+	fs := flag.NewFlagSet("xpay report gst", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var entity, month, out string
 	fs.StringVar(&entity, "entity", "", "tax entity id or GSTIN")
@@ -220,13 +220,13 @@ func runReport(ctx context.Context, args []string, env func(string) (string, boo
 	return 0
 }
 
-// runFX implements "paymux fx set": the manual daily FX rate entry.
+// runFX implements "xpay fx set": the manual daily FX rate entry.
 func runFX(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "set" {
 		fmt.Fprintln(stderr, fxUsage)
 		return 2
 	}
-	fs := flag.NewFlagSet("paymux fx set", flag.ContinueOnError)
+	fs := flag.NewFlagSet("xpay fx set", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var cur, date, rate, source string
 	fs.StringVar(&cur, "currency", "", "ISO 4217 code, e.g. USD")
@@ -252,7 +252,7 @@ func runFX(ctx context.Context, args []string, env func(string) (string, bool), 
 	return 0
 }
 
-// runTax implements "paymux tax backfill-invoices": the invoices of payments
+// runTax implements "xpay tax backfill-invoices": the invoices of payments
 // paid before invoicing was switched on, dated by the day each was paid and
 // numbered in payment order. Without --apply it is a dry run that writes
 // nothing.
@@ -267,7 +267,7 @@ func runTax(ctx context.Context, args []string, env func(string) (string, bool),
 		fmt.Fprintln(stderr, taxUsage)
 		return 2
 	}
-	fs := flag.NewFlagSet("paymux tax backfill-invoices", flag.ContinueOnError)
+	fs := flag.NewFlagSet("xpay tax backfill-invoices", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var from string
 	var apply bool
@@ -289,7 +289,7 @@ func runTax(ctx context.Context, args []string, env func(string) (string, bool),
 		return 1
 	}
 	defer db.Close()
-	fmt.Fprintln(stdout, "Keep live invoice issuance switched off (paymux app tax --issue-invoices=false) until the backfill has run,")
+	fmt.Fprintln(stdout, "Keep live invoice issuance switched off (xpay app tax --issue-invoices=false) until the backfill has run,")
 	fmt.Fprintln(stdout, "so no invoice is numbered in between; switch it on again afterwards.")
 	rep, err := svc.Backfill(ctx, cliActor, start, apply)
 	fmt.Fprintf(stdout, "%-16s %-10s %-12s %-4s %12s  %-18s %s\n", "PAYMENT", "PAID", "SUPPLY", "CUR", "AMOUNT", "NUMBER", "REASON")
@@ -310,12 +310,12 @@ func runTax(ctx context.Context, args []string, env func(string) (string, bool),
 	return 0
 }
 
-// runTaxIssueInvoice implements "paymux tax issue-invoice": the invoice of one
+// runTaxIssueInvoice implements "xpay tax issue-invoice": the invoice of one
 // paid payment the backfill refused (no_country, after_series), dated now. A
 // dry run unless --apply; --country records the buyer's country on the
 // customer's billing details first. The payment itself is never edited.
 func runTaxIssueInvoice(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("paymux tax issue-invoice", flag.ContinueOnError)
+	fs := flag.NewFlagSet("xpay tax issue-invoice", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var payment, country string
 	var apply bool
@@ -353,7 +353,7 @@ func runTaxIssueInvoice(ctx context.Context, args []string, env func(string) (st
 	return 0
 }
 
-// runTaxFX implements "paymux tax fx import FILE.csv": the FBIL reference
+// runTaxFX implements "xpay tax fx import FILE.csv": the FBIL reference
 // rates of past days, which the daily job cannot fetch. Invoices waiting for a
 // rate get it, holidays included; manual rates are kept.
 func runTaxFX(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
@@ -363,7 +363,7 @@ func runTaxFX(ctx context.Context, args []string, env func(string) (string, bool
 	}
 	data, err := os.ReadFile(args[1])
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux tax fx import: %v\n", err)
+		fmt.Fprintf(stderr, "xpay tax fx import: %v\n", err)
 		return 1
 	}
 	svc, db, ok := openInvoice(ctx, env, "tax fx import", stderr)

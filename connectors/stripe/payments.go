@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
-// Wire entities (only the fields Paymux reads). Timestamps are unix seconds.
+// Wire entities (only the fields xPay reads). Timestamps are unix seconds.
 type session struct {
 	ID                string                       `json:"id"`
 	Mode              string                       `json:"mode"`
@@ -427,7 +427,7 @@ func (r refundWire) snapshot() connector.RefundSnapshot {
 // kept in the metadata.
 var stripeReasons = map[string]bool{"duplicate": true, "fraudulent": true, "requested_by_customer": true}
 
-// Refund creates a refund. The Paymux refund provider_ref is sent as the
+// Refund creates a refund. The xPay refund provider_ref is sent as the
 // Idempotency-Key and stored in the refund's metadata, so a retried job
 // returns the same refund instead of creating a second one.
 func (s *stripe) Refund(ctx context.Context, req connector.RefundRequest) (connector.RefundSnapshot, error) {
@@ -469,7 +469,7 @@ func (s *stripe) Refund(ctx context.Context, req connector.RefundRequest) (conne
 }
 
 // FetchRefund looks a refund up by its Stripe id, or, with the payment's id and
-// the Paymux reference, among the payment's refunds by the reference stored in
+// the xPay reference, among the payment's refunds by the reference stored in
 // their metadata.
 func (s *stripe) FetchRefund(ctx context.Context, ref connector.RefundRef) (connector.RefundSnapshot, error) {
 	if ref.ProviderRefundID != "" {

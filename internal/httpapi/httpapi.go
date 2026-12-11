@@ -17,21 +17,21 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/paylinks"
-	"github.com/velixio/paymux/internal/payouts"
-	"github.com/velixio/paymux/internal/redact"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/server"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/paylinks"
+	"github.com/xpopit/xpay/internal/payouts"
+	"github.com/xpopit/xpay/internal/redact"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/server"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const maxBody = 1 << 20 // 1 MiB
@@ -56,7 +56,7 @@ type Options struct {
 	PaymentLinks *paylinks.Service
 	// Payouts serves /v1/payouts; nil answers 404.
 	Payouts *payouts.Service
-	// BaseURL is PAYMUX_BASE_URL, the origin of checkout_url.
+	// BaseURL is XPAY_BASE_URL, the origin of checkout_url.
 	BaseURL *url.URL
 	Log     *slog.Logger
 	// Redact scrubs a provider's message before it is put in an error response
@@ -210,7 +210,7 @@ func (a *API) wrap(h handler, idempotent bool, scope string) http.HandlerFunc {
 		}
 		noteRequest(r, pr)
 		if !authz.ScopeAllows(pr.Scopes, scope) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="paymux", error="insufficient_scope", scope="`+scope+`"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="xpay", error="insufficient_scope", scope="`+scope+`"`)
 			a.fail(w, r, http.StatusForbidden, "insufficient_scope", "this API key lacks the "+scope+" scope")
 			return
 		}
@@ -287,7 +287,7 @@ func (a *API) authenticate(w http.ResponseWriter, r *http.Request) (core.Princip
 }
 
 func (a *API) unauthenticated(w http.ResponseWriter, r *http.Request, msg string) {
-	w.Header().Set("WWW-Authenticate", `Bearer realm="paymux"`)
+	w.Header().Set("WWW-Authenticate", `Bearer realm="xpay"`)
 	a.fail(w, r, http.StatusUnauthorized, "authentication_error", msg)
 }
 

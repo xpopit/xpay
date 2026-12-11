@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/recon"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/recon"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // settlementLookback is how far before the window settlements are listed:

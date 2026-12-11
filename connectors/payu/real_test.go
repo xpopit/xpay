@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // The testdata files verify_*, refund_*, action_* and command_* are responses
@@ -35,7 +35,7 @@ func TestRealVerifyPaymentCard(t *testing.T) {
 	if snap.ErrorCode != "" || snap.ErrorMessage != "" {
 		t.Errorf("a successful payment carries no error: %q %q", snap.ErrorCode, snap.ErrorMessage)
 	}
-	// PayU's modes are CC, DC, NB, UPI, WALLET...; Paymux names methods card, netbanking, upi, wallet.
+	// PayU's modes are CC, DC, NB, UPI, WALLET...; xPay names methods card, netbanking, upi, wallet.
 	if snap.Method != "card" {
 		t.Errorf("method = %q", snap.Method)
 	}
@@ -51,7 +51,7 @@ func TestRealVerifyPaymentPending(t *testing.T) {
 
 // An unknown txnid is answered with 200 and the txnid echoed back with status
 // "Not Found": PayU cannot tell an unknown id from a checkout the customer has
-// not submitted yet, and Paymux only asks about txnids it issued, so this is a
+// not submitted yet, and xPay only asks about txnids it issued, so this is a
 // payment still waiting for the customer.
 func TestRealVerifyPaymentNotFound(t *testing.T) {
 	f := &fake{verify: body(t, "verify_not_found")}
@@ -162,7 +162,7 @@ func TestRealFetchRefundByRequestID(t *testing.T) {
 	}
 }
 
-// By token (the Paymux refund reference) and the payment: the payment's actions
+// By token (the xPay refund reference) and the payment: the payment's actions
 // include the capture, which is not a refund and must never be returned.
 func TestRealFetchRefundByTokenAmongTheActionsOfAPayment(t *testing.T) {
 	f := &fake{check: body(t, "action_by_payment")}

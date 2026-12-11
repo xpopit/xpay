@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Run with: go test -tags sandbox ./connectors/stripe -run Sandbox
@@ -41,7 +41,7 @@ func TestSandboxCheckoutSessionIsMatchedStrictly(t *testing.T) {
 	ctx := context.Background()
 	ref := "sbx_" + time.Now().Format("150405")
 	res, err := s.CreateCheckout(ctx, connector.CheckoutRequest{PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref,
-		Amount: 5000, Currency: "USD", Description: "Paymux sandbox check"})
+		Amount: 5000, Currency: "USD", Description: "xPay sandbox check"})
 	if err != nil || res.ProviderOrderID == "" || res.NextAction.URL == "" {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -77,7 +77,7 @@ func TestSandboxSubscriptionCheckout(t *testing.T) {
 	s := sandboxConnector(t)
 	ref := "sbxsub_" + time.Now().Format("150405")
 	res, err := s.CreateSubscriptionCheckout(context.Background(), connector.SubscriptionRequest{SubscriptionID: "sub_sbx", ProviderRef: ref, Amount: 1000,
-		Currency: "USD", Interval: "month", IntervalCount: 1, Description: "Paymux sandbox plan"})
+		Currency: "USD", Interval: "month", IntervalCount: 1, Description: "xPay sandbox plan"})
 	if err != nil || res.ProviderOrderID == "" || res.NextAction.URL == "" {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}

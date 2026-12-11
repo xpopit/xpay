@@ -22,7 +22,7 @@
 
 **Variables:**
 - Go: short idiomatic names (`db`, `ctx`, `err`, `t`); longer names for domain clarity (`providerRef`, `mandateReqs`)
-- Constants: `PascalCase` for exported (`ValidConfig`), `camelCase`/`Mixed` for unexported package constants; env vars and CI flags are `UPPER_SNAKE` (`PAYMUX_TEST_POSTGRES_URL`, `PAYMUX_REQUIRE_PG`)
+- Constants: `PascalCase` for exported (`ValidConfig`), `camelCase`/`Mixed` for unexported package constants; env vars and CI flags are `UPPER_SNAKE` (`XPAY_TEST_POSTGRES_URL`, `XPAY_REQUIRE_PG`)
 - Money amounts: integer minor units (`int64`), never floating point in domain code
 
 **Types:**
@@ -40,7 +40,7 @@
 
 **Linting:**
 - Go: `go vet ./...`, `staticcheck` (pinned in `scripts/ci.sh`), `govulncheck`
-- Architecture seams: `internal/seams` fails CI-relevant package tests when SQL leaks outside `internal/store`, connectors import non-`pkg/...`, settings bypass `internal/settings`, or `cmd/paymux/main.go` exceeds 25 code lines
+- Architecture seams: `internal/seams` fails CI-relevant package tests when SQL leaks outside `internal/store`, connectors import non-`pkg/...`, settings bypass `internal/settings`, or `cmd/xpay/main.go` exceeds 25 code lines
 - Frontend: TypeScript `strict: true` via `bun run --cwd frontend typecheck` (`tsc --noEmit` + `tsconfig.test.json`)
 - No ESLint config in-repo; quality gate is typecheck + Vitest + Playwright
 - Commit messages: `.githooks/commit-msg` and `scripts/ci.sh` reject `Co-Authored-By` / `Signed-Off-By` / `Generated-By` trailers (`AGENTS.md`)
@@ -59,7 +59,7 @@ bun run --cwd frontend typecheck
 2. Blank line
 3. Third-party modules
 4. Blank line
-5. Internal modules (`github.com/velixio/paymux/...`)
+5. Internal modules (`github.com/xpopit/xpay/...`)
 
 **Grouping:**
 - Blank line between stdlib / external / module groups (gofmt-compatible)
@@ -119,7 +119,7 @@ bun run --cwd frontend typecheck
 
 **Size:**
 - Prefer focused functions; extract helpers with `t.Helper()` in tests
-- Keep `cmd/paymux/main.go` thin (≤25 code lines — seams rule)
+- Keep `cmd/xpay/main.go` thin (≤25 code lines — seams rule)
 
 **Parameters:**
 - Lead with `context.Context` in Go APIs

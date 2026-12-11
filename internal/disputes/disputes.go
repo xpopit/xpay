@@ -15,16 +15,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // ErrUnknownPayment means no attempt of the delivering account has the
@@ -535,7 +535,7 @@ func (s *Service) SyncNotification(ctx context.Context, accountID string, n conn
 const pollWindow = 45 * 24 * time.Hour
 
 // Poll lists the recent disputes of every account whose connector can read
-// them and applies each one. Provider errors and disputes of payments Paymux
+// them and applies each one. Provider errors and disputes of payments xPay
 // does not know are logged and skipped.
 func (s *Service) Poll(ctx context.Context) error {
 	var accounts []store.ProviderAccount

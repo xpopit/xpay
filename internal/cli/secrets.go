@@ -7,20 +7,20 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/reseal"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/reseal"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
-const secretsUsage = "usage: paymux secrets reseal [--dry-run]\n\n" +
+const secretsUsage = "usage: xpay secrets reseal [--dry-run]\n\n" +
 	"Rewrites every sealed value (provider credentials, webhook signing secrets, authenticator secrets,\n" +
 	"payout beneficiaries, signing certificates, connector state, stored API responses) under the current\n" +
-	"PAYMUX_MASTER_KEY. Earlier keys go in PAYMUX_MASTER_KEY_OLD (comma separated) or PAYMUX_MASTER_KEY_OLD_FILE.\n" +
+	"XPAY_MASTER_KEY. Earlier keys go in XPAY_MASTER_KEY_OLD (comma separated) or XPAY_MASTER_KEY_OLD_FILE.\n" +
 	"It refuses, and changes nothing, if any value cannot be opened. It is safe to run again."
 
-// runSecrets handles "paymux secrets ...". Like the other commands that open
-// the database, it cannot run on SQLite while "paymux serve" holds the lock;
+// runSecrets handles "xpay secrets ...". Like the other commands that open
+// the database, it cannot run on SQLite while "xpay serve" holds the lock;
 // on PostgreSQL it can run beside the hub.
 func runSecrets(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "reseal" {
@@ -38,7 +38,7 @@ func runSecrets(ctx context.Context, args []string, env func(string) (string, bo
 		return 2
 	}
 	fail := func(err error) int {
-		fmt.Fprintf(stderr, "paymux secrets reseal: %v%s\n", err, lockedHint(err))
+		fmt.Fprintf(stderr, "xpay secrets reseal: %v%s\n", err, lockedHint(err))
 		return 1
 	}
 	cfg, err := config.Load(env)
@@ -64,7 +64,7 @@ func runSecrets(ctx context.Context, args []string, env func(string) (string, bo
 	}
 	fmt.Fprintf(stdout, "%s %d sealed values (%d were already under the current key, %s)\n", verb, res.Resealed, res.Current, secrets.KeyID(cfg.MasterKey))
 	if !*dry && res.Resealed == 0 && len(cfg.OldMasterKeys) > 0 {
-		fmt.Fprintln(stdout, "nothing is sealed under an old key any more: PAYMUX_MASTER_KEY_OLD can be removed")
+		fmt.Fprintln(stdout, "nothing is sealed under an old key any more: XPAY_MASTER_KEY_OLD can be removed")
 	}
 	return 0
 }

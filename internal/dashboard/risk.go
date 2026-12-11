@@ -9,9 +9,9 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // riskView is an attempt's risk review as the payment pages draw it.
@@ -71,7 +71,7 @@ func countryFlag(code string) (flag, name string) {
 	return flag, name
 }
 
-// riskBand labels a 0-100 risk score. These bands are Paymux's own display
+// riskBand labels a 0-100 risk score. These bands are xPay's own display
 // choice, not a provider's verdict.
 func riskBand(score int) (label, tone string) {
 	switch {

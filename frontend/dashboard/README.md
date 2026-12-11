@@ -1,4 +1,4 @@
-# Paymux React dashboard
+# xPay React dashboard
 
 Frontend-only React application using TanStack Router, TanStack Query, Tailwind CSS and the shared shadcn/ui components in `frontend/components/ui`. It adds no API, database, server functions or separate authentication system.
 
@@ -29,7 +29,7 @@ bun run --cwd frontend test:frontend
 make build
 ```
 
-`make build` compiles the dashboard frontend before embedding its assets into `bin/paymux`. Node or Bun is not required at runtime. Direct `go build` without the frontend build retains the server-rendered fallback but does not include the React UI.
+`make build` compiles the dashboard frontend before embedding its assets into `bin/xpay`. Node or Bun is not required at runtime. Direct `go build` without the frontend build retains the server-rendered fallback but does not include the React UI.
 
 Shared UI components are installed from the official shadcn registry. Add components with `(cd frontend && bunx shadcn@latest add COMPONENT)`. Vite builds client assets only; TanStack Start and server-side rendering are not used.
 
@@ -66,7 +66,7 @@ The top of Overview shows revenue from the ledger (charges and refunds, the same
 
 ### Command bar and saved filters
 
-`Ctrl+K` opens the command bar: pages, open tabs, actions (create payment link, switch mode, toggle theme, reopen tab), and what you type. A `pay_`, `sub_`, `inv_`, `crn_` or `dsp_` id opens that record, an email searches payments and subscriptions, and other text searches payments and invoices. The last eight items are remembered per user. List pages with a GET filter form show chips for filters saved with "Save filter" (up to 12 per page and user, stored in `localStorage` as `paymux-filters:<user>:<path>`). The invoice list also searches by number or buyer.
+`Ctrl+K` opens the command bar: pages, open tabs, actions (create payment link, switch mode, toggle theme, reopen tab), and what you type. A `pay_`, `sub_`, `inv_`, `crn_` or `dsp_` id opens that record, an email searches payments and subscriptions, and other text searches payments and invoices. The last eight items are remembered per user. List pages with a GET filter form show chips for filters saved with "Save filter" (up to 12 per page and user, stored in `localStorage` as `xpay-filters:<user>:<path>`). The invoice list also searches by number or buyer.
 
 ### Follow-ups
 

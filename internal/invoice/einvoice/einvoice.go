@@ -21,8 +21,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/velixio/paymux/internal/tax"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/tax"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Version is the schema version produced.

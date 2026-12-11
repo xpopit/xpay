@@ -44,7 +44,7 @@ function stubFetch(delays: Record<string, number> = {}) {
     }),
   );
 }
-const styles = () => document.querySelectorAll("style#paymux-dashboard-theme");
+const styles = () => document.querySelectorAll("style#xpay-dashboard-theme");
 
 beforeEach(() => {
   fetched = [];

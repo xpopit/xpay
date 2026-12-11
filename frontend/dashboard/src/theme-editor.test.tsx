@@ -24,7 +24,7 @@ function editor(overrides = "{}") {
   return `<h1>Edit mine</h1><div data-theme-editor data-overrides='${overrides}'><form method="post" action="/dashboard/appearance/themes/mine"><input type="hidden" name="csrf" value="t"><input name="version" value="1.0.0"><input type="color" name="light_accent" value="#0d7d68"><input type="color" name="light_background" value="#f5f5f2"><input type="checkbox" name="set_light_background" value="1" checked><input type="color" name="light_text" value="#16181d"><input type="checkbox" name="set_light_text" value="1"><input type="checkbox" name="dark_enabled" value="1"><input type="color" name="dark_accent" value="#34c9a9"><input type="color" name="dark_background" value="#14161a"><input type="checkbox" name="set_dark_background" value="1" checked><select name="scheme"><option value="" selected>Follow</option><option value="dark">Dark</option></select><button type="submit">Save theme</button></form></div>`;
 }
 const preview = () =>
-  document.querySelector("style#paymux-theme-preview")?.textContent ?? "";
+  document.querySelector("style#xpay-theme-preview")?.textContent ?? "";
 const input = (name: string) =>
   document.querySelector<HTMLInputElement>(`input[name=${name}]`)!;
 
@@ -105,7 +105,7 @@ test("the page's own tokens come back when the editor is left", async () => {
   fireEvent.click(link("Payments"));
   await screen.findByText("Payments body");
   await waitFor(() =>
-    expect(document.querySelector("style#paymux-theme-preview")).toBeNull(),
+    expect(document.querySelector("style#xpay-theme-preview")).toBeNull(),
   );
 });
 
@@ -116,7 +116,7 @@ test("the preview is lifted while the editor's tab is hidden, and back when show
   fireEvent.click(link("Payments"), { altKey: true });
   await screen.findByText("Payments body");
   await waitFor(() =>
-    expect(document.querySelector("style#paymux-theme-preview")).toBeNull(),
+    expect(document.querySelector("style#xpay-theme-preview")).toBeNull(),
   );
   expect(document.querySelector("form")).not.toBeNull(); // still mounted, unsaved work kept
   fireEvent.click(screen.getByRole("tab", { name: /Edit mine/ }));
@@ -183,7 +183,7 @@ test("the preview style is complete when it is appended (CSP)", async () => {
   const append = document.head.append.bind(document.head);
   vi.spyOn(document.head, "append").mockImplementation((...nodes) => {
     for (const n of nodes)
-      if (n instanceof HTMLStyleElement && n.id === "paymux-theme-preview")
+      if (n instanceof HTMLStyleElement && n.id === "xpay-theme-preview")
         seen.push({
           nonce: n.getAttribute("nonce"),
           text: n.textContent ?? "",

@@ -1,0 +1,65 @@
+# systemd unit for the xPay hub.
+#
+#   install -m 0755 xpay /usr/local/bin/xpay
+#   useradd --system --home /var/lib/xpay --shell /usr/sbin/nologin xpay
+#   install -d -o xpay -g xpay -m 0700 /var/lib/xpay
+#   install -d -m 0750 -g xpay /etc/xpay
+#   (create /etc/xpay/xpay.env, mode 0640 root:xpay - see docs/runbook.md)
+#   cp deploy/xpay.service /etc/systemd/system/ && systemctl daemon-reload
+#   systemctl enable --now xpay
+#
+# Check the hardening score with: systemd-analyze security xpay
+
+[Unit]
+Description=xPay payments hub
+Documentation=https://example.com/xpay/runbook
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xpay
+Group=xpay
+EnvironmentFile=/etc/xpay/xpay.env
+ExecStart=/usr/local/bin/xpay
+Restart=on-failure
+RestartSec=3
+# The hub drains in-flight jobs for up to 30 s after SIGTERM.
+TimeoutStopSec=45
+KillSignal=SIGTERM
+
+# --- hardening -------------------------------------------------------------
+NoNewPrivileges=yes
+ProtectSystem=strict
+# The data dir (SQLite file, lock, custom theme files) is the only writable path.
+ReadWritePaths=/var/lib/xpay
+StateDirectory=xpay
+StateDirectoryMode=0700
+UMask=0077
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Binding :8080 needs no privilege.
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

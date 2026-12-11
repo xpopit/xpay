@@ -11,20 +11,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/reconcile"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/reconcile"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 var (
@@ -434,7 +434,7 @@ func TestUnknownProviderObjectAndRenewalLinking(t *testing.T) {
 	each(t, func(t *testing.T, e *env) {
 		e.provider("stranger", paid("order_x", "pay_stranger", 100, "INR"))
 		e.provider("RENEWAL", renewal("pay_renew", "sub_known"))
-		e.provider("OTHERSUB", renewal("pay_other", "sub_unknown")) // a subscription Paymux does not have: just unknown
+		e.provider("OTHERSUB", renewal("pay_other", "sub_unknown")) // a subscription xPay does not have: just unknown
 		run, err := e.rec.RunAccount(ctx, e.acct)
 		if err != nil {
 			t.Fatal(err)
@@ -864,7 +864,7 @@ func TestSettlementFeeTotalsThatDifferAreFlagged(t *testing.T) {
 func TestSettlementWithUnknownPaymentsAndNoLines(t *testing.T) {
 	each(t, func(t *testing.T, e *env) {
 		e.capturedAttempt("pay_1", 50000)
-		// One of the lines is a payment Paymux does not know: its fee cannot be attached, so the totals differ.
+		// One of the lines is a payment xPay does not know: its fee cannot be attached, so the totals differ.
 		e.settlement(connector.SettlementSnapshot{ProviderSettlementID: "setl_u", Amount: 1, Fees: 1500, Tax: 270, Status: "processed",
 			Items: []connector.SettlementItem{payLine("pay_1", 50000, 900, 162), payLine("pay_other", 30000, 600, 108)}})
 		// A settlement the connector reports without lines cannot be checked.

@@ -66,14 +66,14 @@
             "object": "line_item",
             "amount": 1000,
             "currency": "usd",
-            "description": "1 \u00d7 Paymux sandbox plan (at $10.00 / month)",
+            "description": "1 \u00d7 xPay sandbox plan (at $10.00 / month)",
             "discount_amounts": [],
             "discountable": true,
             "discounts": [],
             "invoice": "in_1TEST",
             "livemode": false,
             "metadata": {
-              "paymux_ref": "sub_ref_01"
+              "xpay_ref": "sub_ref_01"
             },
             "parent": {
               "invoice_item_details": null,
@@ -120,7 +120,7 @@
         "quote_details": null,
         "subscription_details": {
           "metadata": {
-            "paymux_ref": "sub_ref_01"
+            "xpay_ref": "sub_ref_01"
           },
           "subscription": "sub_1TEST"
         },

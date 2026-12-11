@@ -82,7 +82,7 @@ func Check(root, modulePath string) ([]Violation, error) {
 				out = append(out, Violation{rel, "settings-via-resolver", "calls " + string(m)})
 			}
 		}
-		if rel == "cmd/paymux/main.go" {
+		if rel == "cmd/xpay/main.go" {
 			n, err := codeLines(path)
 			if err != nil {
 				return err

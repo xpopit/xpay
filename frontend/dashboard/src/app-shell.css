@@ -608,7 +608,7 @@
   flex: 1;
 }
 /* Server-rendered link buttons (a.btn) read as primary buttons. */
-.paymux-react a.btn {
+.xpay-react a.btn {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -620,7 +620,7 @@
   font-weight: 500;
   text-decoration: none;
 }
-.paymux-react a.btn:hover {
+.xpay-react a.btn:hover {
   background: color-mix(in srgb, var(--foreground) 10%, var(--primary));
   color: var(--primary-foreground);
   text-decoration: none;

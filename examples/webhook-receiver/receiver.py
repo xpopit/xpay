@@ -1,6 +1,6 @@
-"""Local signed Paymux receiver with a durable inbox; Python 3.9+ standard library.
+"""Local signed xPay receiver with a durable inbox; Python 3.9+ standard library.
 
-PAYMUX_WEBHOOK_SECRET=whsec_... python3 examples/webhook-receiver/receiver.py
+XPAY_WEBHOOK_SECRET=whsec_... python3 examples/webhook-receiver/receiver.py
 This binds to loopback, stores verified events, and does not fulfill orders.
 """
 from contextlib import closing
@@ -82,6 +82,6 @@ class Receiver(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    Receiver.secret = os.environ["PAYMUX_WEBHOOK_SECRET"]
-    Receiver.inbox_path = os.environ.get("PAYMUX_WEBHOOK_INBOX", "webhook-inbox.db")
+    Receiver.secret = os.environ["XPAY_WEBHOOK_SECRET"]
+    Receiver.inbox_path = os.environ.get("XPAY_WEBHOOK_INBOX", "webhook-inbox.db")
     HTTPServer(("127.0.0.1", 9000), Receiver).serve_forever()

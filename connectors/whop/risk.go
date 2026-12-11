@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // risk reads the payment's risk review. Every field is decoded on its own and

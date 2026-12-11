@@ -30,7 +30,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Config configures a Client.
@@ -236,7 +236,7 @@ func (c *Client) Exchange(ctx context.Context, code, verifier string) (string, e
 	return tok.IDToken, nil
 }
 
-// Claims are the id_token claims Paymux uses.
+// Claims are the id_token claims xPay uses.
 type Claims struct {
 	Issuer        string // the configured issuer the id_token was verified against
 	Subject       string

@@ -7,14 +7,14 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/connectors/simulator"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/redact"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/connectors/simulator"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/redact"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Subscription pages: list, detail (periods, renewals with links to their
@@ -47,7 +47,7 @@ type subDetail struct {
 	CanSimulate                                                                             bool
 	// CanChangeAmount offers the amount form; AmountNote says why not when the
 	// subscription is open but the provider keeps its plan. Prorations is true for
-	// the subscriptions Paymux bills itself.
+	// the subscriptions xPay bills itself.
 	CanChangeAmount, Prorations bool
 	AmountNote                  string
 	Mandates                    []mandateRow

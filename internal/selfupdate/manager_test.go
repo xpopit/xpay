@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/selfupdate"
-	"github.com/velixio/paymux/internal/selfupdate/selfupdatetest"
+	"github.com/xpopit/xpay/internal/selfupdate"
+	"github.com/xpopit/xpay/internal/selfupdate/selfupdatetest"
 )
 
 type rig struct {

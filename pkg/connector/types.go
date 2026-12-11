@@ -90,7 +90,7 @@ type Info struct {
 	Version      string       `json:"version"`
 	DisplayName  string       `json:"display_name"`
 	Capabilities []Capability `json:"capabilities"`
-	// ReportsPaymentRisk says FetchPayment fills PaymentSnapshot.Risk, so Paymux
+	// ReportsPaymentRisk says FetchPayment fills PaymentSnapshot.Risk, so xPay
 	// fetches each settled payment once to collect it.
 	ReportsPaymentRisk bool `json:"reports_payment_risk,omitempty"`
 	// WebhookEvents is the exact provider event set the connector consumes.
@@ -112,7 +112,7 @@ type Info struct {
 	// SubscriptionFixedMethods are the payment methods whose provider-managed
 	// subscriptions keep their plan: the provider refuses UpdateSubscriptionAmount
 	// for them (Razorpay: cards, seen live, and UPI), so the only way to change the
-	// amount is to cancel and start a new subscription. Paymux refuses the change
+	// amount is to cancel and start a new subscription. xPay refuses the change
 	// up front, and a dashboard can hide the button (CanChangeSubscriptionAmount).
 	SubscriptionFixedMethods []string      `json:"subscription_fixed_methods,omitempty"`
 	Methods                  []string      `json:"methods"`
@@ -135,7 +135,7 @@ type Info struct {
 	MandateSetupAmount int64 `json:"mandate_setup_amount,omitempty"`
 	// MinChargeMinor is the smallest amount the provider will charge, by
 	// upper-case currency, in minor units (its documented minimum). A currency
-	// that is missing has a minimum of one minor unit. Paymux never asks for
+	// that is missing has a minimum of one minor unit. xPay never asks for
 	// less: a prorated renewal that would fall under it carries the credit
 	// forward, and a prorated extra charge under it waits for the next renewal.
 	MinChargeMinor map[string]int64 `json:"min_charge_minor,omitempty"`
@@ -144,12 +144,12 @@ type Info struct {
 	// one minor unit. This can differ from MinChargeMinor.
 	MinRefundMinor map[string]int64 `json:"min_refund_minor,omitempty"`
 	// RefundsVerificationDebit says the provider reverses that verification
-	// debit by itself. When false, Paymux refunds it (initiated_by=system,
+	// debit by itself. When false, xPay refunds it (initiated_by=system,
 	// reason=mandate_verification).
 	RefundsVerificationDebit bool      `json:"refunds_verification_debit,omitempty"`
 	RateLimit                RateLimit `json:"rate_limit"`
 	// TestOnly marks a connector that only makes sense in test mode (a
-	// simulator): Paymux refuses to link it to a live-mode account.
+	// simulator): xPay refuses to link it to a live-mode account.
 	TestOnly bool `json:"test_only,omitempty"`
 }
 
@@ -294,7 +294,7 @@ const (
 	NotifyMandate      NotificationKind = "mandate"
 	NotifySubscription NotificationKind = "subscription"
 	// NotifyPayout is a payout changing state (processed, failed, reversed). Like
-	// every notification it is a hint: Paymux fetches the payout with FetchPayout
+	// every notification it is a hint: xPay fetches the payout with FetchPayout
 	// and applies that.
 	NotifyPayout NotificationKind = "payout"
 )
@@ -377,7 +377,7 @@ type PaymentSnapshot struct {
 	// Fee is the provider's fee on the payment, as far as it says at the
 	// time; zero when it does not. A settlement report later gives the exact
 	// fee. Tax means different things to different providers (the tax on the
-	// fee, or the buyer's sales tax), so Paymux does not read it as a fee.
+	// fee, or the buyer's sales tax), so xPay does not read it as a fee.
 	Fee int64 `json:"fee,omitempty"`
 	Tax int64 `json:"tax,omitempty"`
 	// Net is what the account keeps of the payment after the provider's
@@ -394,7 +394,7 @@ type PaymentSnapshot struct {
 	// means the provider reported nothing, which is not a failure.
 	ThreeDS string `json:"three_d_secure_status,omitempty"`
 	// CaptureBy is when the provider captures or drops a held authorization on
-	// its own unless Paymux captures or voids it first (unix ms); 0 when the
+	// its own unless xPay captures or voids it first (unix ms); 0 when the
 	// payment is not held or the provider names no time. See Capturer.
 	CaptureBy int64 `json:"capture_by,omitempty"`
 }
@@ -602,7 +602,7 @@ type SettlementSnapshot struct {
 	UTR                  string `json:"utr,omitempty"`
 	SettledAt            int64  `json:"settled_at,omitempty"`
 	// Items are the lines of the settlement: per-payment fees and the GST on
-	// them, which Paymux attaches to its attempts.
+	// them, which xPay attaches to its attempts.
 	Items []SettlementItem `json:"items,omitempty"`
 }
 
@@ -642,7 +642,7 @@ type SubscriptionSnapshot struct {
 	// ProviderRef is the subscription's provider_ref, when the provider hands
 	// it back (for example from checkout metadata). It lets a notification
 	// about a subscription the provider created after the checkout (Whop
-	// memberships) be linked to its Paymux subscription.
+	// memberships) be linked to its xPay subscription.
 	ProviderRef        string `json:"provider_ref,omitempty"`
 	Status             string `json:"status"`
 	RawStatus          string `json:"raw_status"`

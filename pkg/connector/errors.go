@@ -16,7 +16,7 @@ var (
 	// allowed (its 400, 409 and 422-style answers: "currency not supported",
 	// "only offers can be updated", a refused amount). The error text carries the
 	// provider's own message. It is the caller's to fix, not an outage to retry and
-	// not a Paymux fault: the API shows it as a 4xx (provider_rejected) with the
+	// not a xPay fault: the API shows it as a 4xx (provider_rejected) with the
 	// message, redacted and bounded. A connector returns it after the specific
 	// errors (not found, invalid credentials, rate limited, not refundable,
 	// unsupported); 5xx answers and transport errors stay ErrTemporary.

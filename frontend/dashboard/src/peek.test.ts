@@ -131,11 +131,11 @@ describe("pane width", () => {
     };
     expect(loadWidth(s)).toBe(420);
     saveWidth(s, 555);
-    expect(data.get("paymux-peek-width")).toBe("555");
+    expect(data.get("xpay-peek-width")).toBe("555");
     expect(loadWidth(s)).toBe(555);
-    data.set("paymux-peek-width", "9999");
+    data.set("xpay-peek-width", "9999");
     expect(loadWidth(s)).toBe(640);
-    data.set("paymux-peek-width", "abc");
+    data.set("xpay-peek-width", "abc");
     expect(loadWidth(s)).toBe(420);
     const broken = {
       getItem(): string | null {

@@ -7,9 +7,9 @@
 ```
 xPay/
 ├── cmd/                    # Go binary entry points
-│   ├── paymux/             # Payment hub (thin main + connector imports)
-│   ├── paymux-home/        # Public marketing/docs static server
-│   └── paymux-e2eseed/     # E2E seed utility
+│   ├── xpay/             # Payment hub (thin main + connector imports)
+│   ├── xpay-home/        # Public marketing/docs static server
+│   └── xpay-e2eseed/     # E2E seed utility
 ├── internal/               # Private hub packages (not importable by connectors)
 │   ├── cli/                # CLI command implementations
 │   ├── core/               # Payment domain + state machines
@@ -47,7 +47,7 @@ xPay/
 ├── scripts/                # CI, release, worktrees, fuzz, smoke
 ├── paymux-thai/            # Related sibling/local tree (not core hub)
 ├── Makefile                # build / test / ci / frontend targets
-├── go.mod                  # Module github.com/velixio/paymux
+├── go.mod                  # Module github.com/xpopit/xpay
 └── README.md               # Product overview
 ```
 
@@ -56,7 +56,7 @@ xPay/
 **cmd/**
 - Purpose: Process entry points only; keep mains thin
 - Contains: `main.go` packages and embed assets for home
-- Key files: `cmd/paymux/main.go`, `cmd/paymux/connectors.go`, `cmd/paymux-home/main.go`
+- Key files: `cmd/xpay/main.go`, `cmd/xpay/connectors.go`, `cmd/xpay-home/main.go`
 - Subdirectories: One directory per binary
 
 **internal/**
@@ -68,7 +68,7 @@ xPay/
 **pkg/**
 - Purpose: Public import surface for connectors and custom binaries
 - Contains: Connector SDK, hub App, framework Main, JS VM, BIN data
-- Key files: `pkg/connector/connector.go`, `pkg/connector/registry.go`, `pkg/hub/paymux.go`, `pkg/framework/framework.go`
+- Key files: `pkg/connector/connector.go`, `pkg/connector/registry.go`, `pkg/hub/xpay.go`, `pkg/framework/framework.go`
 - Subdirectories: `connector/wire/` (remote connector protocol), `connector/connectortest/`, `connector/money/`
 
 **connectors/**
@@ -96,7 +96,7 @@ xPay/
 - Subdirectories: `go/`, `js/`
 
 **examples/**
-- Purpose: Runnable samples for extending or integrating Paymux
+- Purpose: Runnable samples for extending or integrating xPay
 - Contains: Framework-mode hub, remote connector, API clients, webhook receivers
 - Key files: `examples/framework/`, `examples/remote-connector/`, `examples/api-client/`
 - Subdirectories: One example per concern
@@ -110,7 +110,7 @@ xPay/
 **deploy/**
 - Purpose: Production packaging and reverse-proxy samples
 - Contains: Docker, nginx, Caddyfile, systemd unit, Litestream config
-- Key files: `deploy/docker/`, `deploy/nginx/`, `deploy/paymux.service`
+- Key files: `deploy/docker/`, `deploy/nginx/`, `deploy/xpay.service`
 - Subdirectories: `docker/`, `nginx/`
 
 **scripts/**
@@ -134,9 +134,9 @@ xPay/
 ## Key File Locations
 
 **Entry Points:**
-- `cmd/paymux/main.go` — Hub process entry (signals → `cli.Run`)
-- `cmd/paymux/connectors.go` — Blank-import built-in connectors (keeps main thin)
-- `cmd/paymux-home/main.go` — Public website static server
+- `cmd/xpay/main.go` — Hub process entry (signals → `cli.Run`)
+- `cmd/xpay/connectors.go` — Blank-import built-in connectors (keeps main thin)
+- `cmd/xpay-home/main.go` — Public website static server
 - `pkg/framework/framework.go` — Custom binary `Main` / `Run` / `OnSetup`
 - `frontend/dashboard/src/main.tsx` — React dashboard bootstrap
 - `frontend/home/src/` — Home site sources
@@ -150,7 +150,7 @@ xPay/
 - `docs/configuration.md` — Operator-facing config reference
 
 **Core Logic:**
-- `pkg/hub/paymux.go` — Wire-up and HTTP route registration
+- `pkg/hub/xpay.go` — Wire-up and HTTP route registration
 - `internal/core/` — Payments, refunds, attempts, bootstrap
 - `internal/core/state/` — Payment/attempt/dispute/subscription state machines
 - `internal/checkout/` — Provider attempt flow + routing integration
@@ -174,7 +174,7 @@ xPay/
 **Documentation:**
 - `README.md` — Product pitch and quick start
 - `docs/development.md` — Build/test + architecture rules
-- `docs/extending.md` — Hooks, framework mode, `paymux build --with`
+- `docs/extending.md` — Hooks, framework mode, `xpay build --with`
 - `docs/connectors.md` — Writing connectors
 - `docs/api-guide.md` / `docs/openapi.yaml` — API contract
 - `AGENTS.md` — Agent commit identity rules
@@ -193,24 +193,24 @@ xPay/
 - Frontend apps: `dashboard`, `home`
 
 **Special Patterns:**
-- Blank `_` imports for connector registration in `cmd/paymux/connectors.go` and `pkg/framework`
+- Blank `_` imports for connector registration in `cmd/xpay/connectors.go` and `pkg/framework`
 - Capability interfaces beside core `Connector` (`Refunder`, `SubscriptionManager`, …)
 - Job kind string constants (e.g. `provider_event.process`, `webhook.deliver`)
 - Route scope map keys as `"METHOD /path"` in `httpapi.RouteScopes`
-- Embed: `//go:embed` in `web/`, `docs/`, `cmd/paymux-home/`, `internal/migrations/`
+- Embed: `//go:embed` in `web/`, `docs/`, `cmd/xpay-home/`, `internal/migrations/`
 
 ## Where to Add New Code
 
 **New Feature (domain):**
 - Primary code: `internal/<feature>/` (service + handlers if needed)
 - Persistence: SQL and queries only in `internal/store/`; migrations under `internal/migrations/{sqlite,postgres}/`
-- Wire-up: Register in `pkg/hub/paymux.go` (construct service, register jobs/routes)
+- Wire-up: Register in `pkg/hub/xpay.go` (construct service, register jobs/routes)
 - Tests: `internal/<feature>/*_test.go`; store tests next to store methods
 - Docs: `docs/` + OpenAPI if public API changes
 
 **New Payment Connector:**
 - Implementation: `connectors/<name>/` importing only stdlib + `pkg/...`
-- Register: `connector.Register` in `init()`; blank-import from `cmd/paymux/connectors.go` and `pkg/framework/framework.go`
+- Register: `connector.Register` in `init()`; blank-import from `cmd/xpay/connectors.go` and `pkg/framework/framework.go`
 - Types/helpers: Prefer `pkg/connector` / `pkg/connector/connectortest`
 - Tests: Conformance + sandbox tests in the connector package; optional remote sample in `examples/remote-connector/`
 - Docs: Update `docs/connectors.md` and `docs/capabilities.md`
@@ -229,7 +229,7 @@ xPay/
 
 **New CLI Command:**
 - Definition: `internal/cli/` (dispatch in `cli.go`, implementation in sibling file)
-- Entry: Already reachable via `cmd/paymux` → `cli.Run`
+- Entry: Already reachable via `cmd/xpay` → `cli.Run`
 - Tests: `internal/cli/*_test.go`
 
 **Hooks / Custom Binary:**
@@ -254,7 +254,7 @@ xPay/
 - Source: Author-written SQL embedded via Go
 - Committed: Yes — generate/apply via hub `migrate`, not ORM codegen
 
-**web/static/dashboard/** and **cmd/paymux-home/dist/**
+**web/static/dashboard/** and **cmd/xpay-home/dist/**
 - Purpose: Built frontend assets for embed
 - Source: `make frontend` / `make frontend-home` (Bun Vite)
 - Committed: Dist placeholders (`.keep`); full build artifacts produced in CI/local build — treat as generated
@@ -280,7 +280,7 @@ xPay/
 - Committed: Per project practice
 
 **bin/** (build output)
-- Purpose: Compiled `paymux` / `paymux-home` binaries from Makefile
+- Purpose: Compiled `xpay` / `xpay-home` binaries from Makefile
 - Source: `make build`
 - Committed: No (build artifact)
 

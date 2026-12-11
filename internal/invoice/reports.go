@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // B2CLThresholdPaise is the built-in value of the b2cl_threshold setting: the

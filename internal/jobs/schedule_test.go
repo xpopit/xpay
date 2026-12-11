@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/jobs"
+	"github.com/xpopit/xpay/internal/jobs"
 )
 
 func mustLoc(t *testing.T, name string) *time.Location {

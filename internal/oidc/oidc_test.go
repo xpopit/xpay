@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/oidc"
-	"github.com/velixio/paymux/internal/oidc/oidctest"
+	"github.com/xpopit/xpay/internal/oidc"
+	"github.com/xpopit/xpay/internal/oidc/oidctest"
 )
 
 const redirect = "https://pay.example.com/dashboard/login/oidc/callback"
@@ -132,7 +132,7 @@ func TestIDTokenValidation(t *testing.T) {
 	}{
 		"wrong issuer":       {func(c map[string]any) { c["iss"] = "https://evil.example.com" }, "issuer"},
 		"wrong audience":     {func(c map[string]any) { c["aud"] = "someone-else" }, "not for this client"},
-		"audience list":      {func(c map[string]any) { c["aud"] = []string{"paymux", "other"} }, "not for this client"}, // no azp
+		"audience list":      {func(c map[string]any) { c["aud"] = []string{"xpay", "other"} }, "not for this client"}, // no azp
 		"expired":            {func(c map[string]any) { c["exp"] = now.Add(-time.Hour).Unix() }, "expired"},
 		"not yet valid":      {func(c map[string]any) { c["nbf"] = now.Add(time.Hour).Unix() }, "not valid yet"},
 		"issued in future":   {func(c map[string]any) { c["iat"] = now.Add(time.Hour).Unix() }, "future"},
@@ -150,7 +150,7 @@ func TestIDTokenValidation(t *testing.T) {
 	}
 	// Variants that are fine.
 	for name, mutate := range map[string]func(map[string]any){
-		"audience list with azp": func(c map[string]any) { c["aud"] = []string{"paymux", "other"}; c["azp"] = "paymux" },
+		"audience list with azp": func(c map[string]any) { c["aud"] = []string{"xpay", "other"}; c["azp"] = "xpay" },
 		"issuer trailing slash":  func(c map[string]any) { c["iss"] = c["iss"].(string) + "/" },
 		"email_verified string":  func(c map[string]any) { c["email_verified"] = "true" },
 		"expired within leeway":  func(c map[string]any) { c["exp"] = now.Add(-30 * time.Second).Unix() },
@@ -171,7 +171,7 @@ func TestIDTokenValidation(t *testing.T) {
 func TestSignatureAndAlgorithmAttacks(t *testing.T) {
 	f := newFlow(t, nil)
 	ctx := context.Background()
-	good := f.idp.Sign(map[string]any{"iss": f.idp.Issuer, "aud": "paymux", "sub": "u", "exp": time.Now().Add(time.Hour).Unix(), "nonce": "N", "email": "a@example.com"})
+	good := f.idp.Sign(map[string]any{"iss": f.idp.Issuer, "aud": "xpay", "sub": "u", "exp": time.Now().Add(time.Hour).Unix(), "nonce": "N", "email": "a@example.com"})
 	if _, err := f.c.Verify(ctx, good, "N"); err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestSignatureAndAlgorithmAttacks(t *testing.T) {
 		b, _ := json.Marshal(body)
 		return base64.RawURLEncoding.EncodeToString(h) + "." + base64.RawURLEncoding.EncodeToString(b) + "." + sig
 	}
-	claims := map[string]any{"iss": f.idp.Issuer, "aud": "paymux", "sub": "u", "exp": time.Now().Add(time.Hour).Unix(), "nonce": "N", "email": "admin@example.com"}
+	claims := map[string]any{"iss": f.idp.Issuer, "aud": "xpay", "sub": "u", "exp": time.Now().Add(time.Hour).Unix(), "nonce": "N", "email": "admin@example.com"}
 	otherKey, _ := rsa.GenerateKey(rand.Reader, 2048)
 
 	for name, tok := range map[string]string{
@@ -206,10 +206,10 @@ func TestKeyRotationAndRefreshLimit(t *testing.T) {
 	now := time.Now()
 	clock := &now
 	idp := oidctest.New(t)
-	c := oidc.New(oidc.Config{Issuer: idp.Issuer, ClientID: "paymux", ClientSecret: "client-secret", RedirectURL: redirect, AllowInsecure: true, Now: func() time.Time { return *clock }})
+	c := oidc.New(oidc.Config{Issuer: idp.Issuer, ClientID: "xpay", ClientSecret: "client-secret", RedirectURL: redirect, AllowInsecure: true, Now: func() time.Time { return *clock }})
 	ctx := context.Background()
 	claims := func() map[string]any {
-		return map[string]any{"iss": idp.Issuer, "aud": "paymux", "sub": "u", "exp": now.Add(time.Hour).Unix(), "nonce": "N"}
+		return map[string]any{"iss": idp.Issuer, "aud": "xpay", "sub": "u", "exp": now.Add(time.Hour).Unix(), "nonce": "N"}
 	}
 	if _, err := c.Verify(ctx, idp.Sign(claims()), "N"); err != nil {
 		t.Fatal(err)
@@ -250,10 +250,10 @@ func TestES256Tokens(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	c := oidc.New(oidc.Config{Issuer: srv.URL, ClientID: "paymux", ClientSecret: "s", RedirectURL: redirect, AllowInsecure: true})
+	c := oidc.New(oidc.Config{Issuer: srv.URL, ClientID: "xpay", ClientSecret: "s", RedirectURL: redirect, AllowInsecure: true})
 	sign := func(key *ecdsa.PrivateKey) string {
 		h, _ := json.Marshal(map[string]string{"alg": "ES256", "kid": "ec1"})
-		b, _ := json.Marshal(map[string]any{"iss": srv.URL, "aud": "paymux", "sub": "u", "exp": time.Now().Add(time.Hour).Unix(), "nonce": "N"})
+		b, _ := json.Marshal(map[string]any{"iss": srv.URL, "aud": "xpay", "sub": "u", "exp": time.Now().Add(time.Hour).Unix(), "nonce": "N"})
 		signed := base64.RawURLEncoding.EncodeToString(h) + "." + base64.RawURLEncoding.EncodeToString(b)
 		d := sha256.Sum256([]byte(signed))
 		r, s, _ := ecdsa.Sign(rand.Reader, key, d[:])

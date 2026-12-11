@@ -35,8 +35,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/wire"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/wire"
 )
 
 const maxResponse = 8 << 20

@@ -1,5 +1,5 @@
 // Package paddle is the Paddle Billing connector. Paddle is the merchant of
-// record, so Paymux issues no invoice for these payments. It imports only the
+// record, so xPay issues no invoice for these payments. It imports only the
 // stdlib and pkg/....
 //
 // How a payment runs: CreateCheckout creates an automatically-collected
@@ -35,8 +35,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 const (
@@ -45,10 +45,10 @@ const (
 	// apiVersion is sent as Paddle-Version; Paddle's current API version is 1.
 	apiVersion       = "1"
 	webhookTolerance = 5 * time.Minute
-	// refundReasonPrefix tags the reason of a refund adjustment with Paymux's
+	// refundReasonPrefix tags the reason of a refund adjustment with xPay's
 	// refund reference. Paddle has no idempotency key and no custom data on an
 	// adjustment, so the reference is how a repeated Refund finds its own.
-	refundReasonPrefix = "paymux:"
+	refundReasonPrefix = "xpay:"
 )
 
 const configSchema = `{
@@ -59,7 +59,7 @@ const configSchema = `{
   "properties": {
     "api_key": {"type": "string", "title": "API key (pdl_live_apikey_... or pdl_sdbx_apikey_...), with transaction.read, transaction.write, adjustment.read, adjustment.write, subscription.read, subscription.write and notification_setting.read/write", "minLength": 1, "x-secret": true},
     "checkout_url": {"type": "string", "title": "Payment link page (https://...). Must be your Paddle default payment link, or another page on a domain approved under Paddle > Settings > Website approval, and the page must include Paddle.js. Paddle appends ?_ptxn=<transaction> to it. Sandbox and live have separate default payment links.", "pattern": "^https://", "minLength": 9},
-    "client_token": {"type": "string", "title": "Client-side token (test_... or live_...). With it, Paymux opens the Paddle checkout on its own pay page, as it does for Razorpay: approve Paymux's domain in Paddle and set a Paymux page as the default payment link. Without it, set the payment link page instead.", "pattern": "^(test|live)_[A-Za-z0-9]+$"},
+    "client_token": {"type": "string", "title": "Client-side token (test_... or live_...). With it, xPay opens the Paddle checkout on its own pay page, as it does for Razorpay: approve xPay's domain in Paddle and set a xPay page as the default payment link. Without it, set the payment link page instead.", "pattern": "^(test|live)_[A-Za-z0-9]+$"},
     "webhook_secret": {"type": "string", "title": "Notification destination secret key (pdl_ntfset_...)", "minLength": 1, "x-secret": true, "x-webhook-secret": true},
     "tax_category": {"type": "string", "title": "Tax category of the product Paddle sells (must be enabled on your Paddle account)", "enum": ["standard", "digital-goods", "ebooks", "implementation-services", "professional-services", "saas", "software-programming-services", "training-services", "website-hosting"], "default": "standard"},
     "sandbox": {"type": "boolean", "title": "Use the Paddle sandbox (sandbox-api.paddle.com)", "default": false}
@@ -214,7 +214,7 @@ const paddleJS = "https://cdn.paddle.com/paddle/v2/paddle.js"
 
 // checkoutAction is how the customer pays transaction txn. With a client-side
 // token the pay page opens Paddle.js for it and sends the customer back to
-// Paymux's return URL when the checkout completes; otherwise the customer goes
+// xPay's return URL when the checkout completes; otherwise the customer goes
 // to checkoutURL, the payment link page with ?_ptxn=.
 func (p *paddle) checkoutAction(txn, checkoutURL, providerRef, email string) (connector.NextAction, error) {
 	if p.cfg.ClientToken != "" {
@@ -377,7 +377,7 @@ func firstNonEmpty(ss ...string) string {
 }
 
 // minor reads a Paddle amount: an integer string in the lowest denomination of
-// the currency ("1000" is 10.00 USD, "500" is 500 JPY), the same unit Paymux
+// the currency ("1000" is 10.00 USD, "500" is 500 JPY), the same unit xPay
 // uses. An empty or null amount is 0; a sign, a fraction or an overflow is an
 // error rather than a guess.
 func minor(s string) (int64, error) {
@@ -452,10 +452,10 @@ func (p *paddle) CreateCheckout(ctx context.Context, req connector.CheckoutReque
 		"items": []any{map[string]any{
 			"quantity": 1,
 			"price": map[string]any{
-				"description": "Paymux payment " + req.ProviderRef,
+				"description": "xPay payment " + req.ProviderRef,
 				"name":        name,
 				"unit_price":  map[string]string{"amount": amount, "currency_code": req.Currency},
-				// The customer pays exactly the amount Paymux asked for; Paddle
+				// The customer pays exactly the amount xPay asked for; Paddle
 				// takes the tax out of it.
 				"tax_mode": "internal",
 				"product":  map[string]any{"name": name, "tax_category": p.cfg.TaxCategory},
@@ -745,7 +745,7 @@ func refOfReason(reason string) string {
 }
 
 // ParseWebhook maps transaction.*, adjustment.* and subscription.* events;
-// others are ignored, as are one-time transactions that carry no Paymux
+// others are ignored, as are one-time transactions that carry no xPay
 // reference (a checkout opened by something else). A transaction of a
 // subscription (the first payment or a renewal) is a subscription notification
 // carrying the payment; a chargeback adjustment is a dispute notification.
@@ -820,7 +820,7 @@ func (p *paddle) ParseWebhook(_ context.Context, req connector.WebhookRequest) (
 			break
 		}
 		if a.Action != "refund" {
-			return nil, nil // credits are not refunds of Paymux
+			return nil, nil // credits are not refunds of xPay
 		}
 		s, err := a.snapshot()
 		if err != nil {

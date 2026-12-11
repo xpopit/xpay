@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/domains"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/paylinks"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/domains"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/paylinks"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 type hostedEnv struct {

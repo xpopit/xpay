@@ -1,6 +1,6 @@
 # xPay — เก็บ baseline ตรวจทุกโมดูล และพาแอปไปถึง UAT
 
-คุณกำลังรับช่วงพัฒนา xPay ใน `/Volumes/M2_1TB/xdev/xPay` งานนี้มีทั้ง PayMux เดิม, PayMux Thai และ xPay Platform ใหม่ ให้ตรวจสิ่งที่มีจากโค้ดและผลทดสอบจริง ระบุว่าแต่ละโมดูลยังขาดอะไร แล้วลงมือแก้ตามลำดับ dependency จนได้ flow ที่ทดสอบได้บน sandbox/UAT
+คุณกำลังรับช่วงพัฒนา xPay ใน `/Volumes/M2_1TB/xdev/xPay` งานนี้มีทั้ง xPay เดิม, xPay Thai และ xPay Platform ใหม่ ให้ตรวจสิ่งที่มีจากโค้ดและผลทดสอบจริง ระบุว่าแต่ละโมดูลยังขาดอะไร แล้วลงมือแก้ตามลำดับ dependency จนได้ flow ที่ทดสอบได้บน sandbox/UAT
 
 อ่าน AGENTS.md, CLAUDE.md และสกิลที่เกี่ยวข้องใน `.agents/skills/` เริ่มงานผ่าน GSD entry point ที่เหมาะสม ใช้ `.planning/` สำหรับสถานะ repo และ `xpay-platform/.planning/` สำหรับเฟสของ Platform
 
@@ -71,7 +71,7 @@
 
 ## 2. โมดูลที่ต้องตรวจและทำต่อ
 
-### Worktree 1 — รวมงาน, PayMux เดิม, CI และ Release
+### Worktree 1 — รวมงาน, xPay เดิม, CI และ Release
 
 - ตรวจ Go Hub, Hosted Checkout, Dashboard, SDK, Framework, public website และ release ว่า build/test จาก commit ที่ระบุได้และมี assets ครบ
 - ตรวจ API snapshot, connector capability matrix, release archive, checksum, install script และ browser smoke บน candidate เดียวกัน
@@ -135,7 +135,7 @@
 2. ทำ PromptPay sandbox แบบรับชำระอย่างเดียวให้ครบ checkout, verified payment, webhook, statement และ dashboard สำหรับตรวจรายการผิดปกติ ถ้ายังไม่มี provider ที่อนุญาต ให้บันทึก blocker และเดินงานที่ไม่ติด provider
 3. ทำ Identity → Wallet/Ledger/Settlement → Deposit/Withdrawal/Matching → Customer/Admin UAT ตาม dependency ของ Platform
 4. ทำ P2P, Trading, Referral, Pool และ Game ตาม roadmap และ owner decisions
-5. ถ้ารุ่นแรกเปิดเฉพาะรับชำระ ให้ประเมินการเปิดแบบจำกัดขอบเขตของ PayMux Thai ถ้ารวมกระเป๋าและถอน ให้กำหนด Wallet, Ledger, reserve, payout และ reconciliation เป็นเกณฑ์ก่อนเปิดรุ่นแรก บันทึกคำตัดสินของเจ้าของไว้ใน planning
+5. ถ้ารุ่นแรกเปิดเฉพาะรับชำระ ให้ประเมินการเปิดแบบจำกัดขอบเขตของ xPay Thai ถ้ารวมกระเป๋าและถอน ให้กำหนด Wallet, Ledger, reserve, payout และ reconciliation เป็นเกณฑ์ก่อนเปิดรุ่นแรก บันทึกคำตัดสินของเจ้าของไว้ใน planning
 6. ก่อนเงินจริง รัน G01–G21 ที่เกี่ยวข้องและ browser E2E ตาม scope ให้ G09, G10, G11, G12, G17, G18 ผ่านพร้อมหลักฐาน ทดสอบ backup/restore, rollback และ alerting ขอ D08 สำหรับเกณฑ์ load test และ D06 สำหรับอนุมัติเปิดเงินจริง ระหว่างนี้ใช้เฉพาะ local/sandbox/UAT และปิดเงินจริงไว้
 
 ## 4. เอกสารและกติกาที่ต้องยึด

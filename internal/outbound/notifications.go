@@ -16,11 +16,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector/money"
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 )
@@ -157,7 +157,7 @@ func (s *Service) handleNotification(ctx context.Context, raw json.RawMessage) e
 	}
 	var errs []error
 	if cfg.EmailEnabled {
-		if err := s.mailer.Send(ctx, notify.Message{To: []string{cfg.Email}, Subject: "[Paymux] " + ev.Type, Text: text + "\n"}); err != nil {
+		if err := s.mailer.Send(ctx, notify.Message{To: []string{cfg.Email}, Subject: "[xPay] " + ev.Type, Text: text + "\n"}); err != nil {
 			errs = append(errs, err)
 		}
 	}

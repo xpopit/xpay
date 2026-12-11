@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/fxmarket"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/fxmarket"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // lutWarnDays is how long before a LUT's last day the warning appears. LUTs

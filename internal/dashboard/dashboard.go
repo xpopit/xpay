@@ -22,28 +22,28 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/velixio/paymux/internal/alertcenter"
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/clientip"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/disputes"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/oauth"
-	"github.com/velixio/paymux/internal/oidc"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/paylinks"
-	"github.com/velixio/paymux/internal/reconcile"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/alertcenter"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/clientip"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/disputes"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/oauth"
+	"github.com/xpopit/xpay/internal/oidc"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/paylinks"
+	"github.com/xpopit/xpay/internal/reconcile"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const (
@@ -72,7 +72,7 @@ const (
 	// ticketGuesses is how many wrong codes one login ticket allows.
 	ticketGuesses = 5
 	loginWindow   = 15 * time.Minute
-	issuer        = "Paymux"
+	issuer        = "xPay"
 	maxFormBytes  = 64 << 10
 )
 

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/outbound/stdwebhooks"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/outbound/stdwebhooks"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func TestEndpointAddPrintsSecretOnce(t *testing.T) {

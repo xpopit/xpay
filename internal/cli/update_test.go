@@ -21,7 +21,7 @@ import (
 
 // newScript is a stand-in binary: a shell script that answers "version".
 func newScript(version string) []byte {
-	return []byte("#!/bin/sh\necho \"paymux " + version + "\"\n")
+	return []byte("#!/bin/sh\necho \"xpay " + version + "\"\n")
 }
 
 func tarGz(t *testing.T, name string, body []byte) []byte {
@@ -67,10 +67,10 @@ type fakeReleases struct {
 
 func newFakeReleases(t *testing.T, tag string, binVersion string) *fakeReleases {
 	f := &fakeReleases{t: t, tag: tag, assets: map[string][]byte{}, missing: map[string]bool{}}
-	asset := fmt.Sprintf("paymux_%s_%s_%s.tar.gz", strings.TrimPrefix(tag, "v"), runtime.GOOS, runtime.GOARCH)
-	archive := tarGz(t, "paymux", newScript(binVersion))
+	asset := fmt.Sprintf("xpay_%s_%s_%s.tar.gz", strings.TrimPrefix(tag, "v"), runtime.GOOS, runtime.GOARCH)
+	archive := tarGz(t, "xpay", newScript(binVersion))
 	f.assets[asset] = archive
-	f.assets["SHA256SUMS"] = []byte(sum(archive) + "  " + asset + "\n" + strings.Repeat("0", 64) + "  paymux_other_os_arch.tar.gz\n")
+	f.assets["SHA256SUMS"] = []byte(sum(archive) + "  " + asset + "\n" + strings.Repeat("0", 64) + "  xpay_other_os_arch.tar.gz\n")
 	f.srv = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.srv.Close)
 	return f
@@ -89,10 +89,10 @@ func (f *fakeReleases) serve(w http.ResponseWriter, r *http.Request) {
 	f.hits = append(f.hits, r.URL.Path)
 	f.mu.Unlock()
 	switch {
-	case r.URL.Path == "/repos/velixio/paymux/releases/latest" && !f.noLatest:
+	case r.URL.Path == "/repos/xpopit/xpay/releases/latest" && !f.noLatest:
 		_ = json.NewEncoder(w).Encode(f.release())
-	case strings.HasPrefix(r.URL.Path, "/repos/velixio/paymux/releases/tags/"):
-		if strings.TrimPrefix(r.URL.Path, "/repos/velixio/paymux/releases/tags/") != f.tag {
+	case strings.HasPrefix(r.URL.Path, "/repos/xpopit/xpay/releases/tags/"):
+		if strings.TrimPrefix(r.URL.Path, "/repos/xpopit/xpay/releases/tags/") != f.tag {
 			http.NotFound(w, r)
 			return
 		}
@@ -122,7 +122,7 @@ func (f *fakeReleases) downloads() (n int) {
 }
 
 func (f *fakeReleases) assetName() string {
-	return fmt.Sprintf("paymux_%s_%s_%s.tar.gz", strings.TrimPrefix(f.tag, "v"), runtime.GOOS, runtime.GOARCH)
+	return fmt.Sprintf("xpay_%s_%s_%s.tar.gz", strings.TrimPrefix(f.tag, "v"), runtime.GOOS, runtime.GOARCH)
 }
 
 // updateEnv installs the "running binary" in a temp dir and fixes the version.
@@ -131,7 +131,7 @@ func updateEnv(t *testing.T, current string) (dest string) {
 	old := currentVersion
 	currentVersion = func() string { return current }
 	t.Cleanup(func() { currentVersion = old })
-	dest = filepath.Join(t.TempDir(), "paymux")
+	dest = filepath.Join(t.TempDir(), "xpay")
 	if err := os.WriteFile(dest, newScript(current), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestUpdateReplacesTheBinaryAtomicallyAfterVerifying(t *testing.T) {
 	}
 	entries, _ := os.ReadDir(filepath.Dir(dest))
 	for _, e := range entries {
-		if e.Name() != "paymux" && e.Name() != "paymux.prev" {
+		if e.Name() != "xpay" && e.Name() != "xpay.prev" {
 			t.Errorf("leftover file %s", e.Name())
 		}
 	}
@@ -211,15 +211,15 @@ func TestUpdateRefusesWhatItCannotVerify(t *testing.T) {
 		},
 		"no SHA256SUMS at all": func(f *fakeReleases) { delete(f.assets, "SHA256SUMS") },
 		"tampered archive": func(f *fakeReleases) {
-			f.assets[f.assetName()] = tarGz(t, "paymux", newScript("v6.6.6"))
+			f.assets[f.assetName()] = tarGz(t, "xpay", newScript("v6.6.6"))
 		},
 		"binary reports another version": func(f *fakeReleases) {
-			a := tarGz(t, "paymux", newScript("v9.9.9"))
+			a := tarGz(t, "xpay", newScript("v9.9.9"))
 			f.assets[f.assetName()] = a
 			f.assets["SHA256SUMS"] = []byte(sum(a) + "  " + f.assetName() + "\n")
 		},
 		"archive without the binary": func(f *fakeReleases) {
-			a := tarGz(t, "not-paymux", newScript("v1.4.0"))
+			a := tarGz(t, "not-xpay", newScript("v1.4.0"))
 			f.assets[f.assetName()] = a
 			f.assets["SHA256SUMS"] = []byte(sum(a) + "  " + f.assetName() + "\n")
 		},
@@ -290,7 +290,7 @@ func TestUpdateVerifiesACosignSignatureWhenThereIsOne(t *testing.T) {
 	// Keyless identity flags are passed through.
 	argsFile = fakeCosign(t, 0)
 	dest = updateEnv(t, "v1.3.2")
-	if code, _, errs = runUpdateCmd(t, "--api-url", f.srv.URL, "--dest", dest, "--cosign-identity", "https://github.com/velixio/paymux/.github/workflows/release.yml@refs/tags/v1.4.0",
+	if code, _, errs = runUpdateCmd(t, "--api-url", f.srv.URL, "--dest", dest, "--cosign-identity", "https://github.com/xpopit/xpay/.github/workflows/release.yml@refs/tags/v1.4.0",
 		"--cosign-issuer", "https://token.actions.githubusercontent.com"); code != 0 {
 		t.Fatalf("keyless: %q", errs)
 	}
@@ -327,7 +327,7 @@ func TestUpdateUsageAndDevBuilds(t *testing.T) {
 	if code, _, _ = runUpdateCmd(t, "--api-url", f.srv.URL, "--dest", dest, "--insecure-skip-signature", "--force"); code != 0 {
 		t.Error("--force should update a dev build")
 	}
-	if code, _, errs = runUpdateCmd(t, "extra"); code != 2 || !strings.Contains(errs, "usage: paymux update") {
+	if code, _, errs = runUpdateCmd(t, "extra"); code != 2 || !strings.Contains(errs, "usage: xpay update") {
 		t.Errorf("usage: code=%d err=%q", code, errs)
 	}
 	// A specific version, and a missing one.

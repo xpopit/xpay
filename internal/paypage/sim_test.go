@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/connectors/simulator"
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/connectors/simulator"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // simEnv adds a simulator account and routes every payment to it.

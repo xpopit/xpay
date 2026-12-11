@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // The Whop sandbox uses its own API host (whop.com/blog/whop-sandbox).

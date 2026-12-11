@@ -8,10 +8,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Flags of held payments. FlagHeld marks a needs_review payment whose money is
@@ -21,8 +21,8 @@ import (
 const (
 	FlagHeld     = "held"
 	FlagRejected = "rejected"
-	// FlagCaptureRefused marks a held payment that passed Paymux's checks but
-	// whose provider refused Paymux's capture.
+	// FlagCaptureRefused marks a held payment that passed xPay's checks but
+	// whose provider refused xPay's capture.
 	FlagCaptureRefused = "capture_refused"
 	// FlagApproveOnCapture marks a held payment an operator approved whose
 	// capture the provider had not confirmed when the approval stopped
@@ -143,7 +143,7 @@ func captureByText(ms int64) string {
 }
 
 // HoldRefusedCapture puts the payment of attempt attemptID in review, held,
-// when its provider refused the capture Paymux owed it after the payment passed
+// when its provider refused the capture xPay owed it after the payment passed
 // the review checks (cause is the refusal). Without it the payment would stay
 // processing while every poll and webhook tried the same capture again, and
 // the buyer and the operator would see nothing. An operator approves it (a
@@ -183,7 +183,7 @@ func (s *Service) HoldRefusedCapture(ctx context.Context, attemptID string, caus
 			detail = " The provider answered: " + cause.Error() + "."
 		}
 		alerts = append(alerts, notify.Alert{Severity: notify.SeverityWarning, Kind: "payment.needs_review",
-			Message: fmt.Sprintf("Payment %s is held: the card is authorized, not charged, and the provider refused Paymux's capture.%s Approve it to try the capture again, capture it at the provider, or reject it to release the hold.%s",
+			Message: fmt.Sprintf("Payment %s is held: the card is authorized, not charged, and the provider refused xPay's capture.%s Approve it to try the capture again, capture it at the provider, or reject it to release the hold.%s",
 				p.ID, detail, captureByText(p.CaptureBy)),
 			Refs: map[string]string{"payment": p.ID, "attempt": a.ID, "app": p.AppID, "reason": FlagCaptureRefused}})
 		return s.emitPayment(ctx, tx, "payment.needs_review", p, FlagCaptureRefused, a.ID)
@@ -286,7 +286,7 @@ func (s *Service) settleHoldAt(ctx context.Context, id string, void bool, g Revi
 		return false, 0, nil
 	}
 	if s.holds == nil {
-		return false, 0, newErr(ErrInvalidState, "this payment is held at its provider, which Paymux cannot settle here")
+		return false, 0, newErr(ErrInvalidState, "this payment is held at its provider, which xPay cannot settle here")
 	}
 	var res ApplyResult
 	if void {
@@ -402,7 +402,7 @@ func (s *Service) HoldDeadlines(ctx context.Context) error {
 			continue
 		}
 		s.raise(ctx, []notify.Alert{{Severity: notify.SeverityWarning, Kind: "payment.hold_deadline",
-			Message: fmt.Sprintf("Payment %s was still held when its provider's deadline came near, so Paymux %s it (hold_deadline_action).%s", p.ID, verb, captureByText(p.CaptureBy)),
+			Message: fmt.Sprintf("Payment %s was still held when its provider's deadline came near, so xPay %s it (hold_deadline_action).%s", p.ID, verb, captureByText(p.CaptureBy)),
 			Refs:    map[string]string{"payment": p.ID, "app": p.AppID, "action": action}}})
 	}
 	return nil

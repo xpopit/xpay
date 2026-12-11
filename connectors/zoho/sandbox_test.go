@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Run with: go test -tags sandbox ./connectors/zoho -run Sandbox -v
@@ -36,7 +36,7 @@ func sandboxConnector(t *testing.T) *zoho {
 		Sandbox: os.Getenv("ZOHO_TEST_SANDBOX") != "",
 	}
 	if f := os.Getenv("ZOHO_TEST_CONFIG_FILE"); f != "" {
-		// A whole account config (as stored by Paymux): account_id, client_id,
+		// A whole account config (as stored by xPay): account_id, client_id,
 		// client_secret, refresh_token, data_center, widget_api_key, webhook_secret, sandbox.
 		if b, err := os.ReadFile(f); err == nil {
 			_ = json.Unmarshal(b, &cfg)
@@ -74,8 +74,8 @@ func TestSandboxCreateSessionAndFetchItStrictly(t *testing.T) {
 	z := sandboxConnector(t)
 	ctx := context.Background()
 	ref := sandboxRef()
-	res, err := z.CreateCheckout(ctx, connector.CheckoutRequest{PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref, Amount: 10050, Currency: "INR", Description: "Paymux sandbox check"})
-	if err != nil || res.ProviderOrderID == "" || res.ExpiresAt == 0 || res.NextAction.Kind != connector.ActionSDK || res.NextAction.Options["description"] != "Paymux sandbox check" {
+	res, err := z.CreateCheckout(ctx, connector.CheckoutRequest{PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref, Amount: 10050, Currency: "INR", Description: "xPay sandbox check"})
+	if err != nil || res.ProviderOrderID == "" || res.ExpiresAt == 0 || res.NextAction.Kind != connector.ActionSDK || res.NextAction.Options["description"] != "xPay sandbox check" {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
 	snap, err := z.FetchPayment(ctx, connector.PaymentRef{ProviderOrderID: res.ProviderOrderID, ProviderRef: ref})

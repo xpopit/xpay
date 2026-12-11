@@ -1,6 +1,6 @@
-# Contributing to Paymux
+# Contributing to xPay
 
-Thanks for helping. Paymux moves money, so changes are small, tested and reviewed.
+Thanks for helping. xPay moves money, so changes are small, tested and reviewed.
 
 ## The flow
 

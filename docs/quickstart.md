@@ -1,6 +1,6 @@
 # Quickstart: a test payment in ten minutes
 
-You will run Paymux on your machine, make a payment, click "Succeed" on a fake
+You will run xPay on your machine, make a payment, click "Succeed" on a fake
 bank page, and watch the signed webhook, the invoice and a refund arrive. No
 payment provider account or provider credentials are needed: the **simulator**, a
 built-in provider for test mode, plays the bank.
@@ -13,36 +13,36 @@ Go (the repository pins its toolchain), and Bun 1.4.3 or newer to build from sou
 Either build it:
 
 ```bash
-git clone https://github.com/velixio/paymux && cd paymux
-make build                  # writes bin/paymux and bin/paymux-home
+git clone https://github.com/xpopit/xpay && cd xpay
+make build                  # writes bin/xpay and bin/xpay-home
 # or: make dev               # builds, then runs the hub and the website together
 ```
 
-or download `paymux_<version>_<os>_<arch>.tar.gz` from the releases page,
-unpack it, and use that `paymux` instead of `bin/paymux` below.
+or download `xpay_<version>_<os>_<arch>.tar.gz` from the releases page,
+unpack it, and use that `xpay` instead of `bin/xpay` below.
 
 ## 2. Start it (1 minute)
 
-Paymux reads its settings from the environment, or from a `.env` file in the
+xPay reads its settings from the environment, or from a `.env` file in the
 directory you start it in. For a local trial:
 
 ```bash
 cat > .env <<EOF
-PAYMUX_ENV=development
-PAYMUX_BASE_URL=http://localhost:8080
-PAYMUX_MASTER_KEY=$(head -c32 /dev/urandom | base64)
-PAYMUX_DEV_SKIP_2FA=true
-PAYMUX_ALLOW_PRIVATE_WEBHOOKS=true
+XPAY_ENV=development
+XPAY_BASE_URL=http://localhost:8080
+XPAY_MASTER_KEY=$(head -c32 /dev/urandom | base64)
+XPAY_DEV_SKIP_2FA=true
+XPAY_ALLOW_PRIVATE_WEBHOOKS=true
 EOF
-./bin/paymux
+./bin/xpay
 ```
 
 What those say: `development` relaxes production-only checks;
-`PAYMUX_BASE_URL` is the address customers and the simulator reach Paymux at;
+`XPAY_BASE_URL` is the address customers and the simulator reach xPay at;
 the master key encrypts secrets stored in the database (keep it, you cannot
-recover them without it); `PAYMUX_DEV_SKIP_2FA` skips the two-factor step at
+recover them without it); `XPAY_DEV_SKIP_2FA` skips the two-factor step at
 sign-in (allowed only in development on a local address); and
-`PAYMUX_ALLOW_PRIVATE_WEBHOOKS` lets Paymux deliver webhooks to a receiver on
+`XPAY_ALLOW_PRIVATE_WEBHOOKS` lets xPay deliver webhooks to a receiver on
 your own machine. Data goes to `./data` (SQLite) by default.
 
 The log shows a line like this:
@@ -57,7 +57,7 @@ Open **http://localhost:8080/setup** and enter the setup code from the log. Fill
 in your email and a password (12 characters or more), a name for your
 organisation, and an app name such as "My Shop".
 
-Paymux makes the app twice: a live app and a separate test app (slug
+xPay makes the app twice: a live app and a separate test app (slug
 `<slug>-test`) with its own id. The next page shows the **API keys once**: the
 live key belongs to the live app, the test key to the test app. Copy the
 **test** key
@@ -116,7 +116,7 @@ and read [the webhook guide](webhooks.md).
 
 ## 6. Invoices (optional, 1 minute)
 
-Paymux issues GST invoices for apps that have a tax profile. To see one, open
+xPay issues GST invoices for apps that have a tax profile. To see one, open
 **Tax entities**, add your business (a legal name, a GSTIN, an address and a
 signatory), then open your app's **Tax** tab, pick that entity, tick *Issue
 invoices* and save. Skip this step and payments work the same, without
@@ -141,7 +141,7 @@ contains the payment and a `checkout_url`.
 
 Open the `checkout_url` in your browser. It sends you to the simulator's page.
 Click **Succeed**. The simulator "captures" the payment and your browser
-returns through Paymux to `https://example.com/thanks?...&status=succeeded`
+returns through xPay to `https://example.com/thanks?...&status=succeeded`
 (that site is not yours; the address bar is all you need).
 
 The `status` in that address is a convenience for the page the customer lands
@@ -153,7 +153,7 @@ fetching the payment with `GET /v1/payments/{id}`, never from the return URL.
 
 * **Your receiver** printed `payment.succeeded` (and `payment.created`). The
   payment was confirmed by the simulator's own signed webhook, sent to
-  Paymux's `/hooks/...` endpoint exactly like a real provider's, and Paymux
+  xPay's `/hooks/...` endpoint exactly like a real provider's, and xPay
   fetched the payment from the "provider" before believing it.
 * **The dashboard**, under **Payments**, shows the payment with its attempt,
   ledger entries, events and webhook deliveries.
@@ -186,7 +186,7 @@ Create more payments and use the other buttons on the simulator's page:
 | **Fail** | A failed attempt (`failure_code` `simulated_failure`); the payment stays payable. |
 | **Authorize only** | A payment that is authorised but not captured; the page then offers **Capture**. |
 | **Pending → succeed after N seconds** | The customer is back at your site while the payment is still processing; the success arrives later by webhook only. |
-| **Late success after expiry** | Success that arrives after you cancelled or the payment expired; Paymux flags it instead of hiding it. |
+| **Late success after expiry** | Success that arrives after you cancelled or the payment expired; xPay flags it instead of hiding it. |
 | **Cancel** | The customer walks away. |
 
 On a succeeded payment's page in the dashboard, **Simulate a dispute** opens a
@@ -200,7 +200,7 @@ five seconds before they succeed.
 **Subscriptions.** The simulator supports both billing styles: the provider
 bills each period (authorise on the simulator's page, then use **Simulate a
 renewal** on the subscription's page in the dashboard, or tick *The charge
-fails* to watch it turn past due), and Paymux bills each period against a
+fails* to watch it turn past due), and xPay bills each period against a
 UPI-style mandate that the customer authorises on the simulator's page. Create
 one with `POST /v1/subscriptions` (see `docs/openapi.yaml`) and see
 `docs/connectors.md` for how the simulator behaves.
@@ -220,8 +220,8 @@ data, and nothing here reached a real bank.
   shown there (`<your base URL>/dashboard/oauth/callback`) in a Server-based
   client at `api-console.zoho.in` first (steps in `docs/runbook.md`,
   *Connecting Zoho Payments*).
-* Run it for real: set `PAYMUX_ENV=production`, remove `PAYMUX_DEV_SKIP_2FA`,
-  use a real `PAYMUX_BASE_URL` behind TLS, and read `docs/runbook.md` and
+* Run it for real: set `XPAY_ENV=production`, remove `XPAY_DEV_SKIP_2FA`,
+  use a real `XPAY_BASE_URL` behind TLS, and read `docs/runbook.md` and
   `docs/upgrades.md`.
 * Extend it: Go and JavaScript hooks, custom connectors, a custom binary:
   `docs/extending.md`.

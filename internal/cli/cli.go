@@ -1,4 +1,4 @@
-// Package cli implements the paymux command-line entry point.
+// Package cli implements the xpay command-line entry point.
 package cli
 
 import (
@@ -7,18 +7,18 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/selfupdate"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/hub"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/selfupdate"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/hub"
 )
 
-const usage = "usage: paymux <serve|migrate|backup|db|build|update|app|provider|domain|tax-entity|tax|report|fx|endpoint|payout|version>"
+const usage = "usage: xpay <serve|migrate|backup|db|build|update|app|provider|domain|tax-entity|tax|report|fx|endpoint|payout|version>"
 
-const help = `usage: paymux [command] [arguments]
+const help = `usage: xpay [command] [arguments]
 
-With no command, paymux serves (the same as "paymux serve").
+With no command, xpay serves (the same as "xpay serve").
 
 Commands:
   serve        run the hub: API, dashboard, webhooks, workers
@@ -40,7 +40,7 @@ Commands:
   fx           record exchange rates
   version      print the version
 
-Configuration comes from the environment and .env (PAYMUX_ENV_FILE).
+Configuration comes from the environment and .env (XPAY_ENV_FILE).
 Flags:
   -h, --help   show this help
 `
@@ -57,7 +57,7 @@ func RunWith(ctx context.Context, args []string, lookupEnv func(string) (string,
 	return runCLI(ctx, args, lookupEnv, stdout, stderr, setup, false)
 }
 
-// runCLI is RunWith; stock says this is the stock paymux binary, which the
+// runCLI is RunWith; stock says this is the stock xpay binary, which the
 // dashboard may update in place (a custom binary must not be replaced with it).
 func runCLI(ctx context.Context, args []string, lookupEnv func(string) (string, bool), stdout, stderr io.Writer, setup []func(*hub.App), stock bool) int {
 	if len(args) == 0 {
@@ -68,7 +68,7 @@ func runCLI(ctx context.Context, args []string, lookupEnv func(string) (string, 
 		fmt.Fprint(stdout, help)
 		return 0
 	case "version":
-		fmt.Fprintf(stdout, "paymux %s\n", hub.Version)
+		fmt.Fprintf(stdout, "xpay %s\n", hub.Version)
 		return 0
 	case "db":
 		return runDB(ctx, args[1:], stdout, stderr)
@@ -79,35 +79,35 @@ func runCLI(ctx context.Context, args []string, lookupEnv func(string) (string, 
 	case "user":
 		env, err := envWithDotEnv(lookupEnv)
 		if err != nil {
-			fmt.Fprintf(stderr, "paymux user: %v\n", err)
+			fmt.Fprintf(stderr, "xpay user: %v\n", err)
 			return 1
 		}
 		return runUser(ctx, args[1:], env, stdout, stderr)
 	case "secrets":
 		env, err := envWithDotEnv(lookupEnv)
 		if err != nil {
-			fmt.Fprintf(stderr, "paymux secrets: %v\n", err)
+			fmt.Fprintf(stderr, "xpay secrets: %v\n", err)
 			return 1
 		}
 		return runSecrets(ctx, args[1:], env, stdout, stderr)
 	case "endpoint":
 		env, err := envWithDotEnv(lookupEnv)
 		if err != nil {
-			fmt.Fprintf(stderr, "paymux endpoint: %v\n", err)
+			fmt.Fprintf(stderr, "xpay endpoint: %v\n", err)
 			return 1
 		}
 		return runEndpoint(ctx, args[1:], env, stdout, stderr)
 	case "payout":
 		env, err := envWithDotEnv(lookupEnv)
 		if err != nil {
-			fmt.Fprintf(stderr, "paymux payout: %v\n", err)
+			fmt.Fprintf(stderr, "xpay payout: %v\n", err)
 			return 1
 		}
 		return runPayout(ctx, args[1:], env, stdout, stderr)
 	case "tax-entity", "tax", "report", "fx":
 		env, err := envWithDotEnv(lookupEnv)
 		if err != nil {
-			fmt.Fprintf(stderr, "paymux %s: %v\n", args[0], err)
+			fmt.Fprintf(stderr, "xpay %s: %v\n", args[0], err)
 			return 1
 		}
 		switch args[0] {
@@ -122,7 +122,7 @@ func runCLI(ctx context.Context, args []string, lookupEnv func(string) (string, 
 	case "serve", "migrate", "backup", "app", "provider", "domain":
 		env, err := envWithDotEnv(lookupEnv)
 		if err != nil {
-			fmt.Fprintf(stderr, "paymux %s: %v\n", args[0], err)
+			fmt.Fprintf(stderr, "xpay %s: %v\n", args[0], err)
 			return 1
 		}
 		switch args[0] {
@@ -144,11 +144,11 @@ func runCLI(ctx context.Context, args []string, lookupEnv func(string) (string, 
 	}
 }
 
-// envWithDotEnv layers the .env file (PAYMUX_ENV_FILE, default ".env") under
+// envWithDotEnv layers the .env file (XPAY_ENV_FILE, default ".env") under
 // the real environment.
 func envWithDotEnv(lookupEnv func(string) (string, bool)) (func(string) (string, bool), error) {
 	path := ".env"
-	if v, ok := lookupEnv("PAYMUX_ENV_FILE"); ok && v != "" {
+	if v, ok := lookupEnv("XPAY_ENV_FILE"); ok && v != "" {
 		path = v
 	}
 	file, err := config.LoadDotEnv(path)
@@ -161,7 +161,7 @@ func envWithDotEnv(lookupEnv func(string) (string, bool)) (func(string) (string,
 func runServe(ctx context.Context, env func(string) (string, bool), stderr io.Writer, setup []func(*hub.App), stock bool) int {
 	cfg, err := config.Load(env)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux serve: invalid configuration:\n%v\n", err)
+		fmt.Fprintf(stderr, "xpay serve: invalid configuration:\n%v\n", err)
 		return 1
 	}
 	app, err := hub.New(cfg)
@@ -174,7 +174,7 @@ func runServe(ctx context.Context, env func(string) (string, bool), stderr io.Wr
 		}
 		if stock && exe != "" {
 			repo := selfupdate.DefaultRepo
-			if v, ok := env("PAYMUX_UPDATE_REPO"); ok && v != "" {
+			if v, ok := env("XPAY_UPDATE_REPO"); ok && v != "" {
 				repo = v
 			}
 			app.EnableSelfUpdate(repo, exe)
@@ -182,7 +182,7 @@ func runServe(ctx context.Context, env func(string) (string, bool), stderr io.Wr
 		err = app.Start(ctx)
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux serve: %v\n", err)
+		fmt.Fprintf(stderr, "xpay serve: %v\n", err)
 		return 1
 	}
 	return finishServe(app.RestartRequested(), exe, stderr)
@@ -191,12 +191,12 @@ func runServe(ctx context.Context, env func(string) (string, bool), stderr io.Wr
 func runMigrate(ctx context.Context, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	cfg, err := config.Load(env)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux migrate: %v\n", err)
+		fmt.Fprintf(stderr, "xpay migrate: %v\n", err)
 		return 1
 	}
 	db, err := store.Open(ctx, cfg.DatabaseURL, cfg.DataDir, slog.New(slog.NewTextHandler(stderr, nil)))
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux migrate: %v\n", err)
+		fmt.Fprintf(stderr, "xpay migrate: %v\n", err)
 		return 1
 	}
 	defer db.Close()
@@ -205,7 +205,7 @@ func runMigrate(ctx context.Context, env func(string) (string, bool), stdout, st
 		err = db.Migrate(ctx, migrations.FS)
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux migrate: %v\n", err)
+		fmt.Fprintf(stderr, "xpay migrate: %v\n", err)
 		return 1
 	}
 	fmt.Fprintf(stdout, "applied %d migrations (%s)\n", n, db.Dialect().Name())

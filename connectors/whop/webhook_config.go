@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // whopWebhookEvents is the complete set of events consumed by ParseWebhook.
-// Keep this explicit so Paymux does not receive unrelated company data.
+// Keep this explicit so xPay does not receive unrelated company data.
 var whopWebhookEvents = []string{
 	"payment.created",
 	"payment.succeeded",

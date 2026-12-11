@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/velixio/paymux/internal/settings"
+	"github.com/xpopit/xpay/internal/settings"
 )
 
 func TestSessionLifetimeSettings(t *testing.T) {

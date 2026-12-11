@@ -33,6 +33,10 @@ Notes:
 
 - Owner confirmed both D10 sub-items: **catalog** free / pro ฿999 / business ฿2,999 per month with monthly count quotas, and **DNS TXT** `_xpay-verify.<domain>` verification. Both are now final (no code change — values were already implemented and locked by tests). The invite delivery channel was also decided: **e-mail** (InviteNotifier plug point). Push/merge order and candidate merge given the same day — see the platform STATE.
 
+## Status note 2026-12-11 (part 2) — D06 partially answered
+
+- After **twelve** in-session asks the owner answered: **"ปลดออก invoice แบบ demo"** — demo invoice issuance is authorized (invoice numbers, line items from usage/plan, draft→issued→paid(manual), view/download; **no payment link, no real capture**). Full D06 (real-money capture) stays open pending its evidence package. Recorded in the platform register.
+
 ## Anti-drift rule
 
 The platform register is the only authoritative decision list. If this index and the platform register disagree, the platform register wins and this index is wrong — fix this index, not the register. This file records only (a) pointers and (b) status notes about decisions formalized there.

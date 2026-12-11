@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/logctx"
+	"github.com/xpopit/xpay/internal/logctx"
 )
 
 type seen struct {

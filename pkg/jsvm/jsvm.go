@@ -1,5 +1,5 @@
 // Package jsvm runs JavaScript hooks: small scripts in a directory that react
-// to Paymux events (payment succeeded, refund succeeded, ...) and may suggest
+// to xPay events (payment succeeded, refund succeeded, ...) and may suggest
 // an order for provider accounts. It is the scripting counterpart of the Go
 // hooks in the hub package, and carries the same guarantees: a script sees
 // JSON copies of an event, has no way to move money, and can never hold up or
@@ -13,7 +13,7 @@
 //	onRoute(function (req) { return ["pa_..."]; })
 //
 // Sandbox: no filesystem, network, process, module or timer API exists in the
-// runtime. The only ways out are console.log (to the Paymux log) and fetch,
+// runtime. The only ways out are console.log (to the xPay log) and fetch,
 // which is limited to the hosts in Options.AllowedHosts, goes through the
 // SSRF-guarded client in Options.HTTPClient, takes at most FetchTimeout, and
 // reads and writes at most MaxBody bytes. A call may use CallTimeout of script
@@ -982,7 +982,7 @@ func (in *instance) fetchNative(call goja.FunctionCall) goja.Value {
 		return fail("credentials in the URL are not allowed")
 	}
 	if !r.hostAllowed(u.Hostname()) {
-		return fail("host %q is not allowed (add it to PAYMUX_JS_HOOKS_ALLOWED_HOSTS)", u.Hostname())
+		return fail("host %q is not allowed (add it to XPAY_JS_HOOKS_ALLOWED_HOSTS)", u.Hostname())
 	}
 	method := "GET"
 	var body string

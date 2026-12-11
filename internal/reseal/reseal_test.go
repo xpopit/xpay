@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/reseal"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/reseal"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var (
@@ -45,7 +45,7 @@ func seal(t *testing.T, b *secrets.Box, plain string, aad []byte) []byte {
 func seedSealed(t *testing.T, db *store.DB, box *secrets.Box) {
 	t.Helper()
 	err := db.Write(ctx, func(tx store.Tx) error {
-		if err := store.SeedOrg(ctx, tx, "Paymux", t0); err != nil {
+		if err := store.SeedOrg(ctx, tx, "xPay", t0); err != nil {
 			return err
 		}
 		if err := store.InsertApp(ctx, tx, store.App{ID: "app_1", OrgID: store.DefaultOrgID, Name: "Shop", Slug: "shop", CreatedAt: t0}); err != nil {

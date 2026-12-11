@@ -1,33 +1,33 @@
-# Paymux merchant integration guide for coding agents
+# xPay merchant integration guide for coding agents
 
-This document is the implementation contract for adding Paymux to a merchant application. Follow the merchant application's existing architecture, authentication, database, UI, testing, and deployment conventions. Use the Paymux SDK as a dependency; do not copy its internals into the merchant application.
+This document is the implementation contract for adding xPay to a merchant application. Follow the merchant application's existing architecture, authentication, database, UI, testing, and deployment conventions. Use the xPay SDK as a dependency; do not copy its internals into the merchant application.
 
 ## 1. Choose the checkout experience
 
 All checkout experiences start by creating a payment on the merchant backend.
 
-### Backend-resolved provider checkout (no Paymux URL in the browser)
+### Backend-resolved provider checkout (no xPay URL in the browser)
 
-Use this when the merchant does not want to pass a Paymux checkout URL or token through its UI. In Paymux, open Apps, choose the App, open Settings, and set `checkout_mode` to `provider_action`.
+Use this when the merchant does not want to pass a xPay checkout URL or token through its UI. In xPay, open Apps, choose the App, open Settings, and set `checkout_mode` to `provider_action`.
 
-Payment creation then creates the provider order and returns `checkout_mode: "provider_action"` with an executable `checkout` action and no `checkout_url`. The merchant backend returns only `payment.checkout` to the authenticated order owner, and the browser passes it to `executeCheckout` from `@paymux-js/sdk/checkout`. Use `checkoutAction` only for recovery or an intentionally fresh attempt.
+Payment creation then creates the provider order and returns `checkout_mode: "provider_action"` with an executable `checkout` action and no `checkout_url`. The merchant backend returns only `payment.checkout` to the authenticated order owner, and the browser passes it to `executeCheckout` from `@xpay-js/sdk/checkout`. Use `checkoutAction` only for recovery or an intentionally fresh attempt.
 
-Provide the customer and all billing information required by the App's tax policy when creating the payment. This mode does not use Paymux browser UI to collect missing billing information.
+Provide the customer and all billing information required by the App's tax policy when creating the payment. This mode does not use xPay browser UI to collect missing billing information.
 
 ### Browser-resolved merchant-site provider checkout
 
-Use this when the merchant does not want to display the Paymux-hosted checkout page. The browser calls `checkout` from `@paymux-js/sdk/checkout` with the `checkout_url` returned by the backend.
+Use this when the merchant does not want to display the xPay-hosted checkout page. The browser calls `checkout` from `@xpay-js/sdk/checkout` with the `checkout_url` returned by the backend.
 
-Paymux selects the provider. The SDK then performs the appropriate action:
+xPay selects the provider. The SDK then performs the appropriate action:
 
 - redirects to a provider-hosted checkout when required;
 - submits a signed PayU form without exposing the PayU salt;
 - loads the official Razorpay, Cashfree, or Zoho browser SDK;
 - displays accessible billing, loading, error, retry, and recovery UI when needed.
 
-The SDK does not put the Paymux API key in the browser. The `return_url` origin must exactly match the merchant storefront origin. The storefront Content Security Policy must allow the selected provider's declared resources.
+The SDK does not put the xPay API key in the browser. The `return_url` origin must exactly match the merchant storefront origin. The storefront Content Security Policy must allow the selected provider's declared resources.
 
-### Paymux-hosted checkout
+### xPay-hosted checkout
 
 Use this when the merchant prefers the simplest integration or cannot permit provider scripts and frames in its Content Security Policy. Redirect the customer to `payment.checkout_url`. No browser SDK import is required.
 
@@ -38,47 +38,47 @@ Do not build a separate provider integration. Choose one of these supported expe
 Install the JavaScript and TypeScript SDK:
 
 ```sh
-npm install @paymux-js/sdk
+npm install @xpay-js/sdk
 ```
 
 Keep these values in the merchant backend's secret/configuration system:
 
 ```dotenv
-PAYMUX_BASE_URL=https://payments.example.com
-PAYMUX_API_KEY=pmx_test_sk_REDACTED
-PAYMUX_WEBHOOK_SECRET=whsec_REDACTED
+XPAY_BASE_URL=https://payments.example.com
+XPAY_API_KEY=pmx_test_sk_REDACTED
+XPAY_WEBHOOK_SECRET=whsec_REDACTED
 APP_URL=https://shop.example.com
 ```
 
-Never commit real values. `PAYMUX_API_KEY` and `PAYMUX_WEBHOOK_SECRET` must never be included in browser bundles, HTML, public environment variables, logs, analytics, or error messages.
+Never commit real values. `XPAY_API_KEY` and `XPAY_WEBHOOK_SECRET` must never be included in browser bundles, HTML, public environment variables, logs, analytics, or error messages.
 
-Use HTTPS for Paymux and merchant URLs outside loopback development.
+Use HTTPS for xPay and merchant URLs outside loopback development.
 
 ## 3. Create payments on the backend
 
 Create one shared server-side client:
 
 ```ts
-import { Paymux } from "@paymux-js/sdk";
+import { xPay } from "@xpay-js/sdk";
 
-export const paymux = new Paymux({
-  apiKey: process.env.PAYMUX_API_KEY!,
-  baseURL: process.env.PAYMUX_BASE_URL!,
+export const xpay = new xPay({
+  apiKey: process.env.XPAY_API_KEY!,
+  baseURL: process.env.XPAY_BASE_URL!,
 });
 ```
 
-Add an authenticated merchant endpoint that creates or retrieves a payment for an order. Before calling Paymux:
+Add an authenticated merchant endpoint that creates or retrieves a payment for an order. Before calling xPay:
 
 1. Authenticate the customer.
 2. Load the order from the merchant database.
 3. Verify that the customer owns the order and that it can still be paid.
 4. Read amount and currency from trusted database records, not from the request body.
-5. Reuse the recorded Paymux payment when the same logical checkout is retried.
+5. Reuse the recorded xPay payment when the same logical checkout is retried.
 
 Create the payment:
 
 ```ts
-const payment = await paymux.payments.create(
+const payment = await xpay.payments.create(
   {
     amount: order.totalMinorUnits,
     currency: order.currency,
@@ -100,9 +100,9 @@ Amounts are integer minor units. For example, INR 499.00 is `49900`.
 
 Every mutation requires a 1-255 character `idempotencyKey`. Reuse a key only when retrying the same logical operation. Use a new versioned key when the operation or amount changes. Before creating a replacement, keep the previous payment linked to the order, stop giving out its checkout URL, and cancel it when cancellation is still supported. Cancellation may race with provider completion: continue reconciling every linked payment, and do not fulfil the order automatically if an earlier payment later succeeds or enters `needs_review`. Route multiple successes or an ambiguous outcome to an explicit refund/review workflow.
 
-Store at least the Paymux payment ID, merchant order ID, expected amount, expected currency, current local payment state, expiry, and checkout mode. In `hosted` mode also store `checkout_url`. The checkout URL contains a customer credential and is returned only by payment creation; `payments.get()` cannot reconstruct it. Protect it like a short-lived secret in encrypted or equivalently access-controlled server storage, return it only to the authenticated order owner, and remove it after expiry or a terminal outcome. This lets the same logical checkout reopen after a browser or network retry without creating another payment.
+Store at least the xPay payment ID, merchant order ID, expected amount, expected currency, current local payment state, expiry, and checkout mode. In `hosted` mode also store `checkout_url`. The checkout URL contains a customer credential and is returned only by payment creation; `payments.get()` cannot reconstruct it. Protect it like a short-lived secret in encrypted or equivalently access-controlled server storage, return it only to the authenticated order owner, and remove it after expiry or a terminal outcome. This lets the same logical checkout reopen after a browser or network retry without creating another payment.
 
-Payment attempts may include `method_details` with display-safe provider data such as card network, last four digits, funding type, issuer, country and domestic/international status; bank and wallet codes or names; and a UPI payer account type. Paymux never returns full card numbers, expiry, CVV, a UPI VPA, authentication data, fingerprints or reusable provider tokens. Treat these fields as support/display metadata, not proof of payment.
+Payment attempts may include `method_details` with display-safe provider data such as card network, last four digits, funding type, issuer, country and domestic/international status; bank and wallet codes or names; and a UPI payer account type. xPay never returns full card numbers, expiry, CVV, a UPI VPA, authentication data, fingerprints or reusable provider tokens. Treat these fields as support/display metadata, not proof of payment.
 
 In `provider_action` mode, do not expect or expose `checkout_url`. Payment creation already returns the action:
 
@@ -113,12 +113,12 @@ return payment.checkout;
 Then execute it in the merchant UI:
 
 ```ts
-import { executeCheckout } from "@paymux-js/sdk/checkout";
+import { executeCheckout } from "@xpay-js/sdk/checkout";
 
 await executeCheckout(await merchantApi.startCheckout(order.id));
 ```
 
-The merchant UI receives no Paymux URL, token, API key, or provider secret. It receives a provider launch action or terminal `complete` response validated by Paymux.
+The merchant UI receives no xPay URL, token, API key, or provider secret. It receives a provider launch action or terminal `complete` response validated by xPay.
 
 If initial provider creation returns `provider_unavailable`, the error includes the existing `payment_id`. Do not create another payment. Retry that payment with `payments.checkoutAction` and a new operation-specific idempotency key.
 
@@ -137,7 +137,7 @@ The checkout URL is a customer credential. Do not send it to a different custome
 Use the browser-only package entry point. It contains no backend API client and needs no API key:
 
 ```ts
-import { checkout } from "@paymux-js/sdk/checkout";
+import { checkout } from "@xpay-js/sdk/checkout";
 
 const response = await fetch(`/api/orders/${orderId}/payment`, {
   method: "POST",
@@ -163,7 +163,7 @@ The built-in UI is enabled by default. With a nonce-based Content Security Polic
 await checkout({ checkoutUrl, nonce: window.cspNonce });
 ```
 
-Never reuse CSP nonces. Add the origin of `PAYMUX_BASE_URL` (or the separate origin that issued `checkout_url`) to the storefront's `connect-src`, because the checkout SDK posts to that Paymux origin before opening the provider. Provider SDKs may also require provider-specific script, frame, image, form, and connection hosts. If the merchant cannot allow those resources, use Paymux-hosted checkout.
+Never reuse CSP nonces. Add the origin of `XPAY_BASE_URL` (or the separate origin that issued `checkout_url`) to the storefront's `connect-src`, because the checkout SDK posts to that xPay origin before opening the provider. Provider SDKs may also require provider-specific script, frame, image, form, and connection hosts. If the merchant cannot allow those resources, use xPay-hosted checkout.
 
 Do not parse the checkout URL, call its `/action` endpoint directly, load provider scripts yourself, sign provider fields in the browser, or expose provider secrets. The checkout SDK owns those operations.
 
@@ -174,22 +174,22 @@ The return page is not payment proof. It should show a neutral state such as "Co
 The backend may use its saved webhook result or retrieve the payment with its API key:
 
 ```ts
-const payment = await paymux.payments.get(savedPaymuxPaymentId);
+const payment = await xpay.payments.get(savedxPayPaymentId);
 ```
 
 Only `succeeded` is successful. Treat `created`, `requires_action`, and `processing` as incomplete. Handle `failed`, `expired`, `canceled`, and `needs_review` explicitly without automatically fulfilling the order.
 
-## 6. Verify Paymux app webhooks
+## 6. Verify xPay app webhooks
 
-Configure an app webhook in Paymux for the merchant backend. This is different from the provider webhook configured on a provider account.
+Configure an app webhook in xPay for the merchant backend. This is different from the provider webhook configured on a provider account.
 
 Verify the exact raw request bytes before JSON parsing or middleware reserialization:
 
 ```ts
-import { WebhookVerifier } from "@paymux-js/sdk";
+import { WebhookVerifier } from "@xpay-js/sdk";
 
 const verifier = new WebhookVerifier(
-  process.env.PAYMUX_WEBHOOK_SECRET!,
+  process.env.XPAY_WEBHOOK_SECRET!,
 );
 
 const rawBody = new Uint8Array(await request.arrayBuffer());
@@ -210,20 +210,20 @@ Recommended processing sequence:
 6. Mark the order paid and record event processing in the same transaction.
 7. Commit before returning 2xx.
 
-Ignore unknown event types safely. Do not fail delivery merely because a newer Paymux version introduces an event the merchant does not use.
+Ignore unknown event types safely. Do not fail delivery merely because a newer xPay version introduces an event the merchant does not use.
 
-If an event is older than the local object version or could regress state, retrieve the current payment from Paymux before updating the order.
+If an event is older than the local object version or could regress state, retrieve the current payment from xPay before updating the order.
 
 ## 7. Cancellation and refunds
 
 Cancellation and refunds are backend-only, authenticated operations. Check merchant authorization and validate the payment against stored order data.
 
 ```ts
-const canceled = await paymux.payments.cancel(paymentId, {
+const canceled = await xpay.payments.cancel(paymentId, {
   idempotencyKey: `order-${order.id}-cancel-v1`,
 });
 
-const refund = await paymux.refunds.create(
+const refund = await xpay.refunds.create(
   paymentId,
   { amount: refundAmountMinorUnits, reason: "customer_request" },
   { idempotencyKey: `order-${order.id}-refund-${refundRequest.id}` },
@@ -267,9 +267,9 @@ Use the SDK's exported types and the checked-in OpenAPI contract for exact field
 
 Canonical references:
 
-- JavaScript integration: https://github.com/velixio/paymux/blob/main/docs/javascript-sdk.md
-- SDK API overview: https://github.com/velixio/paymux/blob/main/sdk/js/README.md
-- Webhooks: https://github.com/velixio/paymux/blob/main/docs/webhooks.md
-- Payments: https://github.com/velixio/paymux/blob/main/docs/payments.md
-- OpenAPI: https://raw.githubusercontent.com/velixio/paymux/main/docs/openapi.yaml
-- npm: https://www.npmjs.com/package/@paymux-js/sdk
+- JavaScript integration: https://github.com/xpopit/xpay/blob/main/docs/javascript-sdk.md
+- SDK API overview: https://github.com/xpopit/xpay/blob/main/sdk/js/README.md
+- Webhooks: https://github.com/xpopit/xpay/blob/main/docs/webhooks.md
+- Payments: https://github.com/xpopit/xpay/blob/main/docs/payments.md
+- OpenAPI: https://raw.githubusercontent.com/xpopit/xpay/main/docs/openapi.yaml
+- npm: https://www.npmjs.com/package/@xpay-js/sdk

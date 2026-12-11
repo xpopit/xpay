@@ -13,9 +13,9 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/velixio/paymux/docs"
-	"github.com/velixio/paymux/internal/apidocs"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/docs"
+	"github.com/xpopit/xpay/internal/apidocs"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 func realSpec(t *testing.T) []byte {

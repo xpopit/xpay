@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Real events from /v1/events are what Stripe delivers to a webhook endpoint
@@ -117,7 +117,7 @@ func TestSandboxUnknownAndBadCredentials(t *testing.T) {
 func TestSandboxCheckoutRetryIsIdempotent(t *testing.T) {
 	s := sandboxConnector(t)
 	ref := sbxRef("idem")
-	req := connector.CheckoutRequest{PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref, Amount: 49900, Currency: "INR", Description: "Paymux sandbox"}
+	req := connector.CheckoutRequest{PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref, Amount: 49900, Currency: "INR", Description: "xPay sandbox"}
 	a, err := s.CreateCheckout(context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ func TestSandboxCurrencies(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
 		cur    string
-		amount int64 // minor units as Paymux holds them
+		amount int64 // minor units as xPay holds them
 	}{{"INR", 49900}, {"USD", 2550}, {"JPY", 500}, {"EUR", 100}, {"HUF", 150000}} {
 		ref := sbxRef("cur" + tc.cur)
 		res, err := s.CreateCheckout(ctx, connector.CheckoutRequest{PaymentID: "p", AttemptID: "a", AppID: "x", ProviderRef: ref, Amount: tc.amount, Currency: tc.cur, Description: "currency check"})
@@ -282,7 +282,7 @@ func TestSandboxSubscriptionLifecycle(t *testing.T) {
 	if err := s.api.do(ctx, "POST", "/v1/customers", nil, url.Values{"email": {"sbx-sub@example.com"}, "payment_method": {"pm_card_visa"}, "invoice_settings[default_payment_method]": {"pm_card_visa"}}, &cust, ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.api.do(ctx, "POST", "/v1/products", nil, url.Values{"name": {"Paymux sandbox plan"}}, &prod, ""); err != nil {
+	if err := s.api.do(ctx, "POST", "/v1/products", nil, url.Values{"name": {"xPay sandbox plan"}}, &prod, ""); err != nil {
 		t.Fatal(err)
 	}
 	ref := sbxRef("sub")

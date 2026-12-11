@@ -33,7 +33,7 @@ export type CheckoutResult = {
     paymentStatus: string;
 };
 export interface CheckoutOptions {
-    /** The customer checkout_url returned by the Paymux backend API. */
+    /** The customer checkout_url returned by the xPay backend API. */
     checkoutUrl: string;
     /** Start another provider attempt instead of reusing an open one. */
     fresh?: boolean;
@@ -105,7 +105,7 @@ export declare function parseCheckoutURL(raw: string, pageURL?: string): ParsedC
 export declare function checkout(options: CheckoutOptions): Promise<CheckoutResult>;
 /** Execute provider-launch JSON resolved by the merchant backend. */
 export declare function executeCheckout(response: ActionResponse, options?: ExecuteCheckoutOptions): Promise<CheckoutResult>;
-export declare class PaymuxCheckout {
+export declare class xPayCheckout {
     private readonly options;
     constructor(options: CheckoutOptions);
     open(): Promise<CheckoutResult>;

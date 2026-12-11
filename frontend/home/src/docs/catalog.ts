@@ -1,4 +1,4 @@
-import catalog from "../../../../cmd/paymux-home/docs-catalog.json" with { type: "json" };
+import catalog from "../../../../cmd/xpay-home/docs-catalog.json" with { type: "json" };
 
 export type Guide = (typeof catalog)[number];
 export const guides: Guide[] = catalog;
@@ -46,7 +46,7 @@ export function documentLink(href: string, source: string): string {
   const guide = guides.find((item) => item.source === path);
   return guide
     ? `${guidePath(guide)}${url.hash}`
-    : `https://github.com/velixio/paymux/blob/main/${path}${url.hash}`;
+    : `https://github.com/xpopit/xpay/blob/main/${path}${url.hash}`;
 }
 
 export function searchGuides(query: string, content: Record<string, string>) {

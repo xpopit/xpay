@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/outbound/stdwebhooks"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/outbound/stdwebhooks"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 func TestEndpointLifecycle(t *testing.T) {

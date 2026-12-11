@@ -9,8 +9,8 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	"github.com/velixio/paymux/internal/qrcode"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/qrcode"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // Noto Sans (SIL OFL 1.1, see fonts/OFL.txt) carries the rupee sign U+20B9.
@@ -65,7 +65,7 @@ func render(d Document, o Options) ([]byte, layout, error) {
 	p.SetAutoPageBreak(false, 0)
 	p.SetTitle(title(d)+" "+d.Number, true)
 	p.SetAuthor(firstNonEmpty(d.Supplier.LegalName, d.Supplier.TradeName), true)
-	p.SetCreator("Paymux invoice template "+d.TemplateVersion, true)
+	p.SetCreator("xPay invoice template "+d.TemplateVersion, true)
 	p.AddUTF8FontFromBytes("noto", "", fontRegular)
 	p.AddUTF8FontFromBytes("noto", "B", fontBold)
 	p.AddPage()

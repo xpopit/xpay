@@ -1,5 +1,5 @@
 // Package whop is the Whop connector. Whop is the merchant of record, so
-// Paymux issues no invoice for these payments. It imports only the stdlib and
+// xPay issues no invoice for these payments. It imports only the stdlib and
 // pkg/....
 //
 // Verified against the Whop sandbox (2026-10-18): payments (status paid with
@@ -10,7 +10,7 @@
 // renewal plans. TODO(spec): the shape of a failed payment (a declined card
 // created no payment object), and the dispute calls (see disputes.go).
 //
-// Holding payments for Paymux's decision (hold.go) is written from Whop's
+// Holding payments for xPay's decision (hold.go) is written from Whop's
 // OpenAPI spec (api.whop.com/api/v1/openapi.json, x-api-version-date
 // 2026-11-25) and is NOT sandbox-verified yet. From the spec: POST
 // /payments/{id}/capture (answers a payment_status object, so the payment is
@@ -41,9 +41,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/bincountry"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/bincountry"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 const (
@@ -740,7 +740,7 @@ func rank(p paymentEntity) int {
 	case connector.PaymentSucceeded:
 		return 5
 	case connector.PaymentAuthorized:
-		// Held for Paymux's decision: the buyer has paid as far as they can,
+		// Held for xPay's decision: the buyer has paid as far as they can,
 		// so it beats a pending, abandoned or failed try of the same checkout.
 		return 4
 	case connector.PaymentProcessing:
@@ -821,7 +821,7 @@ func (w *whop) Refund(ctx context.Context, req connector.RefundRequest) (connect
 // FetchRefund reads a Whop refund by id, or derives the state from the payment
 // when only the synthetic id (the provider_ref) is known.
 func (w *whop) FetchRefund(ctx context.Context, ref connector.RefundRef) (connector.RefundSnapshot, error) {
-	// Whop's refund objects have ids "rf_..."; the id Paymux keeps for a refund it made
+	// Whop's refund objects have ids "rf_..."; the id xPay keeps for a refund it made
 	// is its own reference (synthetic, see below), which may look the same.
 	if (strings.HasPrefix(ref.ProviderRefundID, "rf_") || strings.HasPrefix(ref.ProviderRefundID, "rfnd_")) && ref.ProviderRefundID != ref.ProviderRef {
 		var r refundEntity

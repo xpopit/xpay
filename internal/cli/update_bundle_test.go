@@ -10,7 +10,7 @@ import (
 
 // Releases signed by cosign v3 carry one Sigstore bundle, SHA256SUMS.sigstore.json,
 // instead of SHA256SUMS.sig and SHA256SUMS.pem (cosign v3 cannot write those).
-// "paymux update" verifies the bundle against the release workflow's identity,
+// "xpay update" verifies the bundle against the release workflow's identity,
 // and still verifies the old pair for releases published before.
 
 func bundleRelease(t *testing.T) *fakeReleases {
@@ -29,7 +29,7 @@ func TestUpdateVerifiesTheSigstoreBundleByDefault(t *testing.T) {
 	}
 	args, _ := os.ReadFile(argsFile)
 	for _, want := range []string{"verify-blob", "--bundle ", "--new-bundle-format", "--certificate-identity-regexp",
-		`velixio/paymux/\.github/workflows/release\.yml@refs/tags/`, "--certificate-oidc-issuer https://token.actions.githubusercontent.com"} {
+		`xpopit/xpay/\.github/workflows/release\.yml@refs/tags/`, "--certificate-oidc-issuer https://token.actions.githubusercontent.com"} {
 		if !strings.Contains(string(args), want) {
 			t.Errorf("cosign args lack %q: %s", want, args)
 		}

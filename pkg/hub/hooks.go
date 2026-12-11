@@ -8,11 +8,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Go hooks (framework mode).
@@ -28,7 +28,7 @@ import (
 //     hook may run again after a restart, so hooks should be idempotent.
 //
 // Hooks receive read-only snapshots (plain values, copied for every hook) and
-// no handle to Paymux, so they cannot move money. OnRoute is the only hook
+// no handle to xPay, so they cannot move money. OnRoute is the only hook
 // that runs inline: it can reorder, never add to, the provider accounts
 // routing already allows.
 

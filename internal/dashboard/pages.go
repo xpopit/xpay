@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Page holds the page-specific data of the part-2 templates. It is embedded

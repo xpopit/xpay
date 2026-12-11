@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 // themeImportMax is the largest theme.json an import accepts.

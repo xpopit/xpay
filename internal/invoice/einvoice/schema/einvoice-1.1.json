@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://paymux.example/schemas/einvoice-1.1.json",
+  "$id": "https://xpay.example/schemas/einvoice-1.1.json",
   "title": "GST e-invoice, INV-01, version 1.1 (IRP offline upload)",
-  "$comment": "Written from the published INV-01 field list (NIC IRP, schema version 1.1). Every constraint below was transcribed by hand and has NOT been checked against the portal's own schema file: TODO(spec) fetch the official JSON schema and diff it with this one. Keywords starting with x- are Paymux's own: x-maxDecimals limits the digits after the decimal point.",
+  "$comment": "Written from the published INV-01 field list (NIC IRP, schema version 1.1). Every constraint below was transcribed by hand and has NOT been checked against the portal's own schema file: TODO(spec) fetch the official JSON schema and diff it with this one. Keywords starting with x- are xPay's own: x-maxDecimals limits the digits after the decimal point.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -167,7 +167,7 @@
           "Unit": {
             "type": "string",
             "pattern": "^[A-Z]{3}$",
-            "$comment": "The portal restricts this to its UQC list (OTH, NOS, ...); Paymux generates OTH only"
+            "$comment": "The portal restricts this to its UQC list (OTH, NOS, ...); xPay generates OTH only"
           },
           "UnitPrice": {
             "type": "number",

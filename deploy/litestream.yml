@@ -6,23 +6,23 @@
 # /etc/litestream.env (mode 0600):
 #     LITESTREAM_ACCESS_KEY_ID=...
 #     LITESTREAM_SECRET_ACCESS_KEY=...
-# Run it as its own service next to paymux (the package's litestream.service
+# Run it as its own service next to xpay (the package's litestream.service
 # reads /etc/litestream.yml and can take EnvironmentFile=/etc/litestream.env).
 #
 # Restore on a new machine (hub stopped):
-#     litestream restore -config /etc/litestream.yml -o /var/lib/paymux/paymux.db /var/lib/paymux/paymux.db
-#     chown paymux:paymux /var/lib/paymux/paymux.db
+#     litestream restore -config /etc/litestream.yml -o /var/lib/xpay/xpay.db /var/lib/xpay/xpay.db
+#     chown xpay:xpay /var/lib/xpay/xpay.db
 
 # Replicate every second; keep 7 days of history and a snapshot a day.
 dbs:
-  - path: /var/lib/paymux/paymux.db
-    # Paymux opens the file in WAL mode with its own checkpointing; Litestream
+  - path: /var/lib/xpay/xpay.db
+    # xPay opens the file in WAL mode with its own checkpointing; Litestream
     # takes over checkpointing, so let it.
     monitor-interval: 1s
     replicas:
       - type: s3
-        bucket: paymux-backups
-        path: paymux/prod
+        bucket: xpay-backups
+        path: xpay/prod
         # Leave endpoint out for AWS S3. For other providers, e.g. R2:
         endpoint: https://ACCOUNT_ID.r2.cloudflarestorage.com
         region: auto

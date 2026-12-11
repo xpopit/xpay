@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Recurring billing through Stripe Billing (provider-managed). The price is
 // created inline in the Checkout Session (price_data with a recurring
 // interval), so no product or price objects are kept. The session's metadata
 // and the subscription's own carry our provider_ref, which links the
-// subscription Stripe creates after the checkout to the Paymux one. Renewals
+// subscription Stripe creates after the checkout to the xPay one. Renewals
 // arrive as invoice.paid webhooks and become subscription notifications that
 // carry the payment.
 
@@ -163,7 +163,7 @@ func (s *stripe) CancelSubscription(ctx context.Context, ref connector.Subscript
 // UpdateSubscriptionAmount gives the subscription a new price from its next
 // invoice: the item's inline price is replaced by a new one (same product,
 // currency and interval, the new amount) with proration_behavior=none, because
-// Paymux decides itself whether and how to prorate. The request is idempotent
+// xPay decides itself whether and how to prorate. The request is idempotent
 // per subscription and amount.
 //
 // Verified live: the price_data update is accepted, the new amount shows on the
@@ -181,7 +181,7 @@ func (s *stripe) UpdateSubscriptionAmount(ctx context.Context, ref connector.Sub
 		return err
 	}
 	if len(w.Items.Data) != 1 {
-		return fmt.Errorf("stripe: subscription %s has %d items; Paymux subscriptions have exactly one", ref.ProviderSubscriptionID, len(w.Items.Data))
+		return fmt.Errorf("stripe: subscription %s has %d items; xPay subscriptions have exactly one", ref.ProviderSubscriptionID, len(w.Items.Data))
 	}
 	item := w.Items.Data[0]
 	if item.ID == "" || item.Price.Product == "" || item.Price.Currency == "" || item.Price.Recurring.Interval == "" {

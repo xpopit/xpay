@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // ledgerLine is one row of Whop's financial activity (its ledger).

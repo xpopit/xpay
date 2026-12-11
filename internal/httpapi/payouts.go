@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/payouts"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/payouts"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func (a *API) payoutsEnabled(w http.ResponseWriter, r *http.Request) bool {

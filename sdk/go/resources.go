@@ -1,4 +1,4 @@
-package paymux
+package xpay
 
 import (
 	"context"
@@ -226,7 +226,7 @@ type InvoicesService struct{ client *Client }
 
 func (s *InvoicesService) List(ctx context.Context, paymentID string) (*InvoicePage, error) {
 	if paymentID == "" {
-		return nil, errors.New("paymux: payment ID is required")
+		return nil, errors.New("xpay: payment ID is required")
 	}
 	q := url.Values{"payment_id": {paymentID}}
 	var out InvoicePage
@@ -250,7 +250,7 @@ type CreditNotesService struct{ client *Client }
 
 func (s *CreditNotesService) List(ctx context.Context, paymentID string) (*CreditNotePage, error) {
 	if paymentID == "" {
-		return nil, errors.New("paymux: payment ID is required")
+		return nil, errors.New("xpay: payment ID is required")
 	}
 	q := url.Values{"payment_id": {paymentID}}
 	var out CreditNotePage
@@ -274,7 +274,7 @@ const maxPDFBody = 32 << 20
 
 func (c *Client) downloadPDF(ctx context.Context, collection, id string) ([]byte, error) {
 	if ctx == nil {
-		return nil, errors.New("paymux: nil context")
+		return nil, errors.New("xpay: nil context")
 	}
 	path, err := objectPath(collection, id, "pdf")
 	if err != nil {
@@ -290,7 +290,7 @@ func (c *Client) downloadPDF(ctx context.Context, collection, id string) ([]byte
 	req.Header.Set("User-Agent", c.userAgent)
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("paymux: request: %w", err)
+		return nil, fmt.Errorf("xpay: request: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -298,10 +298,10 @@ func (c *Client) downloadPDF(ctx context.Context, collection, id string) ([]byte
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxPDFBody+1))
 	if err != nil {
-		return nil, fmt.Errorf("paymux: read PDF: %w", err)
+		return nil, fmt.Errorf("xpay: read PDF: %w", err)
 	}
 	if len(b) > maxPDFBody {
-		return nil, errors.New("paymux: PDF exceeds 32 MiB limit")
+		return nil, errors.New("xpay: PDF exceeds 32 MiB limit")
 	}
 	return b, nil
 }

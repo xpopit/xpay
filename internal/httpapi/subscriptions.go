@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/subscriptions"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/subscriptions"
 )
 
 func (a *API) subsEnabled(w http.ResponseWriter, r *http.Request) bool {

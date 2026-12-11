@@ -1,5 +1,5 @@
-// Package framework runs Paymux as a library, for a custom binary: the same
-// commands as the paymux binary (serve, migrate, app, provider, ...), the
+// Package framework runs xPay as a library, for a custom binary: the same
+// commands as the xpay binary (serve, migrate, app, provider, ...), the
 // built-in connectors, and your own code — hooks, extra connectors — linked
 // in. See docs/extending.md.
 //
@@ -11,9 +11,9 @@
 //	    })
 //	}
 //
-// A module that only extends Paymux (a connector, a set of hooks) is imported
+// A module that only extends xPay (a connector, a set of hooks) is imported
 // for its side effects; it registers a connector in init() with
-// connector.Register, and hooks with OnSetup. "paymux build --with" produces a
+// connector.Register, and hooks with OnSetup. "xpay build --with" produces a
 // main package that does exactly this.
 package framework
 
@@ -25,22 +25,22 @@ import (
 	"syscall"
 	_ "time/tzdata"
 
-	// The built-in connectors, the same set as the paymux binary
-	// (cmd/paymux/connectors.go; TestFrameworkHasEveryBuiltInConnector).
-	_ "github.com/velixio/paymux/connectors/cashfree"
-	_ "github.com/velixio/paymux/connectors/paddle"
-	_ "github.com/velixio/paymux/connectors/payu"
-	_ "github.com/velixio/paymux/connectors/razorpay"
-	_ "github.com/velixio/paymux/connectors/remote"
-	_ "github.com/velixio/paymux/connectors/simulator"
-	_ "github.com/velixio/paymux/connectors/stripe"
-	_ "github.com/velixio/paymux/connectors/whop"
-	_ "github.com/velixio/paymux/connectors/zoho"
+	// The built-in connectors, the same set as the xpay binary
+	// (cmd/xpay/connectors.go; TestFrameworkHasEveryBuiltInConnector).
+	_ "github.com/xpopit/xpay/connectors/cashfree"
+	_ "github.com/xpopit/xpay/connectors/paddle"
+	_ "github.com/xpopit/xpay/connectors/payu"
+	_ "github.com/xpopit/xpay/connectors/razorpay"
+	_ "github.com/xpopit/xpay/connectors/remote"
+	_ "github.com/xpopit/xpay/connectors/simulator"
+	_ "github.com/xpopit/xpay/connectors/stripe"
+	_ "github.com/xpopit/xpay/connectors/whop"
+	_ "github.com/xpopit/xpay/connectors/zoho"
 
 	"io"
 
-	"github.com/velixio/paymux/internal/cli"
-	"github.com/velixio/paymux/pkg/hub"
+	"github.com/xpopit/xpay/internal/cli"
+	"github.com/xpopit/xpay/pkg/hub"
 )
 
 var (
@@ -49,7 +49,7 @@ var (
 )
 
 // OnSetup registers f to run on the App, before it starts, in every run of
-// "serve" in this binary. Modules linked in by "paymux build --with" call it
+// "serve" in this binary. Modules linked in by "xpay build --with" call it
 // from init() to register their hooks. Functions run in registration order,
 // ahead of those passed to Run or Main.
 func OnSetup(f func(*hub.App)) {

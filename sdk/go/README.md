@@ -1,23 +1,23 @@
-# Paymux Go SDK
+# xPay Go SDK
 
-The merchant-facing Go SDK for a Paymux instance. It is an independent Go
+The merchant-facing Go SDK for a xPay instance. It is an independent Go
 module, so applications do not pull in the hub or connector implementation.
 
 ```bash
-go get github.com/velixio/paymux/sdk/go
+go get github.com/xpopit/xpay/sdk/go
 ```
 
 ```go
-client, err := paymux.New(os.Getenv("PAYMUX_API_KEY"),
-    paymux.WithBaseURL("https://payments.example.com"),
+client, err := xpay.New(os.Getenv("XPAY_API_KEY"),
+    xpay.WithBaseURL("https://payments.example.com"),
 )
 if err != nil {
     log.Fatal(err)
 }
 
-payment, err := client.Payments.Create(ctx, paymux.CreatePaymentParams{
+payment, err := client.Payments.Create(ctx, xpay.CreatePaymentParams{
     Amount: 49900, Currency: "INR", OrderRef: "order-1048",
-}, paymux.WithIdempotencyKey("order-1048-payment-v1"))
+}, xpay.WithIdempotencyKey("order-1048-payment-v1"))
 if err != nil {
     log.Fatal(err)
 }
@@ -30,27 +30,27 @@ To open the selected provider from the merchant storefront instead, return
 `payment.CheckoutURL` to that order's authenticated browser and pass it to the
 [JavaScript checkout SDK](../js/README.md). Never expose the API key.
 
-For no Paymux URL in the browser, set the App's `checkout_mode` to
+For no xPay URL in the browser, set the App's `checkout_mode` to
 `provider_action`. The same create call returns the public provider action:
 
 ```go
-payment, err := client.Payments.Create(ctx, paymux.CreatePaymentParams{
+payment, err := client.Payments.Create(ctx, xpay.CreatePaymentParams{
     Amount: 49900,
     Currency: "INR",
-    Customer: &paymux.Customer{Name: "Asha Rao", Billing: &paymux.BillingAddress{Country: "IN", StateCode: "27"}},
-}, paymux.WithIdempotencyKey("order-1048-payment-v1"))
+    Customer: &xpay.Customer{Name: "Asha Rao", Billing: &xpay.BillingAddress{Country: "IN", StateCode: "27"}},
+}, xpay.WithIdempotencyKey("order-1048-payment-v1"))
 action := payment.Checkout
 ```
 
-In this mode the buyer never opens a Paymux page, so Paymux cannot see their
-IP. Pass it with `paymux.WithBuyerIP(clientIP)` on the create call, so
-Paymux can hold a payment paid from a VPN or from another country for review.
+In this mode the buyer never opens a xPay page, so xPay cannot see their
+IP. Pass it with `xpay.WithBuyerIP(clientIP)` on the create call, so
+xPay can hold a payment paid from a VPN or from another country for review.
 
 Return only `action` to the authenticated order owner and execute it with
 `executeCheckout` from the JavaScript checkout SDK. Supply billing details
 required by the App's tax policy during payment creation. Use
 `CheckoutActionParams` only for recovery or a fresh attempt; the browser never
-receives a Paymux URL or API key.
+receives a xPay URL or API key.
 
 Every mutation requires `WithIdempotencyKey`. Reuse a key only when retrying
 the same logical operation. The client does not automatically retry mutations.
@@ -65,7 +65,7 @@ Read a bounded raw body, verify it, persist/deduplicate `event.ID`, and only
 then act on it:
 
 ```go
-verifier, err := paymux.NewWebhookVerifier(os.Getenv("PAYMUX_WEBHOOK_SECRET"))
+verifier, err := xpay.NewWebhookVerifier(os.Getenv("XPAY_WEBHOOK_SECRET"))
 event, err := verifier.Verify(r.Header, rawBody)
 if err != nil {
     http.Error(w, "invalid webhook", http.StatusBadRequest)
@@ -73,7 +73,7 @@ if err != nil {
 }
 
 if event.Type == "payment.succeeded" {
-    var payment paymux.Payment
+    var payment xpay.Payment
     if err := event.DecodeObject(&payment); err != nil { /* handle */ }
 }
 ```

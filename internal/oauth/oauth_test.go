@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/auth"
+	"github.com/xpopit/xpay/internal/auth"
 )
 
 func TestValidateRedirectURI(t *testing.T) {

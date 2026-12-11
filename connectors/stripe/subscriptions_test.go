@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 func subJSON(status string) map[string]any {
-	return map[string]any{"id": "sub_1N1", "object": "subscription", "status": status, "metadata": map[string]string{"paymux_ref": "SUBREF01"},
+	return map[string]any{"id": "sub_1N1", "object": "subscription", "status": status, "metadata": map[string]string{"xpay_ref": "SUBREF01"},
 		"current_period_start": nowUnix - 100, "current_period_end": nowUnix + 2592000,
 		"items": map[string]any{"data": []any{map[string]any{"price": map[string]any{"unit_amount": 49900, "currency": "inr"}}}}}
 }
@@ -36,8 +36,8 @@ func TestSubscriptionCheckoutCreatesAnInlinePrice(t *testing.T) {
 		"line_items[0][price_data][unit_amount]": "49900", "line_items[0][price_data][currency]": "inr",
 		"line_items[0][price_data][recurring][interval]": "month", "line_items[0][price_data][recurring][interval_count]": "3",
 		"line_items[0][price_data][product_data][name]": "Pro plan",
-		"metadata[paymux_ref]":                          "SUBREF01", "metadata[paymux_sub]": "sub_x",
-		"subscription_data[metadata][paymux_ref]": "SUBREF01", "subscription_data[metadata][paymux_sub]": "sub_x", "subscription_data[metadata][u_plan]": "pro",
+		"metadata[xpay_ref]":                            "SUBREF01", "metadata[xpay_sub]": "sub_x",
+		"subscription_data[metadata][xpay_ref]": "SUBREF01", "subscription_data[metadata][xpay_sub]": "sub_x", "subscription_data[metadata][u_plan]": "pro",
 		"customer_email": "asha@example.com",
 	} {
 		if c0.Form.Get(k) != v {

@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/billing"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/billing"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // The base fixture: 49,900 a month from t0 = 2027-01-31 04:00, the first period

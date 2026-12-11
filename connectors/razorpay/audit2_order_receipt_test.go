@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // FetchPayment by order id (the hinted-order path) must not stamp the caller's

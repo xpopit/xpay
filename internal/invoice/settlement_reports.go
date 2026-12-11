@@ -3,8 +3,8 @@ package invoice
 import (
 	"fmt"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // settlementsSheet lists the provider settlements that paid out payments of

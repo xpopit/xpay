@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // ReissueResult is what ReissueInvoice created.

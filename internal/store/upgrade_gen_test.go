@@ -9,8 +9,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // fixtureVersion is the migration the upgrade fixtures were made at. It never
@@ -58,11 +58,11 @@ func readFixtureSQL(t *testing.T, name string) string {
 // see docs/upgrades.md for the steps (the PostgreSQL dump is taken with
 // pg_dump from a database this test fills).
 //
-//	PAYMUX_UPGRADE_FIXTURE=sqlite go test ./internal/store -run GenerateUpgradeFixtures
-//	PAYMUX_UPGRADE_FIXTURE_PG_URL=postgres://... go test ./internal/store -run GenerateUpgradeFixtures
+//	XPAY_UPGRADE_FIXTURE=sqlite go test ./internal/store -run GenerateUpgradeFixtures
+//	XPAY_UPGRADE_FIXTURE_PG_URL=postgres://... go test ./internal/store -run GenerateUpgradeFixtures
 func TestGenerateUpgradeFixtures(t *testing.T) {
 	ctx := t.Context()
-	if os.Getenv("PAYMUX_UPGRADE_FIXTURE") == "sqlite" {
+	if os.Getenv("XPAY_UPGRADE_FIXTURE") == "sqlite" {
 		path := filepath.Join("testdata", "upgrade", "v0005.sqlite")
 		_ = os.Remove(path)
 		db, err := store.Open(ctx, "sqlite://"+path, t.TempDir(), nil)
@@ -90,7 +90,7 @@ func TestGenerateUpgradeFixtures(t *testing.T) {
 		t.Logf("wrote %s", path)
 		return
 	}
-	if url := os.Getenv("PAYMUX_UPGRADE_FIXTURE_PG_URL"); url != "" {
+	if url := os.Getenv("XPAY_UPGRADE_FIXTURE_PG_URL"); url != "" {
 		db, err := store.Open(ctx, url, t.TempDir(), nil)
 		if err != nil {
 			t.Fatal(err)
@@ -112,5 +112,5 @@ func TestGenerateUpgradeFixtures(t *testing.T) {
 		t.Log("filled; now take the dump with pg_dump (docs/upgrades.md)")
 		return
 	}
-	t.Skip("set PAYMUX_UPGRADE_FIXTURE=sqlite or PAYMUX_UPGRADE_FIXTURE_PG_URL to rebuild the upgrade fixtures")
+	t.Skip("set XPAY_UPGRADE_FIXTURE=sqlite or XPAY_UPGRADE_FIXTURE_PG_URL to rebuild the upgrade fixtures")
 }

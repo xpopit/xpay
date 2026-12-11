@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // webhookTolerance is how far a signed timestamp may be from now, either way.
@@ -193,7 +193,7 @@ func (s *stripe) ParseWebhook(_ context.Context, req connector.WebhookRequest) (
 			return nil, fmt.Errorf("stripe: %s object: %w", ev.Type, err)
 		}
 		if pi.Metadata[metaRef] == "" {
-			return nil, nil // not a Paymux checkout, such as a provider-managed invoice
+			return nil, nil // not a xPay checkout, such as a provider-managed invoice
 		}
 		snap := pi.snapshot()
 		if snap.CreatedAt == 0 {

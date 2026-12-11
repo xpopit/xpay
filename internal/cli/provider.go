@@ -11,23 +11,23 @@ import (
 	"os"
 	"strings"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 const (
-	providerUsage = "usage: paymux provider add --connector NAME --name NAME --mode test|live --config-file FILE [--currencies INR,USD] [--app APP]"
-	domainUsage   = "usage: paymux domain add --app APP --host HOST"
+	providerUsage = "usage: xpay provider add --connector NAME --name NAME --mode test|live --config-file FILE [--currencies INR,USD] [--app APP]"
+	domainUsage   = "usage: xpay domain add --app APP --host HOST"
 )
 
 // cliContext is what a management command needs: a migrated, bootstrapped
 // database and the services on it. With SQLite the command needs the
-// data-dir lock, so stop "paymux serve" first (or use Postgres).
+// data-dir lock, so stop "xpay serve" first (or use Postgres).
 type cliContext struct {
 	cfg   config.Config
 	db    *store.DB
@@ -94,16 +94,16 @@ func runProvider(ctx context.Context, args []string, env func(string) (string, b
 		return 2
 	}
 	if *mode != "test" && *mode != "live" {
-		fmt.Fprintln(stderr, "paymux provider add: --mode must be test or live")
+		fmt.Fprintln(stderr, "xpay provider add: --mode must be test or live")
 		return 1
 	}
 	raw, err := os.ReadFile(*cfgFile)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux provider add: cannot read config file: %v\n", err)
+		fmt.Fprintf(stderr, "xpay provider add: cannot read config file: %v\n", err)
 		return 1
 	}
 	if !json.Valid(raw) {
-		fmt.Fprintln(stderr, "paymux provider add: config file is not valid JSON")
+		fmt.Fprintln(stderr, "xpay provider add: config file is not valid JSON")
 		return 1
 	}
 	var cur []string
@@ -115,7 +115,7 @@ func runProvider(ctx context.Context, args []string, env func(string) (string, b
 
 	c, err := openCLI(ctx, env, stderr)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux provider add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay provider add: %v\n", err)
 		return 1
 	}
 	defer c.db.Close()
@@ -123,7 +123,7 @@ func runProvider(ctx context.Context, args []string, env func(string) (string, b
 	if *app != "" {
 		a, err := c.resolveApp(ctx, *app)
 		if err != nil {
-			fmt.Fprintf(stderr, "paymux provider add: app %q: %v\n", *app, err)
+			fmt.Fprintf(stderr, "xpay provider add: app %q: %v\n", *app, err)
 			return 1
 		}
 		if a.Mode != *mode && a.TwinID != "" {
@@ -133,7 +133,7 @@ func runProvider(ctx context.Context, args []string, env func(string) (string, b
 	}
 	pa, err := c.conns.CreateAccount(ctx, cliActor, c.scope, in)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux provider add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay provider add: %v\n", err)
 		return 1
 	}
 	fmt.Fprintf(stdout, "created %s provider account %q (%s, %s)\n", pa.Connector, pa.Name, pa.ID, pa.Mode)
@@ -162,27 +162,27 @@ func runDomain(ctx context.Context, args []string, env func(string) (string, boo
 	}
 	c, err := openCLI(ctx, env, stderr)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux domain add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay domain add: %v\n", err)
 		return 1
 	}
 	defer c.db.Close()
 	a, err := c.resolveApp(ctx, *app)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux domain add: app %q: %v\n", *app, err)
+		fmt.Fprintf(stderr, "xpay domain add: app %q: %v\n", *app, err)
 		return 1
 	}
 	if h := strings.TrimSuffix(*host, "."); strings.EqualFold(h, c.cfg.BaseURL.Hostname()) ||
 		c.cfg.CheckoutURL != nil && strings.EqualFold(h, c.cfg.CheckoutURL.Hostname()) {
-		fmt.Fprintln(stderr, "paymux domain add: that is the hub's own host, not a custom domain")
+		fmt.Fprintln(stderr, "xpay domain add: that is the hub's own host, not a custom domain")
 		return 1
 	}
 	d, err := c.svc.AddDomain(ctx, cliActor, c.scope, a.ID, *host)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux domain add: %v\n", err)
+		fmt.Fprintf(stderr, "xpay domain add: %v\n", err)
 		return 1
 	}
 	fmt.Fprintf(stdout, "added domain %s to %s (status %s%s)\n", d.Host, a.Slug, d.Status, map[bool]string{true: ", primary"}[d.IsPrimary])
-	fmt.Fprintf(stdout, "Point its DNS at this server, then it must serve https://%s/.well-known/paymux/%s\n", d.Host, d.Token)
+	fmt.Fprintf(stdout, "Point its DNS at this server, then it must serve https://%s/.well-known/xpay/%s\n", d.Host, d.Token)
 	fmt.Fprintln(stdout, "Remember to register the domain in each provider's website whitelist.")
 	return 0
 }

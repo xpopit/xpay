@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 const testToken = "test_7d279f61a3499fed520f7cd8c08"
@@ -48,7 +48,7 @@ func TestClientTokenCheckout(t *testing.T) {
 	rt := newRoutes()
 	rt.h["POST /transactions"] = func(_ map[string][]string, _ map[string]any) (int, any) {
 		// Paddle answers with the default payment link; the pay page ignores it.
-		return 201, dataOf(map[string]any{"id": testTxn, "checkout": map[string]any{"url": "https://paymux.example/?_ptxn=" + testTxn}})
+		return 201, dataOf(map[string]any{"id": testTxn, "checkout": map[string]any{"url": "https://xpay.example/?_ptxn=" + testTxn}})
 	}
 	c := tokenConn(t, rt)
 	res, err := c.CreateCheckout(context.Background(), connector.CheckoutRequest{PaymentID: "pay_01", AttemptID: "att_01", ProviderRef: "pay_ref_01",

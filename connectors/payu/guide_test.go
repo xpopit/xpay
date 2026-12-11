@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // These tests pin the behaviour PayU's recurring-payments guide

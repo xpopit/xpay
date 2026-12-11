@@ -10,12 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/routing"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/routing"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // ruleEdit is one routing rule laid out as form fields.

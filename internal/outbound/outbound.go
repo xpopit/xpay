@@ -16,13 +16,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/outbound/stdwebhooks"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/outbound/stdwebhooks"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // JobDeliver is the job kind that performs one delivery attempt.
@@ -44,7 +44,7 @@ type Options struct {
 	DB                 *store.DB
 	Queue              *jobs.Queue
 	Box                *secrets.Box
-	AllowPrivate       bool         // PAYMUX_ALLOW_PRIVATE_WEBHOOKS
+	AllowPrivate       bool         // XPAY_ALLOW_PRIVATE_WEBHOOKS
 	Client             *http.Client // default: SSRF-guarded client
 	Logger             *slog.Logger
 	Now                func() time.Time
@@ -324,7 +324,7 @@ func (s *Service) attempt(ctx context.Context, d store.DeliveryDetail) (out atte
 	}
 	req.Header = hdr
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "Paymux-Webhooks/1")
+	req.Header.Set("User-Agent", "xPay-Webhooks/1")
 	resp, err := s.client.Do(req)
 	if err != nil {
 		// The client's error names the full URL, whose query can hold a secret.

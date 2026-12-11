@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // CloseCheckouts handles checkout.close: every checkout of the payment whose

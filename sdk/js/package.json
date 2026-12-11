@@ -1,7 +1,7 @@
 {
-  "name": "@paymux-js/sdk",
+  "name": "@xpay-js/sdk",
   "version": "0.2.0",
-  "description": "Type-safe server API, webhook, and browser checkout SDK for Paymux",
+  "description": "Type-safe server API, webhook, and browser checkout SDK for xPay",
   "type": "module",
   "sideEffects": false,
   "engines": { "node": ">=20" },
@@ -17,12 +17,12 @@
     },
     "./checkout": {
       "types": "./dist/types/checkout.d.ts",
-      "import": "./dist/paymux-checkout.js",
-      "default": "./dist/paymux-checkout.js"
+      "import": "./dist/xpay-checkout.js",
+      "default": "./dist/xpay-checkout.js"
     }
   },
   "scripts": {
-    "build": "bun build src/index.ts --outdir dist --target node --format esm --entry-naming index.js --minify && bun build src/checkout.ts --outdir dist --target browser --format esm --entry-naming paymux-checkout.js --minify && bun build src/global.ts --outdir dist --target browser --format iife --entry-naming paymux-checkout.global.js --minify && tsc -p tsconfig.build.json",
+    "build": "bun build src/index.ts --outdir dist --target node --format esm --entry-naming index.js --minify && bun build src/checkout.ts --outdir dist --target browser --format esm --entry-naming xpay-checkout.js --minify && bun build src/global.ts --outdir dist --target browser --format iife --entry-naming xpay-checkout.global.js --minify && tsc -p tsconfig.build.json",
     "prepack": "bun run build",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
@@ -32,11 +32,11 @@
     "happy-dom": "^21.0.3",
     "typescript": "^7.0.2"
   },
-  "keywords": ["paymux", "payments", "checkout", "razorpay", "stripe", "payu", "cashfree"],
+  "keywords": ["xpay", "payments", "checkout", "razorpay", "stripe", "payu", "cashfree"],
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/velixio/paymux.git",
+    "url": "git+https://github.com/xpopit/xpay.git",
     "directory": "sdk/js"
   },
   "publishConfig": {

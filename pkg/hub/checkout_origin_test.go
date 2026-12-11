@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/logging"
+	"github.com/xpopit/xpay/internal/logging"
 )
 
-// B-7c: with PAYMUX_CHECKOUT_URL the customer pages live on a host of their own.
+// B-7c: with XPAY_CHECKOUT_URL the customer pages live on a host of their own.
 func TestCheckoutOrigin(t *testing.T) {
 	dir := t.TempDir()
-	seed := seedSim(t, "sqlite://"+dir+"/paymux.db", dir, "http://127.0.0.1:1")
+	seed := seedSim(t, "sqlite://"+dir+"/xpay.db", dir, "http://127.0.0.1:1")
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -25,7 +25,7 @@ func TestCheckoutOrigin(t *testing.T) {
 	addr := ln.Addr().String()
 	port := addr[strings.LastIndex(addr, ":")+1:]
 	ln.Close()
-	cfg := testConfig(t, "sqlite://"+dir+"/paymux.db", dir)
+	cfg := testConfig(t, "sqlite://"+dir+"/xpay.db", dir)
 	cfg.Listen = addr
 	cfg.BaseURL, _ = neturl.Parse("http://dash.localhost:" + port)
 	cfg.CheckoutURL, _ = neturl.Parse("http://pay.localhost:" + port)

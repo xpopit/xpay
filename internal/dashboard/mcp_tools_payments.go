@@ -6,11 +6,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/mcp"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/mcp"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // The payment action tools do what the dashboard's buttons do, through the

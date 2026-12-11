@@ -1,6 +1,6 @@
 -- crypto_invoices keeps every invoice a crypto provider issued for a payment:
 -- the coin, network, address and exact amount the buyer was told to send, and
--- when Paymux first and last showed it. A buyer who switches coins gets a new
+-- when xPay first and last showed it. A buyer who switches coins gets a new
 -- invoice and the old one stays here, so a late transfer to it can be traced.
 CREATE TABLE crypto_invoices (
     provider_account_id TEXT NOT NULL,

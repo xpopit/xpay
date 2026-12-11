@@ -150,7 +150,7 @@ describe("recent and remember", () => {
     const s = memory();
     remember(s, "a", it("x", "X"));
     expect(recent(s, "b")).toEqual([]);
-    expect(s.data.has("paymux-recent:a")).toBe(true);
+    expect(s.data.has("xpay-recent:a")).toBe(true);
   });
 
   test("recent survives throwing storage", () => {
@@ -165,14 +165,14 @@ describe("recent and remember", () => {
 
   test("corrupt stored data is ignored", () => {
     const s = memory();
-    s.data.set("paymux-recent:u", "{nope");
+    s.data.set("xpay-recent:u", "{nope");
     expect(recent(s, "u")).toEqual([]);
     s.data.set(
-      "paymux-recent:u",
+      "xpay-recent:u",
       JSON.stringify([{ id: 1 }, { id: "ok", label: "Ok" }, "str", null]),
     );
     expect(recent(s, "u")).toEqual([{ id: "ok", label: "Ok" }]);
-    s.data.set("paymux-recent:u", JSON.stringify({ not: "an array" }));
+    s.data.set("xpay-recent:u", JSON.stringify({ not: "an array" }));
     expect(recent(s, "u")).toEqual([]);
   });
 });

@@ -16,16 +16,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/connectors/simulator"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/iprep"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/connectors/simulator"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/iprep"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 type payRow struct {
@@ -1005,7 +1005,7 @@ func (d *Dashboard) simulateDispute(w http.ResponseWriter, r *http.Request, s *s
 }
 
 // simulateProviderRefund refunds a simulator payment "in the provider's own
-// dashboard": Paymux did not ask for it, and learns of it from the webhook (or
+// dashboard": xPay did not ask for it, and learns of it from the webhook (or
 // reconciliation), as it would for a refund made in Razorpay's dashboard.
 func (d *Dashboard) simulateProviderRefund(w http.ResponseWriter, r *http.Request, s *session) {
 	p, att, ctl, ok := d.simulatorTarget(w, r, s)

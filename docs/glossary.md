@@ -1,4 +1,4 @@
-# Paymux
+# xPay
 
 Language for integrating and operating a payment hub. These terms distinguish the customer payment, the provider's processing, and the delivery of information about it.
 
@@ -17,7 +17,7 @@ One configured payment-provider relationship, belonging to an organization and u
 _Avoid_: Account without identifying whether it means a provider account or dashboard user.
 
 **Connector**:
-The integration that translates between Paymux's payment concepts and a particular provider's capabilities.
+The integration that translates between xPay's payment concepts and a particular provider's capabilities.
 _Avoid_: Provider account; several accounts may use the same connector.
 
 **Mode**:
@@ -65,11 +65,11 @@ _Avoid_: Refund, which returns a customer's captured funds.
 ## Events and operations
 
 **Provider webhook**:
-A notification sent by a payment provider to Paymux about a provider-side change.
+A notification sent by a payment provider to xPay about a provider-side change.
 _Avoid_: App webhook when describing this direction.
 
 **App webhook**:
-An event Paymux sends to an application's registered endpoint.
+An event xPay sends to an application's registered endpoint.
 _Avoid_: Provider webhook.
 
 **Delivery**:

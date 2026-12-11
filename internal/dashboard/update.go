@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/selfupdate"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/selfupdate"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Updater installs a newer release of the hub (*selfupdate.Manager).

@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/oauth"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/oauth"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // seedReviewPayment seeds a payment held for a declined-cards review with a captured attempt.

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 func thaiCatalog(t *testing.T) map[string]string {

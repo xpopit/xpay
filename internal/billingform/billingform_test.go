@@ -4,8 +4,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/velixio/paymux/internal/billingform"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/billingform"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 const gstin29 = "29AAAAA0000A1ZY"

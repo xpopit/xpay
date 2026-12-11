@@ -30,7 +30,7 @@ describe("saved filters", () => {
       { name: "Failed", query: "status=failed" },
       { name: "Big", query: "q=1000" },
     ]);
-    expect(s.data.has("paymux-filters:u1:/dashboard/payments")).toBe(true);
+    expect(s.data.has("xpay-filters:u1:/dashboard/payments")).toBe(true);
   });
 
   test("lists are per user and per path", () => {
@@ -90,7 +90,7 @@ describe("saved filters", () => {
 
   test("corrupt stored data is ignored", () => {
     const s = memory();
-    const k = "paymux-filters:u:" + P;
+    const k = "xpay-filters:u:" + P;
     s.data.set(k, "{nope");
     expect(list(s, "u", P)).toEqual([]);
     s.data.set(k, JSON.stringify({ not: "array" }));

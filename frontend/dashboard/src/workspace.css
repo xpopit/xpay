@@ -1,17 +1,17 @@
-#paymux-server-page[hidden] {
+#xpay-server-page[hidden] {
   display: none !important;
 }
-main.card:has(#paymux-react-root) {
+main.card:has(#xpay-react-root) {
   max-width: none;
   padding: 0;
   margin: 0;
   text-align: left;
 }
-main.dash:has(#paymux-react-root) {
+main.dash:has(#xpay-react-root) {
   margin: 0;
   padding: 0;
 }
-.paymux-react {
+.xpay-react {
   font-family:
     system-ui,
     -apple-system,
@@ -212,11 +212,11 @@ main.dash:has(#paymux-react-root) {
   margin: 8px 0 15px;
   max-width: 90ch;
 }
-.paymux-react .muted {
+.xpay-react .muted {
   font-size: 13px;
   color: var(--muted-foreground);
 }
-.paymux-react
+.xpay-react
   a:not(.navigation-item):not(.react-logo):not([data-slot="button"]):not(.btn) {
   color: var(--primary);
   text-underline-offset: 3px;
@@ -224,7 +224,7 @@ main.dash:has(#paymux-react-root) {
 .react-content a:hover {
   text-decoration: underline;
 }
-.paymux-react .filters {
+.xpay-react .filters {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 9px;
@@ -235,9 +235,9 @@ main.dash:has(#paymux-react-root) {
   flex-wrap: wrap;
   margin: 24px 0 16px;
 }
-.paymux-react [data-slot="input"],
-.paymux-react [data-slot="textarea"],
-.paymux-react [data-slot="native-select"] {
+.xpay-react [data-slot="input"],
+.xpay-react [data-slot="textarea"],
+.xpay-react [data-slot="native-select"] {
   font-size: 13px;
   min-height: 42px;
   border: 1px solid var(--input);
@@ -247,11 +247,11 @@ main.dash:has(#paymux-react-root) {
   padding: 9px 12px;
   box-shadow: none;
 }
-.paymux-react [data-slot="native-select"] {
+.xpay-react [data-slot="native-select"] {
   padding-right: 34px;
 }
-.paymux-react [data-slot="input"][type="checkbox"],
-.paymux-react [data-slot="input"][type="radio"] {
+.xpay-react [data-slot="input"][type="checkbox"],
+.xpay-react [data-slot="input"][type="radio"] {
   display: inline-block;
   width: 16px;
   height: 16px;
@@ -262,7 +262,7 @@ main.dash:has(#paymux-react-root) {
   accent-color: var(--primary);
   border-radius: 3px;
 }
-.paymux-react [data-slot="input"][type="hidden"] {
+.xpay-react [data-slot="input"][type="hidden"] {
   display: none;
 }
 .react-content [data-slot="button"] {
@@ -698,9 +698,9 @@ main.dash:has(#paymux-react-root) {
    never paints them and a reload does not blink. */
 .workspace-loading,
 .revenue-chart-loading {
-  animation: paymux-delayed-show 0s 150ms both;
+  animation: xpay-delayed-show 0s 150ms both;
 }
-@keyframes paymux-delayed-show {
+@keyframes xpay-delayed-show {
   from {
     opacity: 0;
   }
@@ -786,9 +786,9 @@ main.dash:has(#paymux-react-root) {
 .mobile-workspace-sheet [data-slot="sheet-header"] {
   padding: 25px 24px 5px;
 }
-.dark .paymux-react .react-content [data-slot="input"],
-.dark .paymux-react .react-content [data-slot="textarea"],
-.dark .paymux-react .react-content [data-slot="native-select"] {
+.dark .xpay-react .react-content [data-slot="input"],
+.dark .xpay-react .react-content [data-slot="textarea"],
+.dark .xpay-react .react-content [data-slot="native-select"] {
   background: var(--card);
   color: var(--foreground);
 }
@@ -842,16 +842,16 @@ main.dash:has(#paymux-react-root) {
     padding: 7px 15px;
     font-size: 10px;
   }
-  .paymux-react .filters {
+  .xpay-react .filters {
     flex-direction: column;
     align-items: stretch;
     padding: 12px;
   }
-  .paymux-react .filters > * {
+  .xpay-react .filters > * {
     width: 100%;
     min-width: 0;
   }
-  .paymux-react .filters > [data-slot="native-select-wrapper"] {
+  .xpay-react .filters > [data-slot="native-select-wrapper"] {
     width: 100%;
   }
   .react-content form.stack {
@@ -959,12 +959,12 @@ main.dash:has(#paymux-react-root) {
     animation: none;
   }
 }
-.paymux-react .filters > input:not([type="search"]):not([type="hidden"]) {
+.xpay-react .filters > input:not([type="search"]):not([type="hidden"]) {
   width: 160px;
   flex: 0 1 160px;
   max-width: 200px;
 }
-.paymux-react .filters > input[type="search"] {
+.xpay-react .filters > input[type="search"] {
   width: auto;
   flex: 1 1 220px;
 }
@@ -986,7 +986,7 @@ main.dash:has(#paymux-react-root) {
   box-shadow: 0 3px 12px #0001;
 }
 @media (max-width: 760px) {
-  .paymux-react .filters > input:not([type="hidden"]) {
+  .xpay-react .filters > input:not([type="hidden"]) {
     width: 100%;
     max-width: none;
     flex: 0 0 auto;
@@ -1004,10 +1004,10 @@ main.dash:has(#paymux-react-root) {
     text-transform: capitalize;
   }
 }
-#paymux-server-page table.grid {
+#xpay-server-page table.grid {
   display: table;
 }
-.paymux-react .filters > label.filter-date-field {
+.xpay-react .filters > label.filter-date-field {
   flex: 0 1 160px;
   margin: 0;
   min-width: 130px;
@@ -1022,7 +1022,7 @@ main.dash:has(#paymux-react-root) {
   width: 100%;
 }
 @media (max-width: 760px) {
-  .paymux-react .filters > label.filter-date-field {
+  .xpay-react .filters > label.filter-date-field {
     flex: 0 0 auto;
     width: 100%;
     max-width: none;

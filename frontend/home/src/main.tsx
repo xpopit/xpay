@@ -38,7 +38,7 @@ function Layout() {
   const [open, setOpen] = React.useState(false);
   const [dark, setDark] = React.useState(() => {
     try {
-      const saved = localStorage.getItem("paymux-home-theme");
+      const saved = localStorage.getItem("xpay-home-theme");
       return saved
         ? saved === "dark"
         : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -55,7 +55,7 @@ function Layout() {
   function toggleTheme() {
     setDark((value) => {
       try {
-        localStorage.setItem("paymux-home-theme", value ? "light" : "dark");
+        localStorage.setItem("xpay-home-theme", value ? "light" : "dark");
       } catch {
         /* Theme still works when storage is unavailable. */
       }
@@ -98,7 +98,7 @@ function Layout() {
           ))}
         </nav>
         <Button asChild variant="ghost" className="github">
-          <a href="https://github.com/velixio/paymux">
+          <a href="https://github.com/xpopit/xpay">
             <Code size={16} /> GitHub
           </a>
         </Button>
@@ -150,10 +150,10 @@ function Layout() {
         <p>Payment infrastructure you can inspect, operate and own.</p>
         <div>
           <SiteLink href="/docs">Documentation</SiteLink>
-          <a href="https://github.com/velixio/paymux/blob/main/LICENSE">
+          <a href="https://github.com/xpopit/xpay/blob/main/LICENSE">
             Apache 2.0
           </a>
-          <a href="https://github.com/velixio/paymux">Source code</a>
+          <a href="https://github.com/xpopit/xpay">Source code</a>
         </div>
         <small>Self-hosted. Under active development.</small>
       </footer>

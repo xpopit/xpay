@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // alertLog is the ops alert sender of a test.

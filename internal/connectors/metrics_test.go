@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/metrics"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/metrics"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func TestProviderRequestsAreObservedPerConnector(t *testing.T) {
@@ -49,10 +49,10 @@ func TestProviderRequestsAreObservedPerConnector(t *testing.T) {
 		out := rec.Body.String()
 		name := e.fake.Name
 		for _, want := range []string{
-			`paymux_provider_requests_total{connector="` + name + `",outcome="ok"} 2`,
-			`paymux_provider_requests_total{connector="` + name + `",outcome="rate_limited"} 1`,
-			`paymux_provider_request_duration_seconds_count{connector="` + name + `"} 3`,
-			`paymux_provider_request_duration_seconds_bucket{connector="` + name + `",le="+Inf"} 3`,
+			`xpay_provider_requests_total{connector="` + name + `",outcome="ok"} 2`,
+			`xpay_provider_requests_total{connector="` + name + `",outcome="rate_limited"} 1`,
+			`xpay_provider_request_duration_seconds_count{connector="` + name + `"} 3`,
+			`xpay_provider_request_duration_seconds_bucket{connector="` + name + `",le="+Inf"} 3`,
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("missing %q in\n%s", want, out)

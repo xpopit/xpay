@@ -21,7 +21,7 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	"github.com/velixio/paymux/internal/invoice/pades"
+	"github.com/xpopit/xpay/internal/invoice/pades"
 )
 
 const password = "test-dsc-pass"

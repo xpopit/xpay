@@ -4,10 +4,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/internal/payouts"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/payouts"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func payoutNote(snap connector.PayoutSnapshot) connector.Notification {

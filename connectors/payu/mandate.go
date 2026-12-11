@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Standing Instructions (SI): PayU's recurring payments for cards, UPI
-// AutoPay and net-banking e-mandates. Paymux runs the schedule and triggers
+// AutoPay and net-banking e-mandates. xPay runs the schedule and triggers
 // every debit itself (merchant_triggered).
 //
 // Read against PayU's recurring-payments guide and run on the test environment

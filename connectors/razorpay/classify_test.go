@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Razorpay answers unknown ids with 400 BAD_REQUEST_ERROR "The id provided

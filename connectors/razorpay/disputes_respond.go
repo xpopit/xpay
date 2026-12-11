@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // evidenceFields are the evidence types the contest endpoint takes as named

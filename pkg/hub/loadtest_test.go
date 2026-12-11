@@ -35,19 +35,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/invoice/render"
-	"github.com/velixio/paymux/internal/logging"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/tax"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/invoice/render"
+	"github.com/xpopit/xpay/internal/logging"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/tax"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const (
@@ -349,12 +349,12 @@ func TestLoad(t *testing.T) {
 	}
 	t.Run("sqlite", func(t *testing.T) {
 		dir := t.TempDir()
-		run(t, "sqlite://"+dir+"/paymux.db", dir)
+		run(t, "sqlite://"+dir+"/xpay.db", dir)
 	})
 	t.Run("postgres", func(t *testing.T) { run(t, storetest.PostgresURL(t), t.TempDir()) })
 }
 
-// checkoutURL2 rebases the API's checkout_url (built from PAYMUX_BASE_URL) on
+// checkoutURL2 rebases the API's checkout_url (built from XPAY_BASE_URL) on
 // the listener the test is talking to.
 func (c created) checkoutURL2(base string) string {
 	u, _ := neturl.Parse(c.checkoutURL)

@@ -9,7 +9,7 @@ describe("parseCheckoutURL", () => {
     expect(parsed.endpoint).not.toContain("secret-value");
   });
 
-  test("rejects non-Paymux and insecure remote URLs", () => {
+  test("rejects non-xPay and insecure remote URLs", () => {
     expect(() => parseCheckoutURL("https://pay.example.com/other?t=x")).toThrow(CheckoutError);
     expect(() => parseCheckoutURL("http://pay.example.com/pay/pay_1?t=x")).toThrow("HTTPS");
     expect(parseCheckoutURL("http://localhost:8080/pay/pay_1?t=x").endpoint).toBe("http://localhost:8080/pay/pay_1/action");
@@ -32,13 +32,13 @@ test("redirect action sends the token only in its header", async () => {
   });
   expect(requestedURL).toBe("https://pay.example.com/pay/pay_123/action");
   expect(requestedURL).not.toContain("top-secret");
-  expect(new Headers(requestedInit?.headers).get("Paymux-Checkout-Token")).toBe("top-secret");
+  expect(new Headers(requestedInit?.headers).get("xPay-Checkout-Token")).toBe("top-secret");
   expect(requestedInit?.credentials).toBe("omit");
   expect(assigned).toBe("https://checkout.stripe.com/c/pay/test");
   expect(result).toEqual({ status: "redirecting", paymentId: "pay_123" });
 });
 
-test("backend-resolved action opens without a Paymux URL or request", async () => {
+test("backend-resolved action opens without a xPay URL or request", async () => {
   let assigned = "";
   const result = await executeCheckout({
     kind: "checkout",
@@ -120,7 +120,7 @@ test("provider SDK action loads and reports modal dismissal", async () => {
   expect(result).toEqual({ status: "dismissed", paymentId: "pay_rzp" });
 });
 
-test("Razorpay SDK completes through its handler without exposing a Paymux callback", async () => {
+test("Razorpay SDK completes through its handler without exposing a xPay callback", async () => {
   let received: Record<string, unknown> = {};
   const window = { location: { href: "https://shop.example.com/order" }, Razorpay: class {
     constructor(options: Record<string, unknown>) { received = options; }

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // Sign-in guessing limits that hold even when the client address is chosen by

@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/velixio/paymux/connectors/simulator"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/connectors/simulator"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // RegisterSim mounts the simulator's hosted checkout page, /sim/{ref}. It is

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 func signedQR() string {

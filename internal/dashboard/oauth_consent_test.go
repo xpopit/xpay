@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/oauth"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/oauth"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 type alertLog struct {

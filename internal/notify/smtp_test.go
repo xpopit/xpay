@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/config"
+	"github.com/xpopit/xpay/internal/config"
 )
 
 func smtpFor(s *fakeSMTP, user, pass string) *SMTPMailer {
 	host, port := s.addr()
 	return NewSMTPMailer(SMTPConfig{Host: host, Port: port, Username: user, Password: pass,
-		From: "Paymux <billing@example.com>", TLSConfig: nil, rootCAs: s.roots})
+		From: "xPay <billing@example.com>", TLSConfig: nil, rootCAs: s.roots})
 }
 
 func TestSMTPSendsOverSTARTTLSWithAuth(t *testing.T) {

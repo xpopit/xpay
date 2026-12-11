@@ -30,7 +30,7 @@ provider sandbox, live credential or production data was used.
   in the re-audit, B-8 and B-9 in Wave 6).
 - **The earlier fixes hold.** No regression was found in A-1 to A-19 or in the
   remediation items that were merged.
-- **Paymux is not declared production-safe by this re-audit.** See
+- **xPay is not declared production-safe by this re-audit.** See
   [Production readiness](#re-audit-production-readiness).
 
 ### Threat model (changes since the first audit)
@@ -201,7 +201,7 @@ stressed three things:
     `Content-Security-Policy`, built from the declared hosts alone. Browsers
     report violations to `/csp-report`, which counts them and is rate-limited.
     This finishes H-7.
-  - **Separate origin (#59).** With the optional `PAYMUX_CHECKOUT_URL`, the
+  - **Separate origin (#59).** With the optional `XPAY_CHECKOUT_URL`, the
     customer pages are served on their own host. That host serves nothing
     else and gets no dashboard cookie, and the base host redirects the pages
     there with a 308.
@@ -218,21 +218,21 @@ stressed three things:
 - **Residual risk:**
   - A provider host missing from a built-in connector's list now blocks that
     provider's checkout. Run V-1 again in each sandbox.
-  - Without `PAYMUX_CHECKOUT_URL`, a declared provider script still runs on
+  - Without `XPAY_CHECKOUT_URL`, a declared provider script still runs on
     the dashboard's origin. Set it in production; a startup warning says so.
 
 #### B-8: custom domain claim without a DNS challenge
 
 - **Where:** `internal/domains/domains.go` and
   `internal/housekeeping/housekeeping.go`.
-- **How:** activation fetches `/.well-known/paymux/{token}` from the claimed
+- **How:** activation fetches `/.well-known/xpay/{token}` from the claimed
   host. When that host's DNS already points at the hub, the hub answers its
   own challenge. Whoever adds such a host first gets it.
 - **Impact:** with one org this stays within the operator. With several orgs
   it lets one tenant take another's dangling hostname.
 - **Status:** Fixed in Wave 6 (#54).
 - **Fix:** a domain must also publish the TXT record
-  `_paymux-challenge.<host>` = `paymux-verify=<token>`.
+  `_xpay-challenge.<host>` = `xpay-verify=<token>`.
   - A pending domain gets a certificate only once that record has been seen.
   - Active domains are looked up again every hour. One without its record is
     demoted to pending, with an alert, after 7 days. It is never deleted.
@@ -299,7 +299,7 @@ corrected.
   - Theme values are validated.
   - Passwords use argon2id, and login is throttled per IP and per account.
   - TOTP has replay protection.
-  - `PAYMUX_DEV_SKIP_2FA` is refused outside development.
+  - `XPAY_DEV_SKIP_2FA` is refused outside development.
   - Outbound webhooks match the endpoint's mode.
 - **H-7, still open after the first audit,** is fixed by B-7's enforced CSP
   (#58).
@@ -350,7 +350,7 @@ Not established. Before live money:
 
 - Run V-1 again in every provider's sandbox, with the declared checkout hosts
   and the enforced CSP (B-7) in place, and finish it for PayU and Whop.
-- In production, set `PAYMUX_CHECKOUT_URL` (B-7c) and `PAYMUX_TRUSTED_PROXIES`
+- In production, set `XPAY_CHECKOUT_URL` (B-7c) and `XPAY_TRUSTED_PROXIES`
   (the per-IP limit of R-B1 depends on it).
 - Get an independent review of the connectors against real provider responses.
 
@@ -387,7 +387,7 @@ provider sandbox or production data.
 - **No confirmed critical or high issue remains unresolved.** The hypotheses
   in [Potential risks](#potential-risks-requiring-further-verification) are
   not demonstrated and have not been fixed.
-- **Paymux is not declared production-safe by this audit.** See
+- **xPay is not declared production-safe by this audit.** See
   [Production readiness](#production-readiness-assessment).
 
 ## Threat model
@@ -588,7 +588,7 @@ to the fixed tree.
 - **Where:** `internal/connectors/connectors.go`, the new
   `checkCredentialMode` (line 563), called from `CreateAccount` and
   `UpdateAccount`.
-- **Effect:** a live Paymux payment could be "paid" with a public test card
+- **Effect:** a live xPay payment could be "paid" with a public test card
   through a live account that held sandbox credentials. In the other
   direction, a test-mode API key could move real money through a test account
   that held live keys.
@@ -791,8 +791,8 @@ check.
 | H-7 | Hosted payment pages, whose URLs carry tokens, send no script CSP. | `internal/paypage`, `internal/paylinks`, `internal/subscriptions` | A nonce-based CSP with the provider SDK hosts. |
 | H-8 | `/debug/pprof` and `/metrics` have no authentication; the runbook suggests binding the internal listener to `0.0.0.0` on a Docker network. | `internal/server/server.go`, `docs/runbook.md` | Warn on, or refuse, a non-loopback internal listener without an explicit flag. |
 | H-9 | PostgreSQL TLS is not enforced, and the runbook's `sslmode=require` does not verify the certificate. | `internal/config/config.go` | Warn for a non-loopback host without `verify-full`. |
-| H-10 | `PAYMUX_ALLOW_PRIVATE_WEBHOOKS` is accepted in production and also opens JS hook `fetch`. | `pkg/hub/js.go` | Refuse it outside development, or warn. |
-| H-11 | `paymux update` checks only `SHA256SUMS` from the same release unless cosign flags are given. | CLI self-update | Make the signature check the default. |
+| H-10 | `XPAY_ALLOW_PRIVATE_WEBHOOKS` is accepted in production and also opens JS hook `fetch`. | `pkg/hub/js.go` | Refuse it outside development, or warn. |
+| H-11 | `xpay update` checks only `SHA256SUMS` from the same release unless cosign flags are given. | CLI self-update | Make the signature check the default. |
 | H-12 | Org checks are dead code for dashboard users (`OrgID` is never set); harmless with one org. | `internal/dashboard/dashboard.go` `actor` | Fix before multi-org. |
 | H-13 | Ledger invariants are application-only: no `CHECK (amount > 0)`, no `UNIQUE` on ledger entries per refund or dispute and kind, and no immutability trigger. The ledger is single-entry with signed amounts. | `internal/migrations/*/0002_core.sql` | Add constraints in a migration once the existing data has been checked. |
 | H-14 | The dashboard refund form has no idempotency; a double submit can make two partial refunds, each within the balance. | dashboard | Add a form nonce. |
@@ -827,7 +827,7 @@ behaviour; nothing was relaxed.
 - `internal/authz/scopes_actions_test.go`
 - `internal/dashboard/providers_test.go`
 - `internal/logging/logging_test.go`
-- `pkg/hub/paymux_test.go`
+- `pkg/hub/xpay_test.go`
 
 **New tests:** 21 `audit_*_test.go` files.
 
@@ -851,7 +851,7 @@ Go 1.27.3 on linux/amd64. PostgreSQL 17 ran in a throwaway local container.
 | `go build ./...` | OK |
 | `go vet ./...` | OK |
 | `go test -race -timeout 30m ./...` (SQLite) | exit 0: 79 packages pass, 10 have no tests |
-| `PAYMUX_REQUIRE_PG=1 go test -race ./...` (PostgreSQL) | exit 0: 79 packages pass |
+| `XPAY_REQUIRE_PG=1 go test -race ./...` (PostgreSQL) | exit 0: 79 packages pass |
 
 **Red check.** Every `audit_*_test.go` file was copied onto the baseline and
 run there. All confirming tests fail. The exceptions are expected:
@@ -870,8 +870,8 @@ are regression guards that pass on both trees, and A-13's test now passes on the
 | govulncheck v1.9.0 | "No vulnerabilities found" |
 | `go test -race -timeout 30m ./...` (SQLite) | exit 0 |
 | `go test ./internal/redact -run TestHostileInputIsLinear` | OK: the new label pass stays linear |
-| `PAYMUX_REQUIRE_PG=1 go test -race ./...` (PostgreSQL) | One failure, `pkg/hub` `TestStartupLogRedactsPassword` (see below) |
-| `PAYMUX_SMOKE_SQLITE_ONLY=1 bash scripts/smoke.sh` | "SMOKE OK" |
+| `XPAY_REQUIRE_PG=1 go test -race ./...` (PostgreSQL) | One failure, `pkg/hub` `TestStartupLogRedactsPassword` (see below) |
+| `XPAY_SMOKE_SQLITE_ONLY=1 bash scripts/smoke.sh` | "SMOKE OK" |
 
 About the PostgreSQL failure:
 
@@ -880,8 +880,8 @@ About the PostgreSQL failure:
 - The assertion was changed to `://[redacted]@`. `pkg/hub` was then re-run
   with `-race` and passed on both databases (PostgreSQL 77 s, SQLite 53 s).
 - That run also showed a cosmetic effect of A-10. The test database's
-  password is `paymux`, and known secret values are now removed from stderr
-  as well, so the word "paymux" in a message is replaced there too. The
+  password is `xpay`, and known secret values are now removed from stderr
+  as well, so the word "xpay" in a message is replaced there too. The
   database log copy already behaved this way. Real credentials are not
   common words.
 

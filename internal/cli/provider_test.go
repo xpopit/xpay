@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func writeCfg(t *testing.T, dir, body string) string {
@@ -138,7 +138,7 @@ func TestDomainAdd(t *testing.T) {
 		t.Fatal(errs)
 	}
 	code, out, errs := runIn(dir, "domain", "add", "--app", "shop", "--host", "Pay.Shop.Example.org")
-	if code != 0 || !strings.Contains(out, "pay.shop.example.org") || !strings.Contains(out, "/.well-known/paymux/") {
+	if code != 0 || !strings.Contains(out, "pay.shop.example.org") || !strings.Contains(out, "/.well-known/xpay/") {
 		t.Fatalf("code=%d out=%q err=%q", code, out, errs)
 	}
 	var token string

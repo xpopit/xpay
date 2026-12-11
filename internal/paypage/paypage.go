@@ -17,15 +17,15 @@ import (
 	"sort"
 	"time"
 
-	"github.com/velixio/paymux/internal/billingform"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/domains"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/billingform"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/domains"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const maxForm = 1 << 20
@@ -70,7 +70,7 @@ func (h *Handler) Register(m Mux) {
 	m.HandleFunc("POST /pay/{id}", withLook(h.billingPost))
 	m.HandleFunc("OPTIONS /pay/{id}/action", h.actionOptions)
 	m.HandleFunc("POST /pay/{id}/action", h.action)
-	m.HandleFunc("GET /.well-known/paymux/{token}", h.wellKnown)
+	m.HandleFunc("GET /.well-known/xpay/{token}", h.wellKnown)
 	m.HandleFunc("GET /return/{pa}/{ref}", withLook(h.ret))
 	m.HandleFunc("POST /return/{pa}/{ref}", withLook(h.ret))
 	if h.o.Assets != nil {
@@ -282,7 +282,7 @@ func (h *Handler) billingNeed(ctx context.Context, p store.Payment, c store.Cust
 
 func (h *Handler) csrf(paymentID, secret string) string {
 	m := hmac.New(sha256.New, h.o.CSRFKey)
-	m.Write([]byte("paymux-pay-csrf|" + paymentID + "|" + secret))
+	m.Write([]byte("xpay-pay-csrf|" + paymentID + "|" + secret))
 	return hex.EncodeToString(m.Sum(nil))
 }
 

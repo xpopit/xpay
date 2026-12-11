@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // NoteCryptoInvoice keeps inv, shown for the checkout ref of provider account
@@ -38,7 +38,7 @@ func cryptoInvoiceID(inv *connector.CryptoInvoice) string {
 	return inv.Coin + ":" + inv.Address
 }
 
-// UpdateCryptoInvoiceStatus takes inv's status for the invoice Paymux
+// UpdateCryptoInvoiceStatus takes inv's status for the invoice xPay
 // recorded for provider account accountID, without marking it shown. Like
 // NoteCryptoInvoice it is a record: what cannot be stored is logged.
 func (s *Service) UpdateCryptoInvoiceStatus(ctx context.Context, accountID string, inv *connector.CryptoInvoice) {

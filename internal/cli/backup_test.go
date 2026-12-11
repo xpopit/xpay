@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func migrateDir(t *testing.T, dir string) func(string) (string, bool) {
@@ -25,7 +25,7 @@ func migrateDir(t *testing.T, dir string) func(string) (string, bool) {
 func TestBackupCommandWritesAStandaloneCopy(t *testing.T) {
 	dir := t.TempDir()
 	lookup := migrateDir(t, dir)
-	dest := filepath.Join(t.TempDir(), "paymux-backup.db")
+	dest := filepath.Join(t.TempDir(), "xpay-backup.db")
 	var out, errb bytes.Buffer
 	if code := Run(context.Background(), []string{"backup", "--to", dest}, lookup, &out, &errb); code != 0 {
 		t.Fatalf("code=%d stderr=%q", code, errb.String())
@@ -55,7 +55,7 @@ func TestDBCopyCommand(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	lookup := migrateDir(t, src)
 	migrateDir(t, dst)
-	from, to := "sqlite://"+filepath.Join(src, "paymux.db"), "sqlite://"+filepath.Join(dst, "paymux.db")
+	from, to := "sqlite://"+filepath.Join(src, "xpay.db"), "sqlite://"+filepath.Join(dst, "xpay.db")
 	seed, err := store.Open(context.Background(), from, "", nil)
 	if err != nil {
 		t.Fatal(err)

@@ -1,4 +1,4 @@
-package paymux
+package xpay
 
 import (
 	"crypto/hmac"
@@ -13,7 +13,7 @@ import (
 
 func TestWebhookVerifier(t *testing.T) {
 	const id = "evt_1"
-	secret := "whsec_" + base64.StdEncoding.EncodeToString([]byte("paymux-webhook-test-key!!"))
+	secret := "whsec_" + base64.StdEncoding.EncodeToString([]byte("xpay-webhook-test-key!!"))
 	now := time.Unix(1614265330, 0)
 	body := []byte(`{"type":"payment.succeeded","timestamp":"2021-02-25T12:22:10Z","livemode":false,"data":{"object":{"id":"pay_1","object":"payment"}}}`)
 	key, _ := base64.StdEncoding.DecodeString(secret[len("whsec_"):])

@@ -13,19 +13,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/recon"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/recon"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Alerter raises ops alerts (*notify.Alerts).
@@ -58,13 +58,13 @@ type Options struct {
 	Conns    *connectors.Service
 	Settings *settings.Service
 	Alerts   Alerter // nil disables alerts
-	// Loc is PAYMUX_TZ: recon_time and the D-2..D window are in this zone.
+	// Loc is XPAY_TZ: recon_time and the D-2..D window are in this zone.
 	Loc    *time.Location
 	Logger *slog.Logger
 	Now    func() time.Time
-	// KnownSubscription says whether Paymux has the provider subscription
+	// KnownSubscription says whether xPay has the provider subscription
 	// (of this provider account). A payment of a known subscription that
-	// Paymux does not have is a provider-managed renewal that was missed.
+	// xPay does not have is a provider-managed renewal that was missed.
 	KnownSubscription func(ctx context.Context, accountID, providerSubscriptionID string) bool
 	// LinkRenewal records such a renewal payment on its subscription (the
 	// subscriptions service creates the renewal payment). Without it, or when
@@ -72,7 +72,7 @@ type Options struct {
 	// next run.
 	LinkRenewal func(ctx context.Context, accountID string, pay connector.PaymentSnapshot) error
 	// Subscriptions applies the provider's mandate and subscription status
-	// to Paymux's (the subscriptions service). Without it mandates and
+	// to xPay's (the subscriptions service). Without it mandates and
 	// subscriptions are not reconciled.
 	Subscriptions SubscriptionSink
 }
@@ -167,7 +167,7 @@ func (s *Service) RunAll(ctx context.Context) error {
 }
 
 // Tick runs the reconciliation of every account that has not run since the
-// latest recon_time (in PAYMUX_TZ). An account that never ran waits for the
+// latest recon_time (in XPAY_TZ). An account that never ran waits for the
 // first recon_time that passes after it was created. The setting is read on
 // every tick, so changes apply without a restart, and a missed slot is made up.
 func (s *Service) Tick(ctx context.Context) error {
@@ -503,7 +503,7 @@ func (s *Service) reconcileRefunds(ctx context.Context, pa store.ProviderAccount
 		fixed := false
 		var note recordNote
 		if it.Kind == recon.KindUnknownProviderObject {
-			// A refund Paymux has no row for. If it belongs to one of our
+			// A refund xPay has no row for. If it belongs to one of our
 			// payments the provider made it on its own (its dashboard, a
 			// resolution centre) and its webhook was missed: book it, from the
 			// provider's record, as initiated_by=provider. Anything else stays
@@ -615,7 +615,7 @@ func describe(it recon.Item, pa store.ProviderAccount, detail string) string {
 		return fmt.Sprintf("%s account %s: %s differs for %s: ours %s, provider %s", pa.Connector, pa.Name, it.Kind, it.ProviderID,
 			formatMoney(it.Ours.Amount, it.Ours.Currency), formatMoney(it.Theirs.Amount, it.Theirs.Currency))
 	case recon.KindUnknownProviderObject:
-		return fmt.Sprintf("%s account %s has %s %s (%s, %s) that Paymux does not know", pa.Connector, pa.Name, "an object", it.ProviderID,
+		return fmt.Sprintf("%s account %s has %s %s (%s, %s) that xPay does not know", pa.Connector, pa.Name, "an object", it.ProviderID,
 			formatMoney(it.Theirs.Amount, it.Theirs.Currency), it.Theirs.Status)
 	}
 	return fmt.Sprintf("%s account %s: %s for %s", pa.Connector, pa.Name, it.Kind, it.ProviderID)

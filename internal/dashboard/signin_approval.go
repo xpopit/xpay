@@ -7,10 +7,10 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 const (

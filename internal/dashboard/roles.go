@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 var roleNameRE = regexp.MustCompile(`^[a-z][a-z0-9_-]{1,31}$`)

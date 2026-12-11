@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/testenv"
+	"github.com/xpopit/xpay/internal/testenv"
 )
 
 func TestSpacedAndDashedIndianPhonesAreRedacted(t *testing.T) {

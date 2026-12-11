@@ -9,13 +9,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/billingform"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/billingform"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type customerReq struct {
@@ -52,7 +52,7 @@ type billingReq struct {
 
 // BuyerIPHeader carries the buyer's IP, as the app saw it at its own order
 // page, on POST /v1/payments.
-const BuyerIPHeader = "Paymux-Buyer-IP"
+const BuyerIPHeader = "xPay-Buyer-IP"
 
 type createPaymentReq struct {
 	Amount            *int64            `json:"amount"`
@@ -159,7 +159,7 @@ func (a *API) createPayment(w http.ResponseWriter, r *http.Request, pr core.Prin
 	} else {
 		resolved, failure := a.resolveCheckoutAction(r.Context(), payment, checkoutActionReq{})
 		if failure != nil {
-			// A Paymux payment now exists. Retain this response under the request's
+			// A xPay payment now exists. Retain this response under the request's
 			// idempotency key so a retry cannot create a second payable payment.
 			retainIdempotencyOnFailure(w)
 			if failure.err != nil {

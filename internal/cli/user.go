@@ -13,21 +13,21 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/dashboard"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/dashboard"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Stdin is where passwords are read from; tests replace it.
 var Stdin io.Reader = os.Stdin
 
-const userUsage = "usage: paymux user create --email <email> [--role <role>] [--password-stdin]\n" +
-	"       paymux user reset-2fa --email <email>\n" +
-	"       paymux user remove-pin --email <email>"
+const userUsage = "usage: xpay user create --email <email> [--role <role>] [--password-stdin]\n" +
+	"       xpay user reset-2fa --email <email>\n" +
+	"       xpay user remove-pin --email <email>"
 
-// runUser handles "paymux user ...". Like migrate, it opens the database
-// directly, so with SQLite it cannot run while "paymux serve" holds the lock.
+// runUser handles "xpay user ...". Like migrate, it opens the database
+// directly, so with SQLite it cannot run while "xpay serve" holds the lock.
 func runUser(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) == 0 || (args[0] != "create" && args[0] != "reset-2fa" && args[0] != "remove-pin") {
 		fmt.Fprintln(stderr, userUsage)
@@ -47,7 +47,7 @@ func runUser(ctx context.Context, args []string, env func(string) (string, bool)
 		return 2
 	}
 	fail := func(err error) int {
-		fmt.Fprintf(stderr, "paymux user %s: %v\n", cmd, err)
+		fmt.Fprintf(stderr, "xpay user %s: %v\n", cmd, err)
 		return 1
 	}
 	if strings.TrimSpace(*email) == "" {

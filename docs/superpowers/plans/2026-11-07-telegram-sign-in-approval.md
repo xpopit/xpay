@@ -135,7 +135,7 @@ CREATE TABLE signin_polls (bot_id TEXT PRIMARY KEY, update_offset BIGINT NOT NUL
 
 Use conditional `UPDATE ... WHERE status = ?` for every state change. Reply text is not a parameter of any function here.
 
-- [ ] **Step 4: Run to verify they pass.** Run: `go test ./internal/store`. Expected: PASS on both databases (set `PAYMUX_TEST_POSTGRES_URL` or use `make test-pg PKGS=./internal/store`).
+- [ ] **Step 4: Run to verify they pass.** Run: `go test ./internal/store`. Expected: PASS on both databases (set `XPAY_TEST_POSTGRES_URL` or use `make test-pg PKGS=./internal/store`).
 
 - [ ] **Step 5: Commit.** `git commit -m "feat(store): add sign-in approval requests"` with explicit paths.
 
@@ -172,10 +172,10 @@ func (s *Service) CheckSigninApprovalChannel(ctx context.Context, orgID string) 
 | Case | Error (exact) |
 |---|---|
 | Channel off, or no token or chat | `Turn on the live Telegram channel in Settings first.` |
-| Webhook set | `This bot has a webhook set. Remove it so Paymux can read replies.` |
+| Webhook set | `This bot has a webhook set. Remove it so xPay can read replies.` |
 | Chat type `channel` | `Channels can't be used, because they have no normal replies. Use a private chat or a group.` |
 | Group, bot lacks delete rights | `Make the bot an admin of this group with permission to delete messages.` |
-| `getChat` answers 401 | `Paymux could not reach the Telegram chat. Check the bot token and chat id in Settings.` |
+| `getChat` answers 401 | `xPay could not reach the Telegram chat. Check the bot token and chat id in Settings.` |
 | Private chat, or group with delete rights | no error |
 
 Add one assertion: no returned error contains the token.
@@ -367,7 +367,7 @@ export function startSigninWait(statusUrl: string, done: () => void, fetcher: ty
 
 - [ ] **Step 3: Implement.** Order in the handler: format, confirmation, `CheckSigninApprovalChannel`, seal, store, audit, redirect to `/dashboard/account?n=pin` or `?n=pin_removed`. Notices: `Your sign-in PIN was saved.` and `Your sign-in PIN was removed.`
 
-  Add a template section titled `Sign-in approval`, placed after `Change password` and following that form's markup. Text: `Each sign-in must also be approved by replying to a Telegram message with this PIN. Anyone in that chat can see a PIN until Paymux removes it.` Both inputs use `type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12"`. Show `Remove PIN` only when `HasSigninPIN`. The account page's forms have no review dialog today, so add none.
+  Add a template section titled `Sign-in approval`, placed after `Change password` and following that form's markup. Text: `Each sign-in must also be approved by replying to a Telegram message with this PIN. Anyone in that chat can see a PIN until xPay removes it.` Both inputs use `type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12"`. Show `Remove PIN` only when `HasSigninPIN`. The account page's forms have no review dialog today, so add none.
 
 - [ ] **Step 4: Run to verify they pass.** Run: `go test ./internal/dashboard`. Expected: PASS.
 
@@ -380,7 +380,7 @@ export function startSigninWait(statusUrl: string, done: () => void, fetcher: ty
 
 **Interfaces:**
 - Consumes: `ClearUserSigninPIN`.
-- Produces: `func (u Users) RemoveSigninPIN(ctx context.Context, email string) error`, and `paymux user remove-pin --email <email>`.
+- Produces: `func (u Users) RemoveSigninPIN(ctx context.Context, email string) error`, and `xpay user remove-pin --email <email>`.
 
 - [ ] **Step 1: Write the failing tests** in `user_test.go`:
   - `TestUserRemovePIN`: with a PIN and a pending request seeded, exit code 0 and stdout `sign-in PIN removed for a@example.com; their pending approval requests were cancelled.` The column is NULL, the request ended, and the TOTP secret and sessions are unchanged.
@@ -393,7 +393,7 @@ export function startSigninWait(statusUrl: string, done: () => void, fetcher: ty
 
 - [ ] **Step 4: Run to verify they pass.** Same command. Expected: PASS.
 
-- [ ] **Step 5: Update the docs.** Runbook, next to "Lost authenticator": `Locked out by the sign-in PIN, or the Telegram bot is down: paymux user remove-pin --email you@example.com. With SQLite, stop the hub first.` Add the known risks from the spec to `docs/security-review.md`, and note that the PIN is encrypted rather than hashed.
+- [ ] **Step 5: Update the docs.** Runbook, next to "Lost authenticator": `Locked out by the sign-in PIN, or the Telegram bot is down: xpay user remove-pin --email you@example.com. With SQLite, stop the hub first.` Add the known risks from the spec to `docs/security-review.md`, and note that the PIN is encrypted rather than hashed.
 
 - [ ] **Step 6: Run the full gate.** Run: `bash scripts/ci.sh`. Expected: exit 0.
 

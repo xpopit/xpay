@@ -10,11 +10,11 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/internal/store/dialect"
+	"github.com/xpopit/xpay/internal/store/dialect"
 )
 
 // ErrLocked means another process holds the SQLite data-dir lock.
-var ErrLocked = errors.New("database is locked by another paymux process")
+var ErrLocked = errors.New("database is locked by another xpay process")
 
 // DB is the store handle. SQLite uses one writer plus a read pool;
 // Postgres uses a single pool for both.
@@ -67,13 +67,13 @@ func (t Tx) QueryRowContext(ctx context.Context, s string, a ...any) *sql.Row {
 func (t Tx) Dialect() dialect.Dialect { return t.d }
 
 // Open selects the database from databaseURL (empty means
-// sqlite://<dataDir>/paymux.db) and connects.
+// sqlite://<dataDir>/xpay.db) and connects.
 func Open(ctx context.Context, databaseURL, dataDir string, logger *slog.Logger) (*DB, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	if databaseURL == "" {
-		databaseURL = "sqlite://" + strings.TrimSuffix(dataDir, "/") + "/paymux.db"
+		databaseURL = "sqlite://" + strings.TrimSuffix(dataDir, "/") + "/xpay.db"
 	}
 	redacted := redactURL(databaseURL)
 	var (
@@ -86,7 +86,7 @@ func Open(ctx context.Context, databaseURL, dataDir string, logger *slog.Logger)
 	case strings.HasPrefix(databaseURL, "postgres://"), strings.HasPrefix(databaseURL, "postgresql://"):
 		db, err = openPostgres(ctx, databaseURL)
 	default:
-		return nil, fmt.Errorf("open PAYMUX_DATABASE_URL=%s: unsupported scheme (want sqlite:// or postgres://)", redacted)
+		return nil, fmt.Errorf("open XPAY_DATABASE_URL=%s: unsupported scheme (want sqlite:// or postgres://)", redacted)
 	}
 	if err != nil {
 		return nil, wrapOpenErr(redacted, databaseURL, err)
@@ -95,7 +95,7 @@ func Open(ctx context.Context, databaseURL, dataDir string, logger *slog.Logger)
 	return db, nil
 }
 
-// wrapOpenErr names PAYMUX_DATABASE_URL and the redacted URL, and scrubs the
+// wrapOpenErr names XPAY_DATABASE_URL and the redacted URL, and scrubs the
 // password from the underlying error text. ErrLocked stays matchable.
 func wrapOpenErr(redacted, raw string, err error) error {
 	msg := err.Error()
@@ -106,9 +106,9 @@ func wrapOpenErr(redacted, raw string, err error) error {
 		}
 	}
 	if errors.Is(err, ErrLocked) {
-		return fmt.Errorf("open PAYMUX_DATABASE_URL=%s: %s: %w", redacted, msg, ErrLocked)
+		return fmt.Errorf("open XPAY_DATABASE_URL=%s: %s: %w", redacted, msg, ErrLocked)
 	}
-	return fmt.Errorf("open PAYMUX_DATABASE_URL=%s: %s", redacted, msg)
+	return fmt.Errorf("open XPAY_DATABASE_URL=%s: %s", redacted, msg)
 }
 
 // redactURL replaces the password in a URL with "xxxxx".

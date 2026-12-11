@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // Documents issued in the same millisecond must list in numbering order, not

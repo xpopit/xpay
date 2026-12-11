@@ -5,10 +5,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/routing"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/routing"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // pickIDs runs Routing.Pick with the given suggester and returns the account ids in order.

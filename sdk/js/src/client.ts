@@ -1,7 +1,7 @@
 import type * as T from "./types.js";
 
 export type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-export interface PaymuxOptions { apiKey: string; baseURL?: string; fetch?: Fetch; userAgent?: string }
+export interface xPayOptions { apiKey: string; baseURL?: string; fetch?: Fetch; userAgent?: string }
 export interface RequestOptions { signal?: AbortSignal }
 export interface MutationOptions extends RequestOptions { idempotencyKey: string }
 
@@ -32,17 +32,17 @@ export class APIError extends Error {
 
 function baseURL(raw: string): URL {
   let url: URL;
-  try { url = new URL(raw); } catch { throw new Error("paymux: baseURL must be absolute"); }
-  if (url.username || url.password || url.search || url.hash) throw new Error("paymux: baseURL must not contain credentials, query, or fragment");
+  try { url = new URL(raw); } catch { throw new Error("xpay: baseURL must be absolute"); }
+  if (url.username || url.password || url.search || url.hash) throw new Error("xpay: baseURL must not contain credentials, query, or fragment");
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) throw new Error("paymux: baseURL must use HTTPS (HTTP is allowed only on loopback)");
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) throw new Error("xpay: baseURL must use HTTPS (HTTP is allowed only on loopback)");
   url.pathname = `${url.pathname.replace(/\/+$/, "")}/`;
   return url;
 }
-function id(value: string): string { if (!value || value === "." || value === ".." || value.includes("/")) throw new Error("paymux: invalid object ID"); return encodeURIComponent(value); }
+function id(value: string): string { if (!value || value === "." || value === ".." || value.includes("/")) throw new Error("xpay: invalid object ID"); return encodeURIComponent(value); }
 function mutation(options: MutationOptions): void {
   const key = options?.idempotencyKey;
-  if (!key || key.trim() !== key || key.length > 255 || /[\r\n]/.test(key)) throw new Error("paymux: mutation requires a 1-255 character idempotencyKey");
+  if (!key || key.trim() !== key || key.length > 255 || /[\r\n]/.test(key)) throw new Error("xpay: mutation requires a 1-255 character idempotencyKey");
 }
 function query(params: object = {}): URLSearchParams {
   const out = new URLSearchParams();
@@ -50,7 +50,7 @@ function query(params: object = {}): URLSearchParams {
   return out;
 }
 
-export class Paymux {
+export class xPay {
   private readonly apiKey: string;
   private readonly base: URL;
   private readonly fetcher: Fetch;
@@ -101,11 +101,11 @@ export class Paymux {
     list: (params: T.ListPayoutsParams = {}, options?: RequestOptions) => this.request<T.PayoutPage>("GET", "v1/payouts", undefined, options, query(params)),
   };
 
-  constructor(options: PaymuxOptions) {
-    if (!options?.apiKey?.trim() || /[\r\n]/.test(options.apiKey)) throw new Error("paymux: valid apiKey is required");
-    if (options.userAgent && /[\r\n]/.test(options.userAgent)) throw new Error("paymux: invalid userAgent");
+  constructor(options: xPayOptions) {
+    if (!options?.apiKey?.trim() || /[\r\n]/.test(options.apiKey)) throw new Error("xpay: valid apiKey is required");
+    if (options.userAgent && /[\r\n]/.test(options.userAgent)) throw new Error("xpay: invalid userAgent");
     this.apiKey = options.apiKey; this.base = baseURL(options.baseURL ?? "http://localhost:8080");
-    this.fetcher = options.fetch ?? globalThis.fetch; this.userAgent = `paymux-js/0.2${options.userAgent ? ` ${options.userAgent.trim()}` : ""}`;
+    this.fetcher = options.fetch ?? globalThis.fetch; this.userAgent = `xpay-js/0.2${options.userAgent ? ` ${options.userAgent.trim()}` : ""}`;
   }
 
   private async request<T>(method: string, path: string, body?: unknown, options?: RequestOptions | MutationOptions, params?: URLSearchParams): Promise<T> {
@@ -116,10 +116,10 @@ export class Paymux {
     if (method === "POST") headers["Idempotency-Key"] = (options as MutationOptions).idempotencyKey;
     const response = await this.fetcher(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: options?.signal });
     if (!response.ok) throw await APIError.fromResponse(response);
-    try { return await response.json() as T; } catch { throw new Error("paymux: response is not valid JSON"); }
+    try { return await response.json() as T; } catch { throw new Error("xpay: response is not valid JSON"); }
   }
   private requiredList<T>(collection: string, paymentId: string, options?: RequestOptions): Promise<T> {
-    if (!paymentId) throw new Error("paymux: payment ID is required");
+    if (!paymentId) throw new Error("xpay: payment ID is required");
     return this.request<T>("GET", `v1/${collection}`, undefined, options, query({ payment_id: paymentId }));
   }
   private async pdf(collection: string, objectId: string, options?: RequestOptions): Promise<Uint8Array> {
@@ -127,7 +127,7 @@ export class Paymux {
     const response = await this.fetcher(url, { headers: { Authorization: `Bearer ${this.apiKey}`, Accept: "application/pdf", "User-Agent": this.userAgent }, signal: options?.signal });
     if (!response.ok) throw await APIError.fromResponse(response);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.byteLength > 32 << 20) throw new Error("paymux: PDF exceeds 32 MiB limit");
+    if (bytes.byteLength > 32 << 20) throw new Error("xpay: PDF exceeds 32 MiB limit");
     return bytes;
   }
 }

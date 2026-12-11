@@ -217,7 +217,7 @@ export default function Documentation() {
         </nav>
         <a
           className="docs-source-link"
-          href="https://github.com/velixio/paymux"
+          href="https://github.com/xpopit/xpay"
         >
           <ArrowUpRight size={14} aria-hidden="true" /> View the source
         </a>
@@ -310,7 +310,7 @@ export default function Documentation() {
             <div className="docs-article-meta">
               <span>Checked against repository source</span>
               <a
-                href={`https://github.com/velixio/paymux/blob/main/${guide.source}`}
+                href={`https://github.com/xpopit/xpay/blob/main/${guide.source}`}
               >
                 Edit this guide <ArrowUpRight size={14} aria-hidden="true" />
               </a>
@@ -350,7 +350,7 @@ export default function Documentation() {
           </nav>
           <a
             className="docs-api-link"
-            href="https://github.com/velixio/paymux/blob/main/docs/openapi.yaml"
+            href="https://github.com/xpopit/xpay/blob/main/docs/openapi.yaml"
           >
             OpenAPI specification <ArrowUpRight size={13} aria-hidden="true" />
           </a>

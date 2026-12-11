@@ -18,7 +18,7 @@
 - No buyer data or amounts sent to an outside service. The rate fetch reads public rates only.
 - The series starts at 1 for FY 2026-27. Backfilled invoices carry the payment's IST date and are numbered in payment order.
 - Rates: the RBI/FBIL reference rate of the invoice's IST date; on a day with no publication, the last rate published before it.
-- Paymux computes no reverse-charge liability. The register names each fee's supplier and its INR value.
+- xPay computes no reverse-charge liability. The register names each fee's supplier and its INR value.
 - Migrations come in pairs: `internal/migrations/sqlite/0061_*.sql` and `internal/migrations/postgres/0061_*.sql`.
 - Commits use the repo identity (velixio) with no attribution trailers. Regenerate `scripts/apisnap` when `pkg/connector` changes.
 
@@ -46,7 +46,7 @@
 
 - [ ] **Step 1: Write the failing tests.** `TestNotMerchantOfRecordAccountIsInvoiced`: a Whop-like connector (`IsMerchantOfRecord` returns true), with the account flag set, makes `IssueForPayment` return an invoice. Without the flag it returns nil (today's behaviour, kept). `TestProviderPageTogglesMerchantOfRecord`: a POST from an owner sets the flag, writes the audit action `provider_account.mor_override` with before and after, and a viewer gets 403.
 - [ ] **Step 2: Run them.** `go test ./internal/invoice/ ./internal/dashboard/ -run 'MerchantOfRecord'` fails.
-- [ ] **Step 3: Implement.** In `IssueForPayment`: `if !pa.NotMerchantOfRecord && (pa.MerchantOfRecord || s.isMoR(pa.Connector)) { return nil, nil }`. The switch label: "Paymux issues the GST invoice (the provider is not merchant of record on this account)". It is shown only for connectors whose info says merchant of record.
+- [ ] **Step 3: Implement.** In `IssueForPayment`: `if !pa.NotMerchantOfRecord && (pa.MerchantOfRecord || s.isMoR(pa.Connector)) { return nil, nil }`. The switch label: "xPay issues the GST invoice (the provider is not merchant of record on this account)". It is shown only for connectors whose info says merchant of record.
 - [ ] **Step 4: Run the tests and `go vet ./...`.** They pass.
 - [ ] **Step 5: Commit.** `invoice: a provider account can be marked not merchant of record, so its payments get GST invoices`
 
@@ -73,12 +73,12 @@
 **Files:**
 - Modify: `internal/invoice/invoice.go` (`issue` takes an issue time)
 - Create: `internal/invoice/backfill.go`
-- Modify: `internal/cli/tax.go` (new subcommand `paymux tax backfill-invoices`)
+- Modify: `internal/cli/tax.go` (new subcommand `xpay tax backfill-invoices`)
 - Test: `internal/invoice/backfill_test.go`
 
 **Interfaces:**
 - Produces: `func (s *Service) Backfill(ctx context.Context, actor audit.Actor, from time.Time, apply bool) (BackfillReport, error)`; `type BackfillReport struct { Rows []BackfillRow; Issued, Skipped, Exceptions int }`; `BackfillRow{PaymentID, PaidAt (IST date), Supply, Currency, Amount, Number, Reason string}`.
-- CLI: `paymux tax backfill-invoices --from 2026-10-01 [--apply]`. It is a dry run without `--apply` and prints one row per payment.
+- CLI: `xpay tax backfill-invoices --from 2026-10-01 [--apply]`. It is a dry run without `--apply` and prints one row per payment.
 
 - [ ] **Step 1: Write the failing tests.**
   - `TestBackfillIssuesInPaymentOrderWithPaymentDates`: three succeeded live payments on 2026-10-03, 10-01 and 11-02 (created in that order). After `apply`, the numbers are 1, 2 and 3 in paid-date order, and `IssuedAt` is each payment's capture time.
@@ -89,20 +89,20 @@
 - [ ] **Step 2: Run them.** They fail.
 - [ ] **Step 3: Implement.** Use the capture time (the attempt's `updated_at` at success, or the success event time if stored). It runs in one transaction per payment, in order, and stops on the first error with the rows so far. It audits `invoice.backfill` with the counts. Live issuance stays switched off by the operator until the run ends; the CLI prints that reminder.
 - [ ] **Step 4: Run** `go test ./internal/invoice/ ./internal/cli/`. It passes.
-- [ ] **Step 5: Commit.** `invoice: paymux tax backfill-invoices issues past payments' invoices in payment order, dry run first`
+- [ ] **Step 5: Commit.** `invoice: xpay tax backfill-invoices issues past payments' invoices in payment order, dry run first`
 
 ### Task 4: Daily FBIL reference rates
 
 **Files:**
 - Create: `internal/fxref/fxref.go`, `internal/fxref/fxref_test.go`, `internal/fxref/testdata/fbil.json`
 - Modify: `internal/invoice/fx.go` (accept source `fbil`; holiday lookup), the job registration where `fxmarket` registers (`JobRefresh` pattern)
-- Modify: `internal/cli/tax.go` (`paymux tax fx import <file.csv>` for history)
+- Modify: `internal/cli/tax.go` (`xpay tax fx import <file.csv>` for history)
 - Test: `internal/invoice/fx_convert_test.go`
 
 **Interfaces:**
 - Produces: `const JobFetch = "fx.reference_fetch"`; `func Parse(body []byte) ([]Rate, error)` where `Rate{Date string; Currency string; INRPerUnit string}`. The parser scales "INR / 100 JPY" and "INR / 10000 IDR" to one unit. Also `func (s *Service) RateFor(ctx, currency, date) (rate, rateDate string, ok bool)`, which returns the rate of `date`, else the latest earlier one.
 
-- [ ] **Step 1: Pin the source.** `GET https://www.fbil.org.in/wasdm/refrates/fetch?authenticated=false` returns JSON rows with `processRunDate`, `subProdName` ("INR / 1 USD") and `rate`. Its date parameters were ignored when checked on 2026-11-29: it returned only the latest two days. So the job fetches daily and keeps what it sees, and October and November history comes from `paymux tax fx import`, a CSV of `date,currency,rate` copied from FBIL's archive page. Save one real response as `testdata/fbil.json`.
+- [ ] **Step 1: Pin the source.** `GET https://www.fbil.org.in/wasdm/refrates/fetch?authenticated=false` returns JSON rows with `processRunDate`, `subProdName` ("INR / 1 USD") and `rate`. Its date parameters were ignored when checked on 2026-11-29: it returned only the latest two days. So the job fetches daily and keeps what it sees, and October and November history comes from `xpay tax fx import`, a CSV of `date,currency,rate` copied from FBIL's archive page. Save one real response as `testdata/fbil.json`.
 - [ ] **Step 2: Write the failing tests.**
   - `TestParseScalesPerHundred`: JPY per 100 is divided by 100.
   - `TestFetchNeverOverwritesManual`: a manual USD rate for 11-20 survives the job.
@@ -140,7 +140,7 @@
 - Modify: `docs/tax.md` (or the existing invoicing doc: find it with `git grep -l "fx_pending" docs`), `docs/runbook.md`
 
 - [ ] **Step 1:** Document the override, backfill, rate job, import and register.
-- [ ] **Step 2:** Write the runbook. Take a pg_dump first. Then, in order: create the tax entity (operator: GSTIN, legal name, address, state, LUT number and validity, invoice prefix); give the voicestudio live app a tax profile with `issue_invoices` off; set the override on whop-live; run `paymux tax fx import` for October and November; run `paymux tax backfill-invoices --from 2026-10-01` as a dry run and review it; run it again with `--apply`; turn `issue_invoices` on; download November's report zip.
+- [ ] **Step 2:** Write the runbook. Take a pg_dump first. Then, in order: create the tax entity (operator: GSTIN, legal name, address, state, LUT number and validity, invoice prefix); give the voicestudio live app a tax profile with `issue_invoices` off; set the override on whop-live; run `xpay tax fx import` for October and November; run `xpay tax backfill-invoices --from 2026-10-01` as a dry run and review it; run it again with `--apply`; turn `issue_invoices` on; download November's report zip.
 - [ ] **Step 3:** Run `go vet ./... && go test ./...` and `go run ./scripts/apisnap` (no diff expected). They pass.
 - [ ] **Step 4: Commit.** `docs: tax records, the backfill and switching invoicing on`
 

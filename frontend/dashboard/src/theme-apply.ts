@@ -4,7 +4,7 @@ import { writeStyle } from "./theme-style";
 /** What GET /theme/<name>/dashboard.json serves. */
 export type Manifest = ThemeSpec & { name: string; scheme: string };
 
-const STYLE_ID = "paymux-dashboard-theme";
+const STYLE_ID = "xpay-dashboard-theme";
 const FALLBACK = "stripe";
 const HEX = /^#[0-9a-f]{6}$/i;
 

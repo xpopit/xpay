@@ -22,7 +22,7 @@ both.
   Block financial deployment if the target cannot satisfy those tests.
   Keep live-money operations disabled by default."
 - GAP-ANALYSIS (database/ledger row): "XPay has a separate ledger and
-  requires its own database acceptance evidence." PayMux's existing SQL
+  requires its own database acceptance evidence." xPay's existing SQL
   tests are **not** this evidence.
 - Decision register D07 still reads "Pin SurrealDB version/storage
   backend…" — that wording is superseded by the 2026-12-06 owner decision;

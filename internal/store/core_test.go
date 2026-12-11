@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var t0 = time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
@@ -14,7 +14,7 @@ var t0 = time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
 func TestSeedOrgIsIdempotent(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		for i := 0; i < 3; i++ {
-			if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "Paymux", t0) }); err != nil {
+			if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "xPay", t0) }); err != nil {
 				t.Fatal(err)
 			}
 		}

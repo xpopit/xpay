@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // PayU's mandate webhooks (docs "Set up WebHook to Receive Cancellation or
@@ -132,7 +132,7 @@ func TestENACHCancellationIsAHintConfirmedByTheStatusCommand(t *testing.T) {
 }
 
 // Payment webhooks (the debit results of si_transaction come as ordinary
-// payment notices keyed by the txnid Paymux sent) are untouched.
+// payment notices keyed by the txnid xPay sent) are untouched.
 func TestPaymentWebhookStillWorksBesideMandateNotices(t *testing.T) {
 	c := newConn(t, &fake{})
 	ok := successForm(testSalt, "")

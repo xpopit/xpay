@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // probeConn is a connector whose FetchPayment fails if it is asked: a connector

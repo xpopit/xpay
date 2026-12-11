@@ -1,4 +1,4 @@
-# Staging stack for the Paymux hub. Isolated from dev by three things:
+# Staging stack for the xPay hub. Isolated from dev by three things:
 # its own environment file, its own data volumes, and its own ports
 # (dev uses 8080/9100; staging uses 18081/19100, bound to 127.0.0.1).
 #
@@ -8,50 +8,50 @@
 #     -f deploy/docker-compose.staging.yml up -d --build
 #   curl -fsS http://127.0.0.1:18081/healthz
 #
-# Staging runs PAYMUX_ENV=production on purpose: it must behave like production
-# (master key required, 2FA enforced, no PAYMUX_DEV_SKIP_2FA). Isolation comes
+# Staging runs XPAY_ENV=production on purpose: it must behave like production
+# (master key required, 2FA enforced, no XPAY_DEV_SKIP_2FA). Isolation comes
 # from the file/ports/volumes above, not from a weaker environment flag —
-# PAYMUX_ENV accepts only "production" or "development"
+# XPAY_ENV accepts only "production" or "development"
 # (internal/config/config.go:118-122).
 #
 # PostgreSQL (optional, also the source for the backup drill):
 #   docker compose --env-file deploy/staging.env \
 #     -f deploy/docker-compose.staging.yml --profile pg up -d
-# then set PAYMUX_STAGING_DATABASE_URL in deploy/staging.env and restart `hub`.
+# then set XPAY_STAGING_DATABASE_URL in deploy/staging.env and restart `hub`.
 
-name: paymux-staging
+name: xpay-staging
 
 services:
   hub:
-    image: ${PAYMUX_STAGING_IMAGE:-paymux:staging}
+    image: ${XPAY_STAGING_IMAGE:-xpay:staging}
     build:
       context: ..
       dockerfile: deploy/docker/Dockerfile
       args:
-        VERSION: ${PAYMUX_STAGING_VERSION:-staging}
+        VERSION: ${XPAY_STAGING_VERSION:-staging}
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${PAYMUX_STAGING_PORT:-18081}:8080"
+      - "127.0.0.1:${XPAY_STAGING_PORT:-18081}:8080"
       # The internal listener carries /metrics, /debug/pprof and the TLS-ask
       # endpoint. It is published on the host loopback only, so a scrape works
       # from this machine and nothing else can reach it.
-      - "127.0.0.1:${PAYMUX_STAGING_INTERNAL_PORT:-19100}:9100"
+      - "127.0.0.1:${XPAY_STAGING_INTERNAL_PORT:-19100}:9100"
     env_file:
-      - path: ${PAYMUX_STAGING_ENV_FILE:-./staging.env}
+      - path: ${XPAY_STAGING_ENV_FILE:-./staging.env}
         required: true
     environment:
-      PAYMUX_ENV: production
-      PAYMUX_DATA_DIR: /data
-      PAYMUX_LISTEN: ":8080"
+      XPAY_ENV: production
+      XPAY_DATA_DIR: /data
+      XPAY_LISTEN: ":8080"
       # Inside the container the app must listen on the container address: the
       # published port is forwarded there, not to the container's loopback.
-      PAYMUX_INTERNAL_LISTEN: "0.0.0.0:9100"
-      PAYMUX_BASE_URL: ${PAYMUX_STAGING_BASE_URL:-http://127.0.0.1:18081}
+      XPAY_INTERNAL_LISTEN: "0.0.0.0:9100"
+      XPAY_BASE_URL: ${XPAY_STAGING_BASE_URL:-http://127.0.0.1:18081}
       # Empty means "not set" to the app, so it falls back to SQLite in /data.
-      PAYMUX_DATABASE_URL: ${PAYMUX_STAGING_DATABASE_URL:-}
-      PAYMUX_TRUSTED_PROXIES: ${PAYMUX_STAGING_TRUSTED_PROXIES:-127.0.0.1}
+      XPAY_DATABASE_URL: ${XPAY_STAGING_DATABASE_URL:-}
+      XPAY_TRUSTED_PROXIES: ${XPAY_STAGING_TRUSTED_PROXIES:-127.0.0.1}
     volumes:
-      - paymux-staging-data:/data
+      - xpay-staging-data:/data
     # Distroless has no shell and no curl, so there is no in-container
     # healthcheck: probe from the host (curl http://127.0.0.1:18081/healthz).
 
@@ -66,7 +66,7 @@ services:
     ports:
       - "127.0.0.1:${STAGING_PG_PORT:-15432}:5432"
     volumes:
-      - paymux-staging-pgdata:/var/lib/postgresql/data
+      - xpay-staging-pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${STAGING_PG_USER:-xpay_staging} -d ${STAGING_PG_DB:-xpay_staging}"]
       interval: 5s
@@ -74,5 +74,5 @@ services:
       retries: 10
 
 volumes:
-  paymux-staging-data:
-  paymux-staging-pgdata:
+  xpay-staging-data:
+  xpay-staging-pgdata:

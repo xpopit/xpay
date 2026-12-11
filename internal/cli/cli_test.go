@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/migrations"
+	"github.com/xpopit/xpay/internal/migrations"
 )
 
 func run(args ...string) (int, string, string) {
@@ -21,7 +21,7 @@ func run(args ...string) (int, string, string) {
 
 func TestRunVersion(t *testing.T) {
 	code, out, _ := run("version")
-	if code != 0 || out != "paymux dev\n" {
+	if code != 0 || out != "xpay dev\n" {
 		t.Fatalf("code=%d out=%q", code, out)
 	}
 }
@@ -31,7 +31,7 @@ func TestRunUnknownCommand(t *testing.T) {
 	if code != 2 {
 		t.Fatalf("code=%d", code)
 	}
-	for _, want := range []string{`unknown command "bogus"`, "usage: paymux <serve|migrate|backup|db|build|update|app|provider|domain|tax-entity|tax|report|fx|endpoint|payout|version>"} {
+	for _, want := range []string{`unknown command "bogus"`, "usage: xpay <serve|migrate|backup|db|build|update|app|provider|domain|tax-entity|tax|report|fx|endpoint|payout|version>"} {
 		if !strings.Contains(errs, want) {
 			t.Errorf("stderr %q missing %q", errs, want)
 		}
@@ -46,13 +46,13 @@ func TestRunNoArgsServes(t *testing.T) {
 	}
 	var out, errb bytes.Buffer
 	lookup := func(k string) (string, bool) {
-		if k == "PAYMUX_ENV_FILE" {
+		if k == "XPAY_ENV_FILE" {
 			return p, true
 		}
 		return "", false
 	}
 	code := Run(context.Background(), nil, lookup, &out, &errb)
-	if code != 1 || !strings.Contains(errb.String(), "paymux serve:") {
+	if code != 1 || !strings.Contains(errb.String(), "xpay serve:") {
 		t.Fatalf("code=%d stderr=%q", code, errb.String())
 	}
 }
@@ -63,7 +63,7 @@ func TestRunHelp(t *testing.T) {
 		if code != 0 || errs != "" {
 			t.Fatalf("%s: code=%d stderr=%q", arg, code, errs)
 		}
-		for _, want := range []string{"usage: paymux [command]", "serve", "migrate", "version", "With no command, paymux serves"} {
+		for _, want := range []string{"usage: xpay [command]", "serve", "migrate", "version", "With no command, xpay serves"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%s: help %q missing %q", arg, out, want)
 			}
@@ -78,7 +78,7 @@ func TestServeReportsMalformedDotEnv(t *testing.T) {
 	}
 	var out, errb bytes.Buffer
 	lookup := func(k string) (string, bool) {
-		if k == "PAYMUX_ENV_FILE" {
+		if k == "XPAY_ENV_FILE" {
 			return p, true
 		}
 		return "", false
@@ -91,12 +91,12 @@ func TestServeReportsMalformedDotEnv(t *testing.T) {
 
 func migrateEnv(dir string) func(string) (string, bool) {
 	env := map[string]string{
-		"PAYMUX_ENV":          "development",
-		"PAYMUX_BASE_URL":     "http://localhost:8080",
-		"PAYMUX_DATA_DIR":     dir,
-		"PAYMUX_ENV_FILE":     filepath.Join(dir, "none.env"),
-		"PAYMUX_MASTER_KEY":   "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=",
-		"PAYMUX_DEV_SKIP_2FA": "true",
+		"XPAY_ENV":          "development",
+		"XPAY_BASE_URL":     "http://localhost:8080",
+		"XPAY_DATA_DIR":     dir,
+		"XPAY_ENV_FILE":     filepath.Join(dir, "none.env"),
+		"XPAY_MASTER_KEY":   "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=",
+		"XPAY_DEV_SKIP_2FA": "true",
 	}
 	return func(k string) (string, bool) { v, ok := env[k]; return v, ok }
 }
@@ -123,13 +123,13 @@ func TestMigrateAppliesThenIsIdempotent(t *testing.T) {
 func TestServeMissingConfigExit1(t *testing.T) {
 	var out, errb bytes.Buffer
 	lookup := func(k string) (string, bool) {
-		if k == "PAYMUX_ENV_FILE" {
+		if k == "XPAY_ENV_FILE" {
 			return filepath.Join(t.TempDir(), "absent.env"), true
 		}
 		return "", false
 	}
 	code := Run(context.Background(), []string{"serve"}, lookup, &out, &errb)
-	if code != 1 || !strings.Contains(errb.String(), "PAYMUX_BASE_URL is required") {
+	if code != 1 || !strings.Contains(errb.String(), "XPAY_BASE_URL is required") {
 		t.Fatalf("code=%d stderr=%q", code, errb.String())
 	}
 }

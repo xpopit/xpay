@@ -22,7 +22,7 @@ func SchemaJSON() []byte { return append([]byte(nil), schemaJSON...) }
 // A small JSON Schema (draft-07) checker, enough for the keywords the e-invoice
 // schema uses: type, enum, pattern, minLength/maxLength, minimum/maximum,
 // required, properties, additionalProperties:false, items, minItems/maxItems,
-// allOf, local $ref, and Paymux's x-maxDecimals. It is not a general validator.
+// allOf, local $ref, and xPay's x-maxDecimals. It is not a general validator.
 
 type schema = map[string]any
 

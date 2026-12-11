@@ -51,7 +51,7 @@ func hasCRLF(s string) bool { return strings.ContainsAny(s, "\r\n") }
 func newBoundary() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
-	return "paymux-" + hex.EncodeToString(b)
+	return "xpay-" + hex.EncodeToString(b)
 }
 
 // buildMIME renders m as an RFC 5322 message with CRLF line endings.

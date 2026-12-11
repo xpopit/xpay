@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // signedAt is a webhook signed over the timestamp ts (milliseconds) and received

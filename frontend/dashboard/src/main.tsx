@@ -12,8 +12,8 @@ import { parseDashboard } from "./adapter";
 import { createDashboardRouter, seedInitialPage } from "./shell";
 import { withPeek } from "./peek";
 
-const source = document.getElementById("paymux-server-page");
-const mount = document.getElementById("paymux-react-root");
+const source = document.getElementById("xpay-server-page");
+const mount = document.getElementById("xpay-react-root");
 if (mount?.dataset.styleNonce) setNonce(mount.dataset.styleNonce);
 // The page's data address: the side pane (?peek=) does not change it.
 const initialHref = withPeek(location.pathname + location.search, null);

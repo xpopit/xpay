@@ -16,7 +16,7 @@ func TestAuditDomainFetchGuardRanges(t *testing.T) {
 	fetch := DefaultFetch(false)
 	for _, host := range []string{"100.64.0.1", "[64:ff9b::a00:1]", "198.18.0.1", "240.0.0.1"} {
 		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-		_, _, err := fetch(ctx, "https://"+host+"/.well-known/paymux/x")
+		_, _, err := fetch(ctx, "https://"+host+"/.well-known/xpay/x")
 		cancel()
 		if err == nil || !strings.Contains(err.Error(), "non-public") {
 			t.Errorf("%s: dial was attempted, not refused by the guard: %v", host, err)

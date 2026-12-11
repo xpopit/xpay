@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // TestSandboxHold walks a held payment through the Whop sandbox one step at a
@@ -43,7 +43,7 @@ func TestSandboxHold(t *testing.T) {
 		if step == "on" {
 			ref := "HOLD" + time.Now().Format("150405")
 			res, err := w.CreateCheckout(ctx, connector.CheckoutRequest{PaymentID: "pay_hold", AttemptID: "att_hold", AppID: "app_hold",
-				ProviderRef: ref, Amount: 1000, Currency: "USD", Description: "Paymux hold test",
+				ProviderRef: ref, Amount: 1000, Currency: "USD", Description: "xPay hold test",
 				Customer: connector.Customer{Email: "sandbox@example.com"}})
 			if err != nil {
 				t.Fatalf("CreateCheckout: %v", err)

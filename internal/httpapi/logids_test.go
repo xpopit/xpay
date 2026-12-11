@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // An API request tells the request scope which org, app and object it is about,

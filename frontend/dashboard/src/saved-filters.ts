@@ -3,7 +3,7 @@
 export type SavedFilter = { name: string; query: string };
 
 const MAX_PER_PATH = 12;
-const key = (user: string, path: string) => `paymux-filters:${user}:${path}`;
+const key = (user: string, path: string) => `xpay-filters:${user}:${path}`;
 
 const valid = (x: unknown): x is SavedFilter =>
   typeof x === "object" &&

@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 const (
@@ -93,7 +93,7 @@ func (f *fake) txn() map[string]any {
 
 func adj(id, status, total string) map[string]any {
 	return map[string]any{"id": id, "action": "refund", "type": "partial", "status": status, "currency_code": "USD", "transaction_id": testTxn,
-		"reason": "paymux:RFD_" + id + " test", "created_at": "2026-10-17T11:58:00Z", "totals": map[string]any{"total": total}}
+		"reason": "xpay:RFD_" + id + " test", "created_at": "2026-10-17T11:58:00Z", "totals": map[string]any{"total": total}}
 }
 
 func write(w http.ResponseWriter, code int, v any) {
@@ -761,7 +761,7 @@ func TestRefund(t *testing.T) {
 		var in map[string]any
 		_ = json.Unmarshal(f.bodies["POST /adjustments"], &in)
 		if in["action"] != "refund" || in["type"] != "full" || in["transaction_id"] != testTxn || in["items"] != nil ||
-			in["reason"] != "paymux:RFD1 duplicate" {
+			in["reason"] != "xpay:RFD1 duplicate" {
 			t.Errorf("body = %s", f.bodies["POST /adjustments"])
 		}
 	})
@@ -814,7 +814,7 @@ func TestRefund(t *testing.T) {
 	t.Run("repeated call answers with the adjustment it made", func(t *testing.T) {
 		f := completed()
 		f.adjustments = []map[string]any{adj("adj_1", "approved", "499")}
-		f.adjustments[0]["reason"] = "paymux:RFD1 duplicate"
+		f.adjustments[0]["reason"] = "xpay:RFD1 duplicate"
 		s, err := newConn(t, f).Refund(ctx, req)
 		if err != nil || s.ProviderRefundID != "adj_1" || s.Status != connector.RefundSucceeded {
 			t.Errorf("%+v %v", s, err)
@@ -885,7 +885,7 @@ func TestFetchRefund(t *testing.T) {
 	if q := f.queries["GET /adjustments"]; !strings.Contains(q, "id=adj_2") || !strings.Contains(q, "action=refund") {
 		t.Errorf("query = %q", q)
 	}
-	// By the transaction and Paymux's reference (before the adjustment id is known).
+	// By the transaction and xPay's reference (before the adjustment id is known).
 	s, err = c.FetchRefund(ctx, connector.RefundRef{ProviderPaymentID: testTxn, ProviderRef: "RFD_adj_1", ProviderRefundID: "RFD_adj_1"})
 	if err != nil || s.ProviderRefundID != "adj_1" || s.Status != connector.RefundPending {
 		t.Errorf("%+v %v", s, err)

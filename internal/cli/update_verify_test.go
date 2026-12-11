@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// Audit H-11: "paymux update" verifies the cosign signature of SHA256SUMS by
+// Audit H-11: "xpay update" verifies the cosign signature of SHA256SUMS by
 // default, against the identity of this repository's release workflow, and
 // installs an unsigned release only when told to with --insecure-skip-signature.
 
@@ -22,23 +22,23 @@ func signedRelease(t *testing.T) *fakeReleases {
 }
 
 func TestUpdateReleaseIdentityRegexp(t *testing.T) {
-	re := regexp.MustCompile(releaseIdentityRegexp("velixio/paymux"))
+	re := regexp.MustCompile(releaseIdentityRegexp("xpopit/xpay"))
 	for id, want := range map[string]bool{
-		"https://github.com/velixio/paymux/.github/workflows/release.yml@refs/tags/v1.4.0":      true,
-		"https://github.com/velixio/paymux/.github/workflows/release.yml@refs/tags/v1.4.0-rc.1": true,
-		"https://github.com/velixio/paymux/.github/workflows/release.yml@refs/heads/main":       false,
-		"https://github.com/velixio/paymux/.github/workflows/ci.yml@refs/tags/v1.4.0":           false,
-		"https://github.com/velixio/paymux-evil/.github/workflows/release.yml@refs/tags/v1.4.0": false,
-		"https://github.com/evil/velixio/paymux/.github/workflows/release.yml@refs/tags/v1.4.0": false,
-		"https://github.com/velixioXpaymux/.github/workflows/release.yml@refs/tags/v1.4.0":      false,
-		"https://github.com/velixio/paymux/.github/workflows/release.yml@refs/tags/v1.4.0/x":    false,
+		"https://github.com/xpopit/xpay/.github/workflows/release.yml@refs/tags/v1.4.0":      true,
+		"https://github.com/xpopit/xpay/.github/workflows/release.yml@refs/tags/v1.4.0-rc.1": true,
+		"https://github.com/xpopit/xpay/.github/workflows/release.yml@refs/heads/main":       false,
+		"https://github.com/xpopit/xpay/.github/workflows/ci.yml@refs/tags/v1.4.0":           false,
+		"https://github.com/xpopit/xpay-evil/.github/workflows/release.yml@refs/tags/v1.4.0": false,
+		"https://github.com/evil/xpopit/xpay/.github/workflows/release.yml@refs/tags/v1.4.0": false,
+		"https://github.com/velixioXxpay/.github/workflows/release.yml@refs/tags/v1.4.0":     false,
+		"https://github.com/xpopit/xpay/.github/workflows/release.yml@refs/tags/v1.4.0/x":    false,
 	} {
 		if got := re.MatchString(id); got != want {
 			t.Errorf("%s: match=%v, want %v", id, got, want)
 		}
 	}
 	other := regexp.MustCompile(releaseIdentityRegexp("acme/fork"))
-	if !other.MatchString("https://github.com/acme/fork/.github/workflows/release.yml@refs/tags/v2.0.0") || other.MatchString("https://github.com/velixio/paymux/.github/workflows/release.yml@refs/tags/v1.4.0") {
+	if !other.MatchString("https://github.com/acme/fork/.github/workflows/release.yml@refs/tags/v2.0.0") || other.MatchString("https://github.com/xpopit/xpay/.github/workflows/release.yml@refs/tags/v1.4.0") {
 		t.Error("the identity follows --repo")
 	}
 }
@@ -52,7 +52,7 @@ func TestUpdateVerifiesTheSignatureByDefault(t *testing.T) {
 		t.Fatalf("code=%d out=%q err=%q", code, out, errs)
 	}
 	args, _ := os.ReadFile(argsFile)
-	for _, want := range []string{"verify-blob", "--certificate-identity-regexp", `velixio/paymux/\.github/workflows/release\.yml@refs/tags/`,
+	for _, want := range []string{"verify-blob", "--certificate-identity-regexp", `xpopit/xpay/\.github/workflows/release\.yml@refs/tags/`,
 		"--certificate-oidc-issuer https://token.actions.githubusercontent.com", "--certificate ", "--signature"} {
 		if !strings.Contains(string(args), want) {
 			t.Errorf("cosign args lack %q: %s", want, args)
@@ -125,13 +125,13 @@ func TestUpdateInsecureSkipSignature(t *testing.T) {
 	}
 }
 
-// Releases also carry version-less archives (paymux_linux_amd64.tar.gz) for the
+// Releases also carry version-less archives (xpay_linux_amd64.tar.gz) for the
 // stable "latest" download links. The updater must keep to the versioned name:
 // it is the one the release workflow's SHA256SUMS lists next to the tag.
 func TestUpdateUsesTheVersionedArchiveNotTheStableAlias(t *testing.T) {
 	f := newFakeReleases(t, "v1.4.0", "v1.4.0")
-	stable := tarGz(t, "paymux", newScript("v6.6.6")) // a decoy: it would fail the version check
-	name := "paymux_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz"
+	stable := tarGz(t, "xpay", newScript("v6.6.6")) // a decoy: it would fail the version check
+	name := "xpay_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz"
 	f.assets[name] = stable
 	f.assets["SHA256SUMS"] = append(f.assets["SHA256SUMS"], []byte(sum(stable)+"  "+name+"\n")...)
 	dest := updateEnv(t, "v1.3.2")

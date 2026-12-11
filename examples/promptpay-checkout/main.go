@@ -79,7 +79,7 @@ func (a app) apiPayment(ctx context.Context, method, path, token string, body []
 	if err != nil {
 		return p, err
 	}
-	// Paymux routes by public Host even when the API connection uses Docker DNS.
+	// xPay routes by public Host even when the API connection uses Docker DNS.
 	public, _ := url.Parse(a.checkoutOrigin)
 	req.Host = public.Host
 	req.Header.Set("Authorization", "Bearer "+a.key)
@@ -93,8 +93,8 @@ func (a app) apiPayment(ctx context.Context, method, path, token string, body []
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusCreated {
-		log.Printf("Paymux API returned HTTP %d", res.StatusCode)
-		return p, errors.New("paymux rejected payment request")
+		log.Printf("xPay API returned HTTP %d", res.StatusCode)
+		return p, errors.New("xpay rejected payment request")
 	}
 	err = json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&p)
 	if err == nil && (p.LiveMode || !idPattern.MatchString(p.ID) || p.Currency != "THB" || p.Amount <= 0 || p.Status == "") {
@@ -164,7 +164,7 @@ func (a app) handler() http.Handler {
 		p, err := a.apiPayment(r.Context(), http.MethodGet, "/v1/payments/"+id, "", nil)
 		statusURL := "/payments/" + id + "?sig=" + a.signature(id)
 		if err != nil || p.ID != id {
-			render(w, http.StatusBadGateway, view{StatusURL: statusURL, Error: "ดึงสถานะจาก Paymux Thai ไม่สำเร็จ"})
+			render(w, http.StatusBadGateway, view{StatusURL: statusURL, Error: "ดึงสถานะจาก xPay Thai ไม่สำเร็จ"})
 			return
 		}
 		p.CheckoutURL = ""
@@ -188,12 +188,12 @@ func origin(raw string) (string, bool) {
 }
 
 func main() {
-	api, apiOK := origin(os.Getenv("PAYMUX_API_ORIGIN"))
-	checkout, checkoutOK := origin(os.Getenv("PAYMUX_CHECKOUT_ORIGIN"))
-	rawKey, err := os.ReadFile(os.Getenv("PAYMUX_TEST_KEY_FILE"))
+	api, apiOK := origin(os.Getenv("XPAY_API_ORIGIN"))
+	checkout, checkoutOK := origin(os.Getenv("XPAY_CHECKOUT_ORIGIN"))
+	rawKey, err := os.ReadFile(os.Getenv("XPAY_TEST_KEY_FILE"))
 	key := strings.TrimSpace(string(rawKey))
 	if !apiOK || !checkoutOK || err != nil || !strings.HasPrefix(key, "pmx_test_sk_") {
-		log.Fatal("set PAYMUX_API_ORIGIN, PAYMUX_CHECKOUT_ORIGIN and PAYMUX_TEST_KEY_FILE for Paymux test mode")
+		log.Fatal("set XPAY_API_ORIGIN, XPAY_CHECKOUT_ORIGIN and XPAY_TEST_KEY_FILE for xPay test mode")
 	}
 	a := app{api: api, checkoutOrigin: checkout, key: key, client: &http.Client{
 		Timeout:       10 * time.Second,

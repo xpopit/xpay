@@ -10,24 +10,24 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
 )
 
-const appUsage = `usage: paymux app create --name NAME --slug SLUG [--mode test|live] [--return-url URL]
-       paymux app key --app SLUG [--mode test|live] [--scopes payments:read,refunds:write]
-       paymux app key --app SLUG --rotate [--mode test|live] [--grace-hours 24] [--scopes ...]
-       paymux app tax --app SLUG --tax-entity ID|GSTIN [--sac 998315] [--rate 1800] [--inclusive=true]`
+const appUsage = `usage: xpay app create --name NAME --slug SLUG [--mode test|live] [--return-url URL]
+       xpay app key --app SLUG [--mode test|live] [--scopes payments:read,refunds:write]
+       xpay app key --app SLUG --rotate [--mode test|live] [--grace-hours 24] [--scopes ...]
+       xpay app tax --app SLUG --tax-entity ID|GSTIN [--sac 998315] [--rate 1800] [--inclusive=true]`
 
 // cliActor attributes CLI changes in the audit log.
 var cliActor = audit.Actor{Type: audit.ActorSystem, ID: "cli"}
 
-// runApp implements "paymux app create" and "paymux app key". On SQLite it
-// needs the data-dir lock, so stop "paymux serve" first (or use Postgres).
+// runApp implements "xpay app create" and "xpay app key". On SQLite it
+// needs the data-dir lock, so stop "xpay serve" first (or use Postgres).
 func runApp(ctx context.Context, args []string, env func(string) (string, bool), stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "tax" {
 		return runAppTax(ctx, args[1:], env, stdout, stderr)
@@ -37,7 +37,7 @@ func runApp(ctx context.Context, args []string, env func(string) (string, bool),
 		return 2
 	}
 	sub := args[0]
-	fs := flag.NewFlagSet("paymux app "+sub, flag.ContinueOnError)
+	fs := flag.NewFlagSet("xpay app "+sub, flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var name, slug, appSlug, mode, returnURL, scopes string
 	var rotate bool
@@ -61,18 +61,18 @@ func runApp(ctx context.Context, args []string, env func(string) (string, bool),
 		return 2
 	}
 	if mode != "test" && mode != "live" {
-		fmt.Fprintf(stderr, "paymux app %s: --mode must be test or live\n", sub)
+		fmt.Fprintf(stderr, "xpay app %s: --mode must be test or live\n", sub)
 		return 1
 	}
 
 	cfg, err := config.Load(env)
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux app %s: %v\n", sub, err)
+		fmt.Fprintf(stderr, "xpay app %s: %v\n", sub, err)
 		return 1
 	}
 	db, err := store.Open(ctx, cfg.DatabaseURL, cfg.DataDir, slog.New(slog.NewTextHandler(stderr, nil)))
 	if err != nil {
-		fmt.Fprintf(stderr, "paymux app %s: %v\n", sub, err)
+		fmt.Fprintf(stderr, "xpay app %s: %v\n", sub, err)
 		return 1
 	}
 	defer db.Close()
@@ -82,7 +82,7 @@ func runApp(ctx context.Context, args []string, env func(string) (string, bool),
 		keyOpts.Scopes = strings.Split(scopes, ",")
 	}
 	if rotate && graceHours < 1 {
-		fmt.Fprintf(stderr, "paymux app key: --grace-hours must be at least 1\n")
+		fmt.Fprintf(stderr, "xpay app key: --grace-hours must be at least 1\n")
 		return 1
 	}
 	rot := time.Duration(0)
@@ -90,7 +90,7 @@ func runApp(ctx context.Context, args []string, env func(string) (string, bool),
 		rot = time.Duration(graceHours) * time.Hour
 	}
 	if err := runAppCommand(ctx, db, sub, name, slug, appSlug, mode, returnURL, keyOpts, rot, stdout); err != nil {
-		fmt.Fprintf(stderr, "paymux app %s: %v\n", sub, err)
+		fmt.Fprintf(stderr, "xpay app %s: %v\n", sub, err)
 		return 1
 	}
 	return 0
@@ -142,7 +142,7 @@ func runAppCommand(ctx context.Context, db *store.DB, sub, name, slug, appSlug, 
 	key, nk, err := svc.CreateAPIKeyWith(ctx, cliActor, sc, app.ID, mode, keyOpts)
 	if err != nil {
 		if sub == "create" {
-			err = errors.Join(err, fmt.Errorf("the app was created; run \"paymux app key --app %s --mode %s\" to get a key", app.Slug, mode))
+			err = errors.Join(err, fmt.Errorf("the app was created; run \"xpay app key --app %s --mode %s\" to get a key", app.Slug, mode))
 		}
 		return err
 	}

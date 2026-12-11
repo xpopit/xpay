@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/velixio/paymux/internal/logging"
-	"github.com/velixio/paymux/internal/settings"
+	"github.com/xpopit/xpay/internal/logging"
+	"github.com/xpopit/xpay/internal/settings"
 )
 
 // terminalSettingsEvery is how often the terminal settings are looked at. The

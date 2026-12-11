@@ -4,9 +4,9 @@ Date: 2026-12-05. Status: approved in conversation; this document is for review.
 
 ## Intent
 
-An operator wants to run Paymux from an AI client (Claude Code, claude.ai, others) by
+An operator wants to run xPay from an AI client (Claude Code, claude.ai, others) by
 connecting it to the hub the way any modern MCP server is connected: paste one URL, sign
-in to Paymux in a browser, approve what the client may do. No hand-made token, no separate
+in to xPay in a browser, approve what the client may do. No hand-made token, no separate
 binary.
 
 The reasons: it is easier to connect from more places; a leaked long-lived token is worse
@@ -30,8 +30,8 @@ may connect, what each connection may touch, and from which IP addresses.
    per rolling 24 hours). No cap set for a currency means no MCP refunds in it.
 6. A dashboard page, **AI connections**, lists connections, revokes them, and holds the
    IP allowlist and the refund caps.
-7. Once `/mcp` works, the old path is removed: `cmd/paymux-mcp`, the `pmat_` agent tokens,
-   `paymux agent-token`, and `/dashboard/agent/v1`.
+7. Once `/mcp` works, the old path is removed: `cmd/xpay-mcp`, the `pmat_` agent tokens,
+   `xpay agent-token`, and `/dashboard/agent/v1`.
 
 ## Non-goals
 
@@ -92,7 +92,7 @@ not found.
 - Approve, reject and refund require `expected_version` (the version last read); a
   mismatch answers a conflict with the current version.
 - A payment tagged fraud, or whose customer is blocked, cannot be approved over MCP.
-- Every answer is headed by the untrusted-data note from `cmd/paymux-mcp`.
+- Every answer is headed by the untrusted-data note from `cmd/xpay-mcp`.
 - Approving a held payment whose capture the provider confirms late answers success with
   the `approve_on_capture` flag (PR #154).
 
@@ -251,10 +251,10 @@ Expired codes, tokens and unapproved clients are swept by housekeeping.
 ## Removing the old path
 
 In a separate, later PR, after `/mcp` has been checked by hand with Claude Code against
-the live hub *(my call: dropping `agent_tokens` cannot be undone)*: delete `cmd/paymux-mcp`, `internal/cli/agent_token.go`,
+the live hub *(my call: dropping `agent_tokens` cannot be undone)*: delete `cmd/xpay-mcp`, `internal/cli/agent_token.go`,
 the `agent_tokens` table (a migration that drops it), `/dashboard/agent/v1` and its tests,
 and the docs that mention them. Update the user's Claude Code config from the stdio
-command to the URL (`claude mcp add --transport http paymux https://<host>/mcp`).
+command to the URL (`claude mcp add --transport http xpay https://<host>/mcp`).
 
 ## Testing
 

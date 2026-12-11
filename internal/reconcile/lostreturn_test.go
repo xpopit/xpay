@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/core"
+	"github.com/xpopit/xpay/internal/core"
 )
 
 // A checkout whose customer paid at the provider but never came back, with no

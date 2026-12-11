@@ -1,4 +1,4 @@
-package paymux
+package xpay
 
 import (
 	"crypto/hmac"
@@ -20,9 +20,9 @@ const (
 )
 
 var (
-	ErrWebhookHeaders   = errors.New("paymux: missing webhook headers")
-	ErrWebhookTimestamp = errors.New("paymux: webhook timestamp invalid or outside tolerance")
-	ErrWebhookSignature = errors.New("paymux: webhook signature does not match")
+	ErrWebhookHeaders   = errors.New("xpay: missing webhook headers")
+	ErrWebhookTimestamp = errors.New("xpay: webhook timestamp invalid or outside tolerance")
+	ErrWebhookSignature = errors.New("xpay: webhook signature does not match")
 )
 
 // Event is an authenticated app-webhook envelope. Event ID is supplied by the
@@ -40,10 +40,10 @@ type Event struct {
 // DecodeObject decodes the event's resource snapshot after verification.
 func (e *Event) DecodeObject(target any) error {
 	if target == nil {
-		return errors.New("paymux: webhook target is nil")
+		return errors.New("xpay: webhook target is nil")
 	}
 	if err := json.Unmarshal(e.Data.Object, target); err != nil {
-		return fmt.Errorf("paymux: decode webhook object: %w", err)
+		return fmt.Errorf("xpay: decode webhook object: %w", err)
 	}
 	return nil
 }
@@ -59,7 +59,7 @@ type WebhookOption func(*WebhookVerifier) error
 func WithWebhookTolerance(tolerance time.Duration) WebhookOption {
 	return func(v *WebhookVerifier) error {
 		if tolerance <= 0 || tolerance > time.Hour {
-			return errors.New("paymux: webhook tolerance must be between zero and one hour")
+			return errors.New("xpay: webhook tolerance must be between zero and one hour")
 		}
 		v.tolerance = tolerance
 		return nil
@@ -71,12 +71,12 @@ func NewWebhookVerifier(secret string, options ...WebhookOption) (*WebhookVerifi
 	raw := strings.TrimPrefix(secret, "whsec_")
 	key, err := base64.StdEncoding.DecodeString(raw)
 	if err != nil || len(key) == 0 {
-		return nil, errors.New("paymux: webhook secret is not valid base64")
+		return nil, errors.New("xpay: webhook secret is not valid base64")
 	}
 	v := &WebhookVerifier{key: key, tolerance: 5 * time.Minute, now: time.Now}
 	for _, option := range options {
 		if option == nil {
-			return nil, errors.New("paymux: nil webhook option")
+			return nil, errors.New("xpay: nil webhook option")
 		}
 		if err := option(v); err != nil {
 			return nil, err
@@ -120,10 +120,10 @@ func (v *WebhookVerifier) Verify(headers http.Header, body []byte) (*Event, erro
 	}
 	var event Event
 	if err := json.Unmarshal(body, &event); err != nil {
-		return nil, fmt.Errorf("paymux: decode webhook: %w", err)
+		return nil, fmt.Errorf("xpay: decode webhook: %w", err)
 	}
 	if event.Type == "" || len(event.Data.Object) == 0 {
-		return nil, errors.New("paymux: webhook event is missing type or data.object")
+		return nil, errors.New("xpay: webhook event is missing type or data.object")
 	}
 	event.ID = id
 	return &event, nil

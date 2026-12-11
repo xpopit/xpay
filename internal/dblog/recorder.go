@@ -20,9 +20,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/redact"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/redact"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // BodyCap is the most of a request or response body that is stored, after

@@ -18,7 +18,7 @@ or implies a version signal:
 
 MASTER-PROMPT §23 requires event versioning; ARC-01 requires "versioned contracts";
 `docs/ARCHITECTURE.md:5` requires a "verified API contract and versioned adapter" for
-integration with the existing PayMux application. Without a recorded decision, each
+integration with the existing xPay application. Without a recorded decision, each
 surface could drift independently and Phase 02+ would invent incompatible rules.
 
 ## Decision
@@ -34,7 +34,7 @@ breaking only by explicit version bump.**
      field, changing a field type or meaning, removing an endpoint).
    Financial command semantics (idempotency key behavior, state transitions) may not
    change within a major version. Clients pin a major version and must tolerate additive
-   fields they do not know (same rule as event consumers below). The legacy PayMux
+   fields they do not know (same rule as event consumers below). The legacy xPay
    integration runs behind the "versioned adapter" of `ARCHITECTURE.md:5`: the adapter
    pins one contract version and upgrades deliberately, never silently.
 2. **Event envelope (`docs/EVENT-CATALOG.md`).** Per-event-type integer `version`,
@@ -66,7 +66,7 @@ breaking only by explicit version bump.**
 - Phase 02+ implements `sm_*` and `db_*` tests against contract version 0.1.0 / envelope
   version 1; contract drift is caught by the G06 API Contract Tests gate against
   `docs/openapi.yaml`.
-- The PayMux adapter has a defined upgrade path: pin → verify → bump.
+- The xPay adapter has a defined upgrade path: pin → verify → bump.
 
 ## References
 

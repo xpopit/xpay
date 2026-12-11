@@ -102,8 +102,8 @@ jobs:
       postgres:
         image: postgres:17@sha256:b8faeff7712663c2773a190181e1246e37e364b887611c04658c28b44e2408fe
         env:
-          POSTGRES_PASSWORD: paymux
-          POSTGRES_DB: paymux
+          POSTGRES_PASSWORD: xpay
+          POSTGRES_DB: xpay
         ports:
           - 5432:5432
         options: >-
@@ -113,10 +113,10 @@ jobs:
           --health-retries 20
     env:
       # The tests use this server instead of starting a container, and
-      # PAYMUX_REQUIRE_PG turns a missing database into a failure rather than a
+      # XPAY_REQUIRE_PG turns a missing database into a failure rather than a
       # silent skip.
-      PAYMUX_TEST_POSTGRES_URL: postgres://postgres:paymux@localhost:5432/paymux?sslmode=disable
-      PAYMUX_REQUIRE_PG: "1"
+      XPAY_TEST_POSTGRES_URL: postgres://postgres:xpay@localhost:5432/xpay?sslmode=disable
+      XPAY_REQUIRE_PG: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (v7)
         with:

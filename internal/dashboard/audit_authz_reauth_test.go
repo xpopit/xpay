@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // Audit (2026-10, authz lane). F52 says role changes and provider accounts need

@@ -4,10 +4,10 @@ Recurring collection and document issuance depend on the selected connector and 
 
 ## Recurring billing models
 
-| Model | Who collects renewals? | What Paymux tracks |
+| Model | Who collects renewals? | What xPay tracks |
 |---|---|---|
 | Provider-managed | The provider manages its billing schedule. | Subscription state, verified renewal outcomes, associated payments, and events. |
-| Merchant-triggered | Paymux requests charges against an authorized mandate. | Mandate eligibility, scheduled collection, pre-debit handling, retries, and resulting records. |
+| Merchant-triggered | xPay requests charges against an authorized mandate. | Mandate eligibility, scheduled collection, pre-debit handling, retries, and resulting records. |
 
 A subscription is not the same as a mandate. The customer must complete authorization before a merchant-triggered agreement can charge successfully.
 
@@ -55,7 +55,7 @@ To issue invoices, create a tax entity with supplier details, assign the applica
 - With tax-inclusive prices, the collected total contains the tax calculation.
 - With tax-exclusive prices, the submitted amount is the taxable value and applicable tax is added to the payment total.
 - Invoice amounts reflect the amount received. Check the returned payment total when comparing it to your order.
-- Merchant-of-record payments such as Whop are handled differently; Paymux does not issue its own GST invoice for those payments.
+- Merchant-of-record payments such as Whop are handled differently; xPay does not issue its own GST invoice for those payments.
 
 Invoices are immutable once issued. Corrections use credit notes, including eligible refund-related corrections. Invoice creation and PDF generation are separate: a document can exist before its PDF is ready. The PDF endpoint currently returns a not-ready response with `Retry-After: 5` while rendering is pending.
 
@@ -67,7 +67,7 @@ The dashboard supports operational document inspection, reports, and applicable 
 
 ## E-invoice and PDF signing limits
 
-Paymux's e-invoice workflow is **offline export**, not automatic IRP registration. Export the supported INV-01 JSON, submit it through the relevant portal process, then record the IRN, acknowledgement, and signed QR data. Review the runbook for validation and IRP key settings.
+xPay's e-invoice workflow is **offline export**, not automatic IRP registration. Export the supported INV-01 JSON, submit it through the relevant portal process, then record the IRN, acknowledgement, and signed QR data. Review the runbook for validation and IRP key settings.
 
 An uploaded tax-entity PKCS#12 certificate can digitally sign newly rendered PDFs. Existing PDFs are not rewritten. Trusted timestamping and long-term revocation data are not provided by this workflow. See the [runbook](runbook.md) for supported certificate formats, fallback behavior, and verification limits.
 

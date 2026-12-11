@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
+	"github.com/xpopit/xpay/internal/authz"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 var notices = map[string]string{
@@ -126,7 +126,7 @@ func (d *Dashboard) userEnrolment(w http.ResponseWriter, r *http.Request, s *ses
 		return
 	}
 	if u.TOTPLastStep >= 0 {
-		d.renderUsers(w, r, s, http.StatusBadRequest, "This user already has two-factor sign-in. Reset it first (paymux user reset-2fa) if they lost their device.")
+		d.renderUsers(w, r, s, http.StatusBadRequest, "This user already has two-factor sign-in. Reset it first (xpay user reset-2fa) if they lost their device.")
 		return
 	}
 	code, err := d.users.IssueEnrolmentToken(r.Context(), u.ID)

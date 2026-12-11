@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/logging"
-	"github.com/velixio/paymux/internal/metrics"
+	"github.com/xpopit/xpay/internal/logging"
+	"github.com/xpopit/xpay/internal/metrics"
 )
 
 // The access log's real lines must be the ones the terminal's switch hides.

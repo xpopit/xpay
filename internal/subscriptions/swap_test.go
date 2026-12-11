@@ -3,8 +3,8 @@ package subscriptions_test
 import (
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // A notice announces a debit on one mandate. If the mandate is replaced

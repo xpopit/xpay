@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/domains"
-	"github.com/velixio/paymux/internal/housekeeping"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/domains"
+	"github.com/xpopit/xpay/internal/housekeeping"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // txtZone is a fake DNS: TXT records by name. It never touches the network.
@@ -66,7 +66,7 @@ func TestDomainWithoutTXTStaysPending(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := e.get(d.Host)
-		if got.Status != "pending" || !strings.Contains(got.LastError, "_paymux-challenge.pay.shop.example.org") || !got.TXTVerifiedAt.IsZero() {
+		if got.Status != "pending" || !strings.Contains(got.LastError, "_xpay-challenge.pay.shop.example.org") || !got.TXTVerifiedAt.IsZero() {
 			t.Fatalf("domain %+v", got)
 		}
 		if len(f.urls) != 0 {
@@ -82,7 +82,7 @@ func TestDomainWithWrongTXTTokenStaysPending(t *testing.T) {
 		for name, recs := range map[string][]string{
 			"wrong token":  {domains.ChallengeValue(other)},
 			"bare token":   {d.Token},
-			"longer token": {"v=spf1 -all", "paymux-verify=" + d.Token + "x"},
+			"longer token": {"v=spf1 -all", "xpay-verify=" + d.Token + "x"},
 		} {
 			f := okFetch(d.Token)
 			if err := e.checker(f, txtZone{domains.ChallengeName(d.Host): recs}).Run(ctx); err != nil {

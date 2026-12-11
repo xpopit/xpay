@@ -55,11 +55,11 @@ func parseMsg(t *testing.T, raw string) (*mail.Message, map[string]string, []str
 
 func TestBuildMIMEWithAttachment(t *testing.T) {
 	pdf := []byte("%PDF-1.4\n\x00\x01\x02 binary \xff\xfe bytes\n%%EOF")
-	raw, err := buildMIME("Paymux <billing@example.com>", Message{
+	raw, err := buildMIME("xPay <billing@example.com>", Message{
 		To: []string{"a@example.com", "b@example.com"}, Subject: "Your invoice — VS/2026-27/000042 ₹1,180.00",
 		Text:        "Hi,\nYour invoice is attached.\n.leading dot line\nदन्यवाद",
 		Attachments: []Attachment{{Filename: "VS-2026-27-000042.pdf", ContentType: "application/pdf", Data: pdf}},
-	}, time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC), "<id1@paymux.example>")
+	}, time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC), "<id1@xpay.example>")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestBuildMIMEWithAttachment(t *testing.T) {
 	if subj != "Your invoice — VS/2026-27/000042 ₹1,180.00" {
 		t.Errorf("subject %q", subj)
 	}
-	if m.Header.Get("MIME-Version") != "1.0" || m.Header.Get("Message-Id") != "<id1@paymux.example>" || m.Header.Get("Date") == "" {
+	if m.Header.Get("MIME-Version") != "1.0" || m.Header.Get("Message-Id") != "<id1@xpay.example>" || m.Header.Get("Date") == "" {
 		t.Errorf("headers %v", m.Header)
 	}
 	if files["VS-2026-27-000042.pdf"] != string(pdf) {

@@ -26,7 +26,7 @@
 ### Task A: Title bar, sidebar trim, status bar
 
 **Title bar (40px):**
-- Brand on the left (logo + "paymux", width = sidebar width; collapses with the sidebar), then the workspace tabs, then search, LIVE/TEST badge, refresh, theme and account on the right.
+- Brand on the left (logo + "xpay", width = sidebar width; collapses with the sidebar), then the workspace tabs, then search, LIVE/TEST badge, refresh, theme and account on the right.
 - The separate breadcrumb header row and the separate tab-strip row are removed: the tab strip lives inside the title bar.
 - Tabs keep all Task 6 behaviour (context menu, drag, shortcuts, middle-click, phone sheet).
 
@@ -39,7 +39,7 @@
 - Left: connection (`navigator.onLine`, online/offline events) and "Updated N s ago" for the active tab. Update the text once every 10 s with a single timer that is paused while `document.hidden`; the idle test must still pass.
 - Warnings: the `page.warnings` strip under the header is removed. Warnings become a status-bar chip ("▲ 2FA disabled (dev)", or "▲ N warnings" when there are several) that opens a popover listing them.
 - Right: shortcut hints and the `?` sheet button.
-- The old footer ("Paymux control plane / API reference") is removed; "API reference" moves into the account menu.
+- The old footer ("xPay control plane / API reference") is removed; "API reference" moves into the account menu.
 
 ### Task B: Screen toolbar
 

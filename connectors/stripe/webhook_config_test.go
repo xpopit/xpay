@@ -3,7 +3,7 @@ package stripe
 import (
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func TestConfigureWebhookCreatesEndpointAndReturnsSecret(t *testing.T) {
@@ -25,7 +25,7 @@ func TestConfigureWebhookCreatesEndpointAndReturnsSecret(t *testing.T) {
 		t.Fatalf("create calls = %d", len(calls))
 	}
 	if calls[0].Form.Get("url") != "https://pay.example.com/hooks/pa_1" ||
-		calls[0].Header.Get("Idempotency-Key") != "paymux-webhook:https://pay.example.com/hooks/pa_1" {
+		calls[0].Header.Get("Idempotency-Key") != "xpay-webhook:https://pay.example.com/hooks/pa_1" {
 		t.Errorf("create = %+v", calls[0])
 	}
 	for _, event := range stripeWebhookEvents {

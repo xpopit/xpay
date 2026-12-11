@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/authz"
+	"github.com/xpopit/xpay/internal/authz"
 )
 
 func testServer(c Caller) *Server {
@@ -54,7 +54,7 @@ func TestInitializeEchoesSupportedVersion(t *testing.T) {
 		if res["protocolVersion"] != want {
 			t.Errorf("%s: got %v", in, res["protocolVersion"])
 		}
-		if res["serverInfo"].(map[string]any)["name"] != "paymux" || res["instructions"] != UntrustedNote {
+		if res["serverInfo"].(map[string]any)["name"] != "xpay" || res["instructions"] != UntrustedNote {
 			t.Errorf("result %v", res)
 		}
 	}

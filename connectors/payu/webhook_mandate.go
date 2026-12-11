@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Mandate webhooks. PayU sends them for what happens to a mandate after its
@@ -29,10 +29,10 @@ import (
 //
 // PayU has the webhook switched on by its integration team (UPI form, cards JSON,
 // e-NACH through the merchant parameter notifyMandateRevoke). The debit results of
-// si_transaction come as ordinary payment notices keyed by the txnid Paymux sent.
+// si_transaction come as ordinary payment notices keyed by the txnid xPay sent.
 //
 // TODO(spec): the two hash formulas are from the documentation; no real mandate
-// notice has reached Paymux yet (the test merchant cannot register a mandate).
+// notice has reached xPay yet (the test merchant cannot register a mandate).
 
 // mandateNotice is one parsed mandate webhook.
 type mandateNotice struct {

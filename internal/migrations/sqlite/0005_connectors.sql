@@ -1,5 +1,5 @@
 -- Connector runtime: per-account key/value state, app custom domains,
--- inbound objects Paymux could not match, and polling bookkeeping.
+-- inbound objects xPay could not match, and polling bookkeeping.
 
 CREATE TABLE connector_kv (
     provider_account_id TEXT NOT NULL,

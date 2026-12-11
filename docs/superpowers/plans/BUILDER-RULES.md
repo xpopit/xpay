@@ -1,6 +1,6 @@
 # Builder rules (read before every task)
 
-- **Spec:** `docs/superpowers/specs/2026-10-17-paymux-design.md` is the source of truth. Section numbers (§) refer to it.
+- **Spec:** `docs/superpowers/specs/2026-10-17-xpay-design.md` is the source of truth. Section numbers (§) refer to it.
 - **Git:**
   - Work only in your own worktree/branch, and run `git merge main` before you start.
   - Commit aggressively in small steps: `test(x): add failing …`, then `feat(x): …`, `fix(x): …`, `refactor(x): …`. Never squash or amend.

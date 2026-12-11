@@ -3,7 +3,7 @@ package web_test
 import (
 	"encoding/json"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func registerHostile() {

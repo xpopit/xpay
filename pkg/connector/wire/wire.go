@@ -1,4 +1,4 @@
-// Package wire is the protocol between Paymux and an out-of-process connector
+// Package wire is the protocol between xPay and an out-of-process connector
 // (Path 2): the same connector.Connector methods, forwarded over HTTP.
 //
 // Every method is `POST {base}/{method}` with the JSON encoding of its request
@@ -19,7 +19,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Method names, the last path segment of each call.

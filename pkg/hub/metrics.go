@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/metrics"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/metrics"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // businessRefresh bounds how often a scrape runs the aggregate queries.
@@ -18,11 +18,11 @@ const businessRefresh = 15 * time.Second
 // costs one set of queries. Label values are closed sets: payment and
 // subscription statuses, registered connector names, test/live.
 func registerBusinessMetrics(reg *metrics.Registry, db *store.DB, log *slog.Logger, now func() time.Time) {
-	payments := reg.Counter("paymux_payments_total", "Payments by current status, connector of the latest attempt and mode.", "status", "connector", "mode")
-	subs := reg.Gauge("paymux_subscriptions", "Subscriptions by status.", "status")
-	invoices := reg.Counter("paymux_invoices_issued_total", "GST invoices issued.")
-	failedHooks := reg.Counter("paymux_webhook_deliveries_failed_total", "Outbound webhook deliveries that exhausted their retries.")
-	unverified := reg.Counter("paymux_inbound_verification_failures_total", "Inbound provider webhooks that failed signature verification.", "connector")
+	payments := reg.Counter("xpay_payments_total", "Payments by current status, connector of the latest attempt and mode.", "status", "connector", "mode")
+	subs := reg.Gauge("xpay_subscriptions", "Subscriptions by status.", "status")
+	invoices := reg.Counter("xpay_invoices_issued_total", "GST invoices issued.")
+	failedHooks := reg.Counter("xpay_webhook_deliveries_failed_total", "Outbound webhook deliveries that exhausted their retries.")
+	unverified := reg.Counter("xpay_inbound_verification_failures_total", "Inbound provider webhooks that failed signature verification.", "connector")
 
 	var mu sync.Mutex
 	var last time.Time

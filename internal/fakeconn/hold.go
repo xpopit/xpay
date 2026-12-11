@@ -3,7 +3,7 @@ package fakeconn
 import (
 	"context"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // HoldState is the scripted state of a connector registered with

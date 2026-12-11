@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 type domainRow struct {
@@ -43,7 +43,7 @@ func (d *Dashboard) domainRows(ds []store.Domain) ([]domainRow, []checklistItem)
 	for _, dm := range ds {
 		txtName, txtValue := core.DomainChallenge(dm)
 		rows = append(rows, domainRow{ID: dm.ID, Host: dm.Host, Status: dm.Status, Token: dm.Token, Primary: dm.IsPrimary,
-			TXTName: txtName, TXTValue: txtValue, WellKnown: "https://" + dm.Host + "/.well-known/paymux/" + dm.Token, LastCheck: d.fmtTime(dm.LastCheckAt), LastError: dm.LastError})
+			TXTName: txtName, TXTValue: txtValue, WellKnown: "https://" + dm.Host + "/.well-known/xpay/" + dm.Token, LastCheck: d.fmtTime(dm.LastCheckAt), LastError: dm.LastError})
 		hosts = append(hosts, dm.Host)
 	}
 	var list []checklistItem

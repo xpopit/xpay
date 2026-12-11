@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // The Logs page: the errors and warnings kept in the database (application
@@ -67,7 +67,7 @@ func logsURL(param, value string) string {
 	return prefix + "/logs?" + url.Values{param: {value}}.Encode()
 }
 
-// logOut redacts a stored text again with the redactor Paymux runs with, so a
+// logOut redacts a stored text again with the redactor xPay runs with, so a
 // secret that became known after the row was stored is still hidden.
 func (d *Dashboard) logOut(s string) string {
 	if d.o.LogRedact == nil || s == "" {
@@ -351,7 +351,7 @@ func (d *Dashboard) logsExport(w http.ResponseWriter, r *http.Request, s *sessio
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="paymux-logs-`+d.o.Now().UTC().Format("20060102-150405")+`.jsonl"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="xpay-logs-`+d.o.Now().UTC().Format("20060102-150405")+`.jsonl"`)
 	w.WriteHeader(http.StatusOK)
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)

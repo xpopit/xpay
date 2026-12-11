@@ -8,7 +8,7 @@
 
 **Tech Stack:** Go, SQLite and Postgres migrations, Go `html/template`, React dashboard adapter, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-11-06-payment-tries-and-timeline-design.md`. Mockups: `docs/design/paymux/payment-timeline.png`, `payment-timeline-sparse.png`.
+**Spec:** `docs/superpowers/specs/2026-11-06-payment-tries-and-timeline-design.md`. Mockups: `docs/design/xpay/payment-timeline.png`, `payment-timeline-sparse.png`.
 
 ## Global Constraints
 
@@ -161,7 +161,7 @@ Verify in the sandbox tests (`connectors/stripe/sandbox_*`) before finishing: th
 
 - [ ] **Step 1: Write failing tests**
 
-`TestParsePaymentIntentFailed`: gives `NotifyPayment`, ref from metadata, `ErrorCode` `insufficient_funds`, card last4 and a `TryID`. `TestPaymentIntentFailedWithoutRefIsIgnored`: no `paymux_ref` metadata (invoice payment) returns nil. `TestRepeatedFailureSameTryID`: the same event parsed twice, and the charge listing for it, all give one `TryID`. `TestAuthFailureWithoutChargeTryID`: gives `<pi>:<payment_method>:<code>` and `ThreeDSFailed`. `TestFetchPaymentAttemptsListsCharges`: session lookup, then `GET /v1/charges?payment_intent=`, each with `TryID` = charge ID. `TestChargeMapsChecks`: `address_line1_check`, `address_postal_code_check`, `cvc_check` map to `CheckMatch`/`CheckNoMatch`; `three_d_secure.result` `authenticated` gives `passed`, `failed` gives `failed`, absent gives empty; `outcome.risk_score` gives `Risk.Score`; `unchecked` is left out. `TestNoStripeNameOnCard`: billing name doesn't set `CardDetails.Name`. `TestWebhookEventsIncludePaymentFailed`.
+`TestParsePaymentIntentFailed`: gives `NotifyPayment`, ref from metadata, `ErrorCode` `insufficient_funds`, card last4 and a `TryID`. `TestPaymentIntentFailedWithoutRefIsIgnored`: no `xpay_ref` metadata (invoice payment) returns nil. `TestRepeatedFailureSameTryID`: the same event parsed twice, and the charge listing for it, all give one `TryID`. `TestAuthFailureWithoutChargeTryID`: gives `<pi>:<payment_method>:<code>` and `ThreeDSFailed`. `TestFetchPaymentAttemptsListsCharges`: session lookup, then `GET /v1/charges?payment_intent=`, each with `TryID` = charge ID. `TestChargeMapsChecks`: `address_line1_check`, `address_postal_code_check`, `cvc_check` map to `CheckMatch`/`CheckNoMatch`; `three_d_secure.result` `authenticated` gives `passed`, `failed` gives `failed`, absent gives empty; `outcome.risk_score` gives `Risk.Score`; `unchecked` is left out. `TestNoStripeNameOnCard`: billing name doesn't set `CardDetails.Name`. `TestWebhookEventsIncludePaymentFailed`.
 
 - [ ] **Step 2: Run and confirm they fail**
 
@@ -304,7 +304,7 @@ Go: `TestPaymentPageShowsTimelineNoHeadingsForTabs`. `TestPaymentPageEscapesProv
 
 TS: `recordSplit returns null for the timeline page`, and other record pages still split.
 
-Playwright `payment-timeline.spec.ts`: no inner tabs; the top tiles are visible; "All events" reveals ledger rows; the Refund pop-up opens and closes; at 390px width the right side sits below the timeline with no horizontal page scroll. Extend `cmd/paymux-e2eseed` if it lacks a failed try.
+Playwright `payment-timeline.spec.ts`: no inner tabs; the top tiles are visible; "All events" reveals ledger rows; the Refund pop-up opens and closes; at 390px width the right side sits below the timeline with no horizontal page scroll. Extend `cmd/xpay-e2eseed` if it lacks a failed try.
 
 - [ ] **Step 2: Run and confirm they fail**
 
@@ -313,7 +313,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Implement**
 
-Match `docs/design/paymux/payment-timeline.png` and `-sparse.png`. Use `<details>` for "Provider IDs and logs", "All events" and "Test tools", and `<dialog>` with `command="show-modal"` for Refund, as `risk_dialog` does. Reuse the dashboard's theme variables rather than the mockup's colors, and check every theme in `themes.spec.ts`. Check that interactive elements the adapter renders survive inside `details`. Check that the peek pane still renders this page.
+Match `docs/design/xpay/payment-timeline.png` and `-sparse.png`. Use `<details>` for "Provider IDs and logs", "All events" and "Test tools", and `<dialog>` with `command="show-modal"` for Refund, as `risk_dialog` does. Reuse the dashboard's theme variables rather than the mockup's colors, and check every theme in `themes.spec.ts`. Check that interactive elements the adapter renders survive inside `details`. Check that the peek pane still renders this page.
 
 - [ ] **Step 4: Run all page tests**
 
@@ -329,7 +329,7 @@ Use the `webapp-testing` skill against a seeded dashboard, and screenshot full, 
 Update `docs/dashboard.md` and any docs naming the old tabs, including the Webhook deliveries paths in `docs/webhooks.md`.
 
 ```bash
-git add web frontend internal/dashboard cmd/paymux-e2eseed docs
+git add web frontend internal/dashboard cmd/xpay-e2eseed docs
 git commit -m "feat: replace the payment page tabs with one timeline"
 ```
 

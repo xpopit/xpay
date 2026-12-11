@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/iprep"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/iprep"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // IP review flags. FlagVPN marks a success paid from, or started from, a VPN,
@@ -33,7 +33,7 @@ const ipLookupTimeout = 4 * time.Second
 // failure here never stops the checkout: the caller logs it.
 func (s *Service) NoteCheckoutIP(ctx context.Context, paymentID, ip string) error {
 	if !iprep.Public(ip) {
-		// A private address is a proxy paymux does not trust (or a test
+		// A private address is a proxy xpay does not trust (or a test
 		// browser), never the buyer: comparing it would hold every success.
 		return nil
 	}
@@ -164,7 +164,7 @@ type ipCheck struct {
 
 func (s *Service) loadIPCheck(ctx context.Context, attemptID string, snap Snapshot) ipCheck {
 	if snap.Status != state.AttemptCaptured && !(snap.Status == state.AttemptAuthorized && snap.Holdable) {
-		return ipCheck{} // only a success, or a hold Paymux decides, is reviewed
+		return ipCheck{} // only a success, or a hold xPay decides, is reviewed
 	}
 	var c ipCheck
 	err := s.db.Read(ctx, func(q store.Querier) error {

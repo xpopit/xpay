@@ -18,17 +18,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/invoice/render"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/invoice/render"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Flags raised on documents and refunds besides the classification flags
@@ -68,14 +68,14 @@ type Options struct {
 	Settings *settings.Service
 	Jobs     Enqueuer
 	Emitter  events.Emitter
-	// Mailer delivers documents when invoice_delivery is paymux or both. Nil
+	// Mailer delivers documents when invoice_delivery is xpay or both. Nil
 	// means notify.NoopMailer.
 	Mailer notify.Mailer
-	// BaseURL is the origin of hosted document URLs (PAYMUX_BASE_URL).
+	// BaseURL is the origin of hosted document URLs (XPAY_BASE_URL).
 	BaseURL string
 	Now     func() time.Time
 	// IsMerchantOfRecord says whether a connector sells as merchant of record,
-	// in which case Paymux issues no invoice. Default: the connector registry.
+	// in which case xPay issues no invoice. Default: the connector registry.
 	IsMerchantOfRecord func(connectorName string) bool
 	// Pages renders hosted HTML views; nil uses the embedded templates.
 	Pages *web.Renderer

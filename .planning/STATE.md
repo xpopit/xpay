@@ -11,10 +11,10 @@
 
 | Track | Location | Status this cycle |
 | --- | --- | --- |
-| Legacy PayMux (Go monolith payment hub) | repo root (`go.mod`, `cmd/`, `internal/`, `connectors/`, `frontend/`) | Healthy; **untouched by this cycle** — maintenance only. Its Go gates (G02-go-vet, G03-go-test-legacy) FAIL this cycle on a container toolchain mismatch, recorded in the platform STATE gate table |
+| Legacy xPay (Go monolith payment hub) | repo root (`go.mod`, `cmd/`, `internal/`, `connectors/`, `frontend/`) | Healthy; **untouched by this cycle** — maintenance only. Its Go gates (G02-go-vet, G03-go-test-legacy) FAIL this cycle on a container toolchain mismatch, recorded in the platform STATE gate table |
 | xpay-platform (new Rust/Axum/Tokio backend) | `xpay-platform/` | Phase 00 done; Phase 01 closed; Phase 02 built; **current phase/position = ดู [platform STATE](../xpay-platform/.planning/STATE.md)** (ไม่ทำซ้ำที่นี่ — anti dual-source-drift) |
 
-## Legacy PayMux
+## Legacy xPay
 
 - The legacy Go payment hub is **healthy and untouched by this cycle**: no feature work, no refactors, no migrations — maintenance only (bug fixes, security, CI health) if separately requested.
 - Nothing in this cycle's scope (below) modifies legacy code or CI. The documentation written this cycle is repo-level workflow documentation (`AGENTS.md`, `docs/CODING-WORKFLOW.md`, `docs/QA-PLAN.md`, `docs/PAYMENT-INVARIANTS.md`, `.agents/skills/*/SKILL.md`, `.knowledge/*/README.md`) — not legacy source.

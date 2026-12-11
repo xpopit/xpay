@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/dblog"
-	"github.com/velixio/paymux/internal/logging"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/dblog"
+	"github.com/xpopit/xpay/internal/logging"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // The terminal's switches decide what prints, never what the Logs page keeps.

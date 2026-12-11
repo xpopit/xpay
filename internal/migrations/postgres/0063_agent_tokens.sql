@@ -1,5 +1,5 @@
--- agent_tokens are bearer credentials an operator mints on the host (paymux
--- agent-token create) for a local agent such as paymux-mcp. Each acts as its
+-- agent_tokens are bearer credentials an operator mints on the host (xpay
+-- agent-token create) for a local agent such as xpay-mcp. Each acts as its
 -- user, narrowed to its scopes and one mode. Only the SHA-256 of the token is
 -- kept. Times are unix ms; revoked_at and last_used_at are 0 until set.
 CREATE TABLE agent_tokens (

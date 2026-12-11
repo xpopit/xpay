@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // A checkout that is completed by hand in a browser (or by Playwright): the
@@ -60,7 +60,7 @@ func TestSandboxBrowserCheckout(t *testing.T) {
 			case got <- f:
 			default:
 			}
-			fmt.Fprint(w, "<html><body>returned to Paymux</body></html>")
+			fmt.Fprint(w, "<html><body>returned to xPay</body></html>")
 		}))
 	}()
 	defer ln.Close()
@@ -84,7 +84,7 @@ func TestSandboxBrowserCheckout(t *testing.T) {
 			Currency: "INR", Method: m, Customer: connector.Customer{Name: "Test User", Email: "test@example.com", Phone: "9876543210"}})
 	} else {
 		res, err = c.CreateCheckout(context.Background(), connector.CheckoutRequest{PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref,
-			Amount: amount, Currency: "INR", Description: "Paymux sandbox check", Customer: connector.Customer{Name: "Test User", Email: "test@example.com", Phone: "9876543210"}})
+			Amount: amount, Currency: "INR", Description: "xPay sandbox check", Customer: connector.Customer{Name: "Test User", Email: "test@example.com", Phone: "9876543210"}})
 	}
 	if err != nil || res.NextAction.Kind != connector.ActionFormPost {
 		t.Fatalf("%+v %v", res, err)

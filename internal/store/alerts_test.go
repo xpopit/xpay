@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 func rec(t *testing.T, db *store.DB, a store.Alert, at time.Time) store.Alert {

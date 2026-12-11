@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 var testConfig = json.RawMessage(`{"key_id":"` + testKeyID + `","key_secret":"` + testKeySecret + `","webhook_secret":"` + testWebhookSecret + `","name":"Voice Studio","logo":"https://example.com/logo.png"}`)

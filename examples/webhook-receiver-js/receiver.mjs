@@ -1,8 +1,8 @@
-// A local signed Paymux webhook receiver with a durable inbox, in JavaScript with
+// A local signed xPay webhook receiver with a durable inbox, in JavaScript with
 // only Node's built-in modules (Node 18 or newer). It is the JavaScript version of
 // examples/webhook-receiver (Python) and examples/webhook-receiver-go.
 //
-//   PAYMUX_WEBHOOK_SECRET=whsec_... node examples/webhook-receiver-js/receiver.mjs
+//   XPAY_WEBHOOK_SECRET=whsec_... node examples/webhook-receiver-js/receiver.mjs
 //
 // It binds to loopback, stores verified events (one file per event id, so a
 // redelivery is stored once) and does not fulfil orders. Verify the signature over
@@ -74,18 +74,18 @@ export function handler(secret, inbox) {
       } catch {
         return res.writeHead(400).end("invalid event or signature");
       }
-      res.writeHead(204).end(); // any 2xx tells Paymux it was received
+      res.writeHead(204).end(); // any 2xx tells xPay it was received
     });
   };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const secret = process.env.PAYMUX_WEBHOOK_SECRET;
+  const secret = process.env.XPAY_WEBHOOK_SECRET;
   if (!secret) {
-    console.error("set PAYMUX_WEBHOOK_SECRET to the endpoint's whsec_ secret");
+    console.error("set XPAY_WEBHOOK_SECRET to the endpoint's whsec_ secret");
     process.exit(2);
   }
-  createServer(handler(secret, process.env.PAYMUX_WEBHOOK_INBOX ?? "webhook-inbox")).listen(9000, "127.0.0.1", () =>
+  createServer(handler(secret, process.env.XPAY_WEBHOOK_INBOX ?? "webhook-inbox")).listen(9000, "127.0.0.1", () =>
     console.log("listening on 127.0.0.1:9000"),
   );
 }

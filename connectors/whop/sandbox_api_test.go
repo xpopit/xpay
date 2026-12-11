@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 func sandboxWhop(t *testing.T, key string) *whop {
@@ -49,7 +49,7 @@ func TestSandboxCheckoutThenFetch(t *testing.T) {
 	ref := "SBX" + time.Now().Format("150405")
 	res, err := w.CreateCheckout(context.Background(), connector.CheckoutRequest{
 		PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref, Amount: 1000, Currency: "USD",
-		Description: "Paymux sandbox", Customer: connector.Customer{Email: "sandbox@example.com"},
+		Description: "xPay sandbox", Customer: connector.Customer{Email: "sandbox@example.com"},
 	})
 	if err != nil {
 		t.Fatalf("CreateCheckout: %v", err)
@@ -85,7 +85,7 @@ func TestSandboxMembershipCheckout(t *testing.T) {
 	w := sandboxWhop(t, os.Getenv("WHOP_TEST_API_KEY"))
 	res, err := w.CreateSubscriptionCheckout(context.Background(), connector.SubscriptionRequest{
 		SubscriptionID: "sub_sbx", ProviderRef: "SBXS" + time.Now().Format("150405"), Amount: 999, Currency: "USD",
-		Interval: "month", IntervalCount: 1, Description: "Paymux sandbox membership",
+		Interval: "month", IntervalCount: 1, Description: "xPay sandbox membership",
 		Customer: connector.Customer{Email: "sandbox@example.com"},
 	})
 	if err != nil {

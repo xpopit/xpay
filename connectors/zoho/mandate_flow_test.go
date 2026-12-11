@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Zoho's real mandate flow (its API documentation): a customer, an enrollment
@@ -82,11 +82,11 @@ func TestMandateEnrollmentSession(t *testing.T) {
 		s.Mandate.Start != "" || s.Mandate.End != "09-10-2026" {
 		t.Errorf("session body = %s", f.bodies["POST /api/v1/paymentsessions"])
 	}
-	if len(s.Meta) < 1 || s.Meta[0].Key != "paymux_ref" || s.Meta[0].Value != "mdt_ref_01" || len(s.Meta) > 5 {
+	if len(s.Meta) < 1 || s.Meta[0].Key != "xpay_ref" || s.Meta[0].Value != "mdt_ref_01" || len(s.Meta) > 5 {
 		t.Errorf("meta_data = %v", s.Meta)
 	}
 	// The mandate id exists only once the customer has authorised: the core must
-	// keep asking by Paymux's own reference, so no provider id is handed back.
+	// keep asking by xPay's own reference, so no provider id is handed back.
 	na := res.NextAction
 	if res.ProviderOrderID != "" || na.Kind != connector.ActionSDK || na.Options["payments_session_id"] != "28000000000500001" || na.Options["amount"] != "499.00" || na.Options["description"] == "" {
 		t.Errorf("%+v", res)
@@ -148,9 +148,9 @@ func TestMandateEnrollmentRefusals(t *testing.T) {
 }
 
 // After the customer authorises, the mandate id is in the enrollment payment's
-// payment_method (and in the widget response); it is found from Paymux's reference
+// payment_method (and in the widget response); it is found from xPay's reference
 // through the session created for it.
-func TestFetchMandateFromThePaymuxReference(t *testing.T) {
+func TestFetchMandateFromThexPayReference(t *testing.T) {
 	f := mandateFake()
 	f.on("GET /api/v1/paymentsessions/28000000000500001", 200, []byte(`{"code":0,"payments_session":{"payments_session_id":"28000000000500001","status":"succeeded","amount":"499.00","currency":"INR","payments":[{"payment_id":"28000000000600001","status":"succeeded","created_time":1760000100}]}}`))
 	f.on("GET /api/v1/payments/28000000000600001", 200, []byte(`{"code":0,"payment":{"payment_id":"28000000000600001","payments_session_id":"28000000000500001","amount":"499.00","currency":"INR","status":"succeeded","payment_method":{"type":"upi","mandate_id":"28000000000700001","upi":{"upi_id":"asha@bank"}}}}`))
@@ -293,7 +293,7 @@ func TestChargeMandateRunsAnExecutionSession(t *testing.T) {
 	if n != 2 {
 		t.Errorf("one session and one execute for two identical charges, got %d requests: %v", n, f.calls)
 	}
-	// The poller asks by Paymux's reference only: it is resolved through the session.
+	// The poller asks by xPay's reference only: it is resolved through the session.
 	snap, err := c.(connector.Connector).FetchPayment(context.Background(), connector.PaymentRef{ProviderRef: "att_1"})
 	if err != nil || snap.ProviderPaymentID != "28000000000900001" || snap.Status != connector.PaymentProcessing {
 		t.Errorf("FetchPayment by reference: %+v %v", snap, err)
@@ -402,7 +402,7 @@ func TestMandateEnrollmentAmountRules(t *testing.T) {
 func TestInfoDoesNotClaimTheVerificationDebitIsReversed(t *testing.T) {
 	i := newRFake().conn(t, widgetCfg).Info()
 	if i.RefundsVerificationDebit {
-		t.Error("Zoho settles the Rs 1 authorisation to the merchant's payout; Paymux must refund it")
+		t.Error("Zoho settles the Rs 1 authorisation to the merchant's payout; xPay must refund it")
 	}
 	if i.MandateSetupAmount != 100 {
 		t.Errorf("MandateSetupAmount = %d", i.MandateSetupAmount)

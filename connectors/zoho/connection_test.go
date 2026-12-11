@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // hostFake answers per Host header: the API of the live server, the API of the
@@ -68,7 +68,7 @@ func (f *hostFake) tester(t *testing.T, cfg string) connector.ConnectionTester {
 	}
 	ct, ok := c.(connector.ConnectionTester)
 	if !ok {
-		t.Fatal("zoho must implement ConnectionTester: it cannot fetch a payment by Paymux's reference")
+		t.Fatal("zoho must implement ConnectionTester: it cannot fetch a payment by xPay's reference")
 	}
 	return ct
 }

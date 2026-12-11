@@ -1,7 +1,7 @@
-import { APIError, Paymux, WebhookVerifier, type Payment } from "@paymux-js/sdk";
-import { CheckoutError, checkout, executeCheckout, type ActionResponse } from "@paymux-js/sdk/checkout";
+import { APIError, xPay, WebhookVerifier, type Payment } from "@xpay-js/sdk";
+import { CheckoutError, checkout, executeCheckout, type ActionResponse } from "@xpay-js/sdk/checkout";
 
-const client = new Paymux({ apiKey: "test", baseURL: "http://localhost:8080" });
+const client = new xPay({ apiKey: "test", baseURL: "http://localhost:8080" });
 const payment: Promise<Payment> = client.payments.get("pay_1");
 const created = client.payments.create({ amount: 100, currency: "INR" }, { idempotencyKey: "order-1" });
 const action = client.payments.checkoutAction("pay_1", {}, { idempotencyKey: "order-1-checkout" });

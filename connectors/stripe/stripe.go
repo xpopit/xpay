@@ -29,7 +29,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const configSchema = `{
@@ -106,10 +106,10 @@ func (s *stripe) Info() connector.Info {
 
 // Metadata keys written on everything this connector creates.
 const (
-	metaRef     = "paymux_ref"
-	metaPayment = "paymux_payment"
-	metaAttempt = "paymux_attempt"
-	metaSub     = "paymux_sub"
+	metaRef     = "xpay_ref"
+	metaPayment = "xpay_payment"
+	metaAttempt = "xpay_attempt"
+	metaSub     = "xpay_sub"
 )
 
 // withQuery appends a query parameter to a URL that may already have a query.

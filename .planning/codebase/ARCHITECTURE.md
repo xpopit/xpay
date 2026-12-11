@@ -4,27 +4,27 @@
 
 ## Pattern Overview
 
-**Overall:** Monolithic Go payment orchestration hub (Paymux / xPay) with optional framework embedding, blank-import connector plugins, and separate React frontends
+**Overall:** Monolithic Go payment orchestration hub (xPay / xPay) with optional framework embedding, blank-import connector plugins, and separate React frontends
 
 **Key Characteristics:**
-- Single-process payment hub binary (`cmd/paymux`) — API, dashboard, hosted pay pages, inbound/outbound webhooks, and background jobs in one process
+- Single-process payment hub binary (`cmd/xpay`) — API, dashboard, hosted pay pages, inbound/outbound webhooks, and background jobs in one process
 - Layered MVVC-style Go packages: HTTP/CLI entry → domain services → `internal/store` (sole SQL owner) → SQLite or PostgreSQL via native drivers
 - Public connector SDK in `pkg/connector`; gateway implementations live in `connectors/*` and may import only `pkg/...` (enforced by `internal/seams`)
 - Thin `main.go` (≤25 code lines); composition and wiring live in `pkg/hub`
-- Dual frontends: operational React dashboard embedded into the hub; independent marketing/docs site (`cmd/paymux-home`)
+- Dual frontends: operational React dashboard embedded into the hub; independent marketing/docs site (`cmd/xpay-home`)
 
 ## Layers
 
 **Entry / CLI Layer:**
 - Purpose: Process startup, signal handling, command dispatch, env/config loading
-- Location: `cmd/paymux/`, `cmd/paymux-home/`, `cmd/paymux-e2eseed/`, `internal/cli/`
-- Contains: Thin mains, connector blank-imports (`cmd/paymux/connectors.go`), CLI commands (`serve`, `migrate`, `app`, `provider`, …)
+- Location: `cmd/xpay/`, `cmd/xpay-home/`, `cmd/xpay-e2eseed/`, `internal/cli/`
+- Contains: Thin mains, connector blank-imports (`cmd/xpay/connectors.go`), CLI commands (`serve`, `migrate`, `app`, `provider`, …)
 - Depends on: `pkg/hub`, `pkg/framework`, `internal/config`, `internal/store`
 - Used by: Operators, CI, custom framework binaries
 
 **Composition / Hub Layer:**
 - Purpose: Construct the running application — open DB, migrate, wire services, register routes, start listeners and job workers
-- Location: `pkg/hub/` (`paymux.go`, `hooks.go`, metrics/purge helpers)
+- Location: `pkg/hub/` (`xpay.go`, `hooks.go`, metrics/purge helpers)
 - Contains: `hub.App`, `Start`, option hooks, Go event hooks, JS runtime bridge
 - Depends on: Nearly all `internal/*` packages and `pkg/connector`
 - Used by: `internal/cli` (stock binary), `pkg/framework` (custom binaries)
@@ -68,15 +68,15 @@
 - Purpose: Operator UI and public marketing/docs site (client-only Vite builds)
 - Location: `frontend/dashboard/`, `frontend/home/`, shared `frontend/components/`, `frontend/lib/`
 - Contains: TanStack Router/Query dashboard adapter over existing Go HTML forms; home site pages; Playwright/Vitest configs
-- Depends on: Built assets embedded into Go (`web/static/dashboard`, `cmd/paymux-home/dist`); no separate backend API for dashboard
-- Used by: Hub dashboard routes; `paymux-home` static server
+- Depends on: Built assets embedded into Go (`web/static/dashboard`, `cmd/xpay-home/dist`); no separate backend API for dashboard
+- Used by: Hub dashboard routes; `xpay-home` static server
 
 **Public SDK / Extensibility Layer:**
 - Purpose: Merchant client libraries and custom binary extension points
 - Location: `sdk/go/`, `sdk/js/`, `pkg/framework/`, `pkg/jsvm/`, `examples/`
 - Contains: Go/JS API + webhook clients; `framework.Main` / `OnSetup`; JS hooks VM; sample framework/remote-connector apps
 - Depends on: Hub HTTP API contract (`docs/openapi.yaml`); for framework mode, `pkg/hub` + blank-imported connectors
-- Used by: Merchant apps and operators building custom `paymux` binaries
+- Used by: Merchant apps and operators building custom `xpay` binaries
 
 ## Data Flow
 
@@ -99,7 +99,7 @@
 
 **CLI serve startup:**
 
-1. `cmd/paymux/main.go` → `internal/cli.Run` (default command `serve`)
+1. `cmd/xpay/main.go` → `internal/cli.Run` (default command `serve`)
 2. Config from env / `.env`; `hub.App.Start` opens DB, migrates, bootstraps settings
 3. Wires core, connectors, inbound/outbound, dashboard, API, pay pages, job schedules
 4. Serves public mux (+ optional internal metrics/pprof listener); blocks until context cancel
@@ -115,8 +115,8 @@
 ## Key Abstractions
 
 **hub.App:**
-- Purpose: Runnable Paymux instance — composition root for serve mode
-- Examples: `pkg/hub/paymux.go`, hooks in `pkg/hub/hooks.go`
+- Purpose: Runnable xPay instance — composition root for serve mode
+- Examples: `pkg/hub/xpay.go`, hooks in `pkg/hub/hooks.go`
 - Pattern: Options (`WithLogger`, `WithVerifiers`, …) + `Start(ctx)` lifecycle
 
 **core.Service:**
@@ -150,29 +150,29 @@
 - Pattern: Resolver/facade over store settings tables
 
 **framework.Main:**
-- Purpose: Build a custom binary with the same CLI as stock paymux plus hooks/extra connectors
+- Purpose: Build a custom binary with the same CLI as stock xpay plus hooks/extra connectors
 - Examples: `pkg/framework/framework.go`, `examples/framework/`
 - Pattern: Library entry that blank-imports built-ins and calls `cli.RunWith`
 
 ## Entry Points
 
 **Payment hub binary:**
-- Location: `cmd/paymux/main.go` (+ `connectors.go` blank-imports)
-- Triggers: `paymux` / `paymux serve` / other CLI subcommands
+- Location: `cmd/xpay/main.go` (+ `connectors.go` blank-imports)
+- Triggers: `xpay` / `xpay serve` / other CLI subcommands
 - Responsibilities: Signal context, delegate to `internal/cli.Run`, exit with code
 
 **Public website binary:**
-- Location: `cmd/paymux-home/main.go`
-- Triggers: `paymux-home -listen …`
+- Location: `cmd/xpay-home/main.go`
+- Triggers: `xpay-home -listen …`
 - Responsibilities: Serve embedded Vite build + docs catalog; `/healthz`; no hub DB/API
 
 **Framework / custom binary:**
-- Location: Operator `main` calling `pkg/framework.Main`, or `paymux build --with`
-- Triggers: Same CLI surface as stock paymux
+- Location: Operator `main` calling `pkg/framework.Main`, or `xpay build --with`
+- Triggers: Same CLI surface as stock xpay
 - Responsibilities: Register hooks via setup / `OnSetup`; optionally blank-import extra connectors
 
 **E2E seed tool:**
-- Location: `cmd/paymux-e2eseed/`
+- Location: `cmd/xpay-e2eseed/`
 - Triggers: Test/setup tooling
 - Responsibilities: Seed data for end-to-end scenarios
 
@@ -212,7 +212,7 @@
 - Outbound to merchants: Standard Webhooks signing (`internal/outbound/stdwebhooks`)
 
 **Architecture enforcement:**
-- `internal/seams` tests: SQL only in `internal/store`; connectors import only `pkg/...`; thin `cmd/paymux/main.go`; settings via resolver
+- `internal/seams` tests: SQL only in `internal/store`; connectors import only `pkg/...`; thin `cmd/xpay/main.go`; settings via resolver
 - Documented in `docs/development.md`
 
 **Secrets & security:**

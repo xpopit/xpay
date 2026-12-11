@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 const (
@@ -61,8 +61,8 @@ func (p signinProblem) Error() string { return string(p) }
 
 const (
 	errSigninChannelOff  = signinProblem("Turn on the live Telegram channel in Settings first.")
-	errSigninUnreachable = signinProblem("Paymux could not reach the Telegram chat. Check the bot token and chat id in Settings.")
-	errSigninWebhook     = signinProblem("This bot has a webhook set. Remove it so Paymux can read replies.")
+	errSigninUnreachable = signinProblem("xPay could not reach the Telegram chat. Check the bot token and chat id in Settings.")
+	errSigninWebhook     = signinProblem("This bot has a webhook set. Remove it so xPay can read replies.")
 	errSigninIsChannel   = signinProblem("Channels can't be used, because they have no normal replies. Use a private chat or a group.")
 	errSigninCantDelete  = signinProblem("Make the bot an admin of this group with permission to delete messages.")
 )

@@ -7,10 +7,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/outbound/stdwebhooks"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/outbound/stdwebhooks"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Endpoint is a webhook endpoint as shown to operators (no secret).

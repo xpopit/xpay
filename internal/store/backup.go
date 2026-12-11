@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 )
 
-// ErrBackupUnsupported means the database cannot be backed up by Paymux
+// ErrBackupUnsupported means the database cannot be backed up by xPay
 // itself (PostgreSQL): use pg_dump.
-var ErrBackupUnsupported = errors.New("store: this database cannot be backed up by Paymux")
+var ErrBackupUnsupported = errors.New("store: this database cannot be backed up by xPay")
 
 // Backup writes a consistent copy of the database to dest. On SQLite it is
 // VACUUM INTO: a standalone database file, taken from a read transaction, so
@@ -19,7 +19,7 @@ var ErrBackupUnsupported = errors.New("store: this database cannot be backed up 
 // with advice to use pg_dump.
 func (db *DB) Backup(ctx context.Context, dest string) error {
 	if db.d.Name() != "sqlite" {
-		return fmt.Errorf("%w: back up PostgreSQL with pg_dump, for example: pg_dump --format=custom \"$PAYMUX_DATABASE_URL\" > paymux.dump",
+		return fmt.Errorf("%w: back up PostgreSQL with pg_dump, for example: pg_dump --format=custom \"$XPAY_DATABASE_URL\" > xpay.dump",
 			ErrBackupUnsupported)
 	}
 	abs, err := filepath.Abs(dest)

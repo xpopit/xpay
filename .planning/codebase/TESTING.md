@@ -115,9 +115,9 @@ test("login, overview shows revenue table…", async ({ page }) => {
 - Use `t.Run` subtests (`"sqlite"`, `"postgres"`) from storetest — do not invent a third DB helper
 - Black-box: `package foo_test`; white-box: `package foo`
 - No wall-clock / timing thresholds; inject a fake clock (CodeRabbit + CONTRIBUTING rule)
-- No fixed ports in Go tests; Playwright ports come from env (`PAYMUX_E2E_PORT`, `HOME_TEST_PORT`) with defaults
+- No fixed ports in Go tests; Playwright ports come from env (`XPAY_E2E_PORT`, `HOME_TEST_PORT`) with defaults
 - Dashboard E2E: `workers: 1`, `fullyParallel: false`, seeded throw-away SQLite via `globalSetup` (ignores developer `.env`)
-- Home E2E: `fullyParallel: true`, starts `paymux-home` via Playwright `webServer`
+- Home E2E: `fullyParallel: true`, starts `xpay-home` via Playwright `webServer`
 
 ## Mocking
 
@@ -194,7 +194,7 @@ export const test = base.extend({
 - Browser E2E results are **not** folded into Vitest coverage percentages
 
 **Configuration:**
-- Go: `scripts/coverage-go.sh` — `-coverpkg=./...`, atomic mode, default `PAYMUX_COVERAGE_MIN=100` (set `0` for baseline-only)
+- Go: `scripts/coverage-go.sh` — `-coverpkg=./...`, atomic mode, default `XPAY_COVERAGE_MIN=100` (set `0` for baseline-only)
 - Frontend: Vitest V8 coverage in `frontend/vitest.config.ts` with 100% thresholds; reports under `coverage/frontend/`
 - Excludes from frontend metrics: `**/*.test.*`, `**/*.spec.*`
 
@@ -203,7 +203,7 @@ export const test = base.extend({
 bun run --cwd frontend coverage:go
 # → coverage/go/coverage.out, functions.txt, index.html, summary.json
 
-PAYMUX_COVERAGE_MIN=0 bun run --cwd frontend coverage:go   # measure without failing
+XPAY_COVERAGE_MIN=0 bun run --cwd frontend coverage:go   # measure without failing
 
 bun run --cwd frontend coverage:frontend
 # → coverage/frontend/ (html, lcov, json-summary)
@@ -224,7 +224,7 @@ bun run --cwd frontend coverage:frontend
 
 **E2E / browser:**
 - Dashboard: seeded hub on temp SQLite (`bun run --cwd frontend test:dashboard`)
-- Public website: built home + `go run ./cmd/paymux-home` (`test:home`)
+- Public website: built home + `go run ./cmd/xpay-home` (`test:home`)
 - Smoke: `scripts/ci.sh smoke` / `scripts/smoke` against the real binary
 
 **Fuzz:**
@@ -260,7 +260,7 @@ storetest.Each(t, func(t *testing.T, db *store.DB) { /* … */ })
 storetest.EachMigrated(t, func(t *testing.T, db *store.DB) { /* … */ })
 
 // Postgres required in CI:
-// PAYMUX_TEST_POSTGRES_URL=… PAYMUX_REQUIRE_PG=1
+// XPAY_TEST_POSTGRES_URL=… XPAY_REQUIRE_PG=1
 ```
 
 **Performance conventions for tests:**

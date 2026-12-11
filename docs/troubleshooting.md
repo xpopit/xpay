@@ -8,7 +8,7 @@ Check the configuration errors first. A missing base URL, invalid master key, un
 
 For SQLite, another hub or CLI process may hold the database lock. Stop the intended process cleanly before maintenance; do not delete the lock or database to bypass the error. For PostgreSQL, verify network reachability, credentials, TLS configuration, and migrations.
 
-Check disk capacity and data-directory permissions. For the website binary, a 503 saying the frontend is unbuilt means to build the frontend and rebuild `paymux-home`; it does not mean the hub database is unavailable.
+Check disk capacity and data-directory permissions. For the website binary, a 503 saying the frontend is unbuilt means to build the frontend and rebuild `xpay-home`; it does not mean the hub database is unavailable.
 
 ## Setup or sign-in fails
 

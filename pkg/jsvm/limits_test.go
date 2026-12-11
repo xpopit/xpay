@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/jsvm"
+	"github.com/xpopit/xpay/pkg/jsvm"
 )
 
 func heapMB() uint64 {

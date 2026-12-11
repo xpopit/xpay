@@ -25,7 +25,7 @@ export function isRecordPath(href: string): boolean {
 export const PEEK_MIN = 360;
 export const PEEK_DEFAULT = 420;
 export const PEEK_MAX = 640;
-const WIDTH_KEY = "paymux-peek-width";
+const WIDTH_KEY = "xpay-peek-width";
 
 export function clampWidth(n: number): number {
   return Number.isFinite(n)

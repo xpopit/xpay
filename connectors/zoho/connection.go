@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // TestConnection implements connector.ConnectionTester. Zoho can only look a

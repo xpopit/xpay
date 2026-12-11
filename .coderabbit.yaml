@@ -1,4 +1,4 @@
-# CodeRabbit review settings for Paymux.
+# CodeRabbit review settings for xPay.
 # Reference: https://docs.coderabbit.ai/reference/configuration
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 
@@ -37,7 +37,7 @@ reviews:
     - "!docs/superpowers/**"
     - "!docs/capabilities.md"
     - "!scripts/apisnap/pkg.txt"
-    - "!cmd/paymux-home/dist/**"
+    - "!cmd/xpay-home/dist/**"
     - "!web/static/dashboard/**"
 
   # The rules the project already enforces by hand, written down for the reviewer.

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/oidc"
-	"github.com/velixio/paymux/internal/oidc/oidctest"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/oidc"
+	"github.com/xpopit/xpay/internal/oidc/oidctest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 type sso struct {

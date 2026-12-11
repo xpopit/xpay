@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/invoice/irp"
+	"github.com/xpopit/xpay/internal/invoice/irp"
 )
 
 // The IRP signs the SignedQRCode (and SignedInvoice) as a JWT, RS256, with its
 // own key. Verification is strict: only RS256, never "none" or an HMAC under
-// the public key, only a key Paymux was given, and the token must name that
+// the public key, only a key xPay was given, and the token must name that
 // key (kid or x5t) and name it correctly.
 
 type signer struct {

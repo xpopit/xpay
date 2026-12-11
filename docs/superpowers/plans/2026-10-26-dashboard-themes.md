@@ -13,7 +13,7 @@
 - **Colours:** no fixed hex colours in `workspace.css` / `app-shell.css` (the existing test). Every theme passes 4.5:1 on all text pairs, light and dark.
 - **Status tokens** (`--status-*`) are never set by a theme.
 - **Bundle:** the editor is lazy-loaded; `main.js` growth ≤ 8 KB gz.
-- **Gates:** `go test ./internal/...`; `bun run --cwd frontend typecheck && test:frontend`; `PAYMUX_E2E_PORT=<own port> test:dashboard` before reporting. Screenshots verified by the builder (throwaway spec, never committed).
+- **Gates:** `go test ./internal/...`; `bun run --cwd frontend typecheck && test:frontend`; `XPAY_E2E_PORT=<own port> test:dashboard` before reporting. Screenshots verified by the builder (throwaway spec, never committed).
 
 ## File map
 
@@ -57,7 +57,7 @@
 - Test that all three load and pass contrast (reuses Task 2).
 
 ### Task 4: Apply themes in the dashboard
-- **Effective theme:** the page carries it. The shell view gets `DashboardTheme` (user → org → `stripe`), rendered as `data-dashboard-theme="<name>"` on `#paymux-react-root`; `adapter.ts` reads it into `page.dashboardTheme`.
+- **Effective theme:** the page carries it. The shell view gets `DashboardTheme` (user → org → `stripe`), rendered as `data-dashboard-theme="<name>"` on `#xpay-react-root`; `adapter.ts` reads it into `page.dashboardTheme`.
 - **`theme-apply.ts`:** fetches the manifest once per name, derives, and writes `:root{…}` / `.dark{…}` into one `<style>` with the page nonce, replaced on change.
 - **Scheme:** `scheme: "dark"` sets the default when the user has no saved toggle. The user's toggle wins.
 - **Cleanup:** remove the `minimal-dark` checks from `shell.tsx`.

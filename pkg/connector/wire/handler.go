@@ -10,7 +10,7 @@ import (
 	"path"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const maxBody = 8 << 20

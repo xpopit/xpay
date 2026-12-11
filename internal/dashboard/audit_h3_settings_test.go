@@ -4,8 +4,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // Audit H-3: session lifetimes and einvoice_irp_keys are admin settings. A

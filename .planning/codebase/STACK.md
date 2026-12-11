@@ -5,7 +5,7 @@
 ## Languages
 
 **Primary:**
-- Go 1.27.4 - Payment hub binary (`cmd/paymux`), public website binary (`cmd/paymux-home`), provider connectors (`connectors/`), internal packages (`internal/`), public SDK packages (`pkg/`, `sdk/go/`)
+- Go 1.27.4 - Payment hub binary (`cmd/xpay`), public website binary (`cmd/xpay-home`), provider connectors (`connectors/`), internal packages (`internal/`), public SDK packages (`pkg/`, `sdk/go/`)
 - TypeScript / React 19 - Dashboard and marketing/home frontends under `frontend/`
 
 **Secondary:**
@@ -23,10 +23,10 @@
 - Optional PostgreSQL 17 for tests/production scale-out (`Makefile` `test-pg`, CI Postgres service)
 
 **Package Manager:**
-- Go modules - `go.mod` / `go.sum` at repo root (`module github.com/velixio/paymux`)
+- Go modules - `go.mod` / `go.sum` at repo root (`module github.com/xpopit/xpay`)
 - Bun 1.4.3 for `frontend/` - Lockfile: `frontend/bun.lock` present (install with `--frozen-lockfile`)
-- Separate Go module for Go SDK: `sdk/go/go.mod` (`github.com/velixio/paymux/sdk/go`, `go 1.24.0`)
-- npm publish path for JS SDK: `sdk/js/package.json` (`@paymux-js/sdk`, Node `>=20` engines for consumers)
+- Separate Go module for Go SDK: `sdk/go/go.mod` (`github.com/xpopit/xpay/sdk/go`, `go 1.24.0`)
+- npm publish path for JS SDK: `sdk/js/package.json` (`@xpay-js/sdk`, Node `>=20` engines for consumers)
 
 ## Frameworks
 
@@ -71,17 +71,17 @@
 ## Configuration
 
 **Environment:**
-- Dotenv via `PAYMUX_ENV_FILE` (default `.env`); process env wins over file
+- Dotenv via `XPAY_ENV_FILE` (default `.env`); process env wins over file
 - Templates: `.env.example` (dev), `.env.test.example` (test fixture overrides; `.env.test` gitignored)
-- Critical vars: `PAYMUX_BASE_URL`, `PAYMUX_LISTEN`, `PAYMUX_DATA_DIR`, `PAYMUX_DATABASE_URL` (sqlite:// or postgres://), exactly one of `PAYMUX_MASTER_KEY` / `PAYMUX_MASTER_KEY_FILE`
-- Optional: SMTP (`PAYMUX_SMTP_*`), OIDC (`PAYMUX_OIDC_*`), ops webhook (`PAYMUX_OPS_WEBHOOK_URL`), OTLP logs (`PAYMUX_OTLP_LOGS_*`), JS hooks (`PAYMUX_JS_HOOKS_*`), IP/VPN lookup (`PAYMUX_VPNAPI_KEY`, `PAYMUX_IP_LOOKUP_URL`)
+- Critical vars: `XPAY_BASE_URL`, `XPAY_LISTEN`, `XPAY_DATA_DIR`, `XPAY_DATABASE_URL` (sqlite:// or postgres://), exactly one of `XPAY_MASTER_KEY` / `XPAY_MASTER_KEY_FILE`
+- Optional: SMTP (`XPAY_SMTP_*`), OIDC (`XPAY_OIDC_*`), ops webhook (`XPAY_OPS_WEBHOOK_URL`), OTLP logs (`XPAY_OTLP_LOGS_*`), JS hooks (`XPAY_JS_HOOKS_*`), IP/VPN lookup (`XPAY_VPNAPI_KEY`, `XPAY_IP_LOOKUP_URL`)
 - Authoritative bootstrap: `internal/config/config.go`; operator reference: `docs/configuration.md`
 
 **Build:**
 - `go.mod` / `go.sum` - Go module graph
 - `frontend/package.json`, `frontend/bun.lock`, `frontend/*/vite.config.ts`, `frontend/tsconfig*.json`
 - `deploy/docker/Dockerfile` + `Dockerfile.dockerignore`
-- `deploy/Caddyfile`, `deploy/nginx/paymux.example.com.conf`, `deploy/paymux.service`, `deploy/litestream.yml`
+- `deploy/Caddyfile`, `deploy/nginx/xpay.example.com.conf`, `deploy/xpay.service`, `deploy/litestream.yml`
 - `docs/openapi.yaml` - Public API contract
 
 ## Platform Requirements
@@ -90,13 +90,13 @@
 - macOS/Linux (primary; Windows possible with Go/Bun)
 - Go 1.27.x matching `go.mod`, Bun 1.4.3+
 - Optional Docker for PostgreSQL tests (`make test-pg` spins `postgres:17`)
-- Copy `.env.example` → `.env`, set a real `PAYMUX_MASTER_KEY` (32-byte base64)
+- Copy `.env.example` → `.env`, set a real `XPAY_MASTER_KEY` (32-byte base64)
 - `make build` or `make dev` (hub + public website); frontend hot-reload via `bun run --cwd frontend dev` / `dev:home`
 
 **Production:**
-- Single static Go binary (`bin/paymux`) with embedded dashboard assets; optional `bin/paymux-home` for public site
-- Deploy as Docker image (`make docker` → distroless nonroot) or systemd unit (`deploy/paymux.service`) behind Caddy/nginx TLS
-- SQLite under `PAYMUX_DATA_DIR` by default; PostgreSQL when scaling; Litestream for SQLite continuous backup to S3-compatible storage
+- Single static Go binary (`bin/xpay`) with embedded dashboard assets; optional `bin/xpay-home` for public site
+- Deploy as Docker image (`make docker` → distroless nonroot) or systemd unit (`deploy/xpay.service`) behind Caddy/nginx TLS
+- SQLite under `XPAY_DATA_DIR` by default; PostgreSQL when scaling; Litestream for SQLite continuous backup to S3-compatible storage
 - No Kubernetes/cluster requirement; sized for small-team self-hosting (see `docs/performance.md`)
 
 ---

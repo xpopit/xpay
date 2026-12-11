@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var ctx = context.Background()
@@ -72,7 +72,7 @@ type world struct {
 func newWorld(t *testing.T, db *store.DB, now time.Time) *world {
 	t.Helper()
 	w := &world{db: db, now: now, body: fixture(t)}
-	err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "Paymux", now) })
+	err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "xPay", now) })
 	if err != nil {
 		t.Fatal(err)
 	}

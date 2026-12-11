@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const listPageSize = 100
@@ -124,7 +124,7 @@ func (r *razorpay) fetchOrder(ctx context.Context, orderID, providerRef string) 
 }
 
 // FetchPaymentAttempts returns every Razorpay payment made against an order.
-// Paymux uses it for operator-visible history; FetchPayment still chooses and
+// xPay uses it for operator-visible history; FetchPayment still chooses and
 // applies the single authoritative payment.
 func (r *razorpay) FetchPaymentAttempts(ctx context.Context, ref connector.PaymentRef) ([]connector.PaymentSnapshot, error) {
 	if ref.ProviderOrderID == "" {
@@ -227,7 +227,7 @@ func (r *razorpay) captureIfAuthorized(ctx context.Context, p paymentEntity, pro
 	return s, nil
 }
 
-// Refund creates a refund. The Paymux refund provider_ref is sent as the
+// Refund creates a refund. The xPay refund provider_ref is sent as the
 // receipt and as the X-Refund-Idempotency header, so a retried job returns the
 // same refund instead of creating a second one.
 func (r *razorpay) Refund(ctx context.Context, req connector.RefundRequest) (connector.RefundSnapshot, error) {

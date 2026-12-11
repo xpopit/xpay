@@ -6,7 +6,7 @@ package events
 import (
 	"context"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Event is one domain event about an object at a specific version.

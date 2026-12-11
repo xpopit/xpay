@@ -8,12 +8,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/oauth"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/oauth"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // The consent page: where a signed-in user approves an AI client that sent

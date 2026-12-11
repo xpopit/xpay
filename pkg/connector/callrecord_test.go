@@ -117,7 +117,7 @@ func TestRecorderCarriesOnlyAllowlistedHeaders(t *testing.T) {
 	req, _ := http.NewRequest("POST", srv.URL, strings.NewReader("{}"))
 	for k, v := range map[string]string{"X-Api-Key": "req-key", "X-Client-Secret": "req-secret", "X-Webhook-Signature": "req-sig",
 		"Authorization": "Zoho-oauthtoken 1000.abc.def", "X-Amz-Security-Token": "req-amz", "X-Goog-Api-Key": "req-goog", "X-Session": "req-session",
-		"Content-Type": "application/json", "User-Agent": "paymux/1", "X-Request-Id": "req_1"} {
+		"Content-Type": "application/json", "User-Agent": "xpay/1", "X-Request-Id": "req_1"} {
 		req.Header.Set(k, v)
 	}
 	resp, err := recClient(&c, HTTPOptions{}).Do(req)
@@ -139,7 +139,7 @@ func TestRecorderCarriesOnlyAllowlistedHeaders(t *testing.T) {
 	for _, want := range []struct {
 		h    http.Header
 		k, v string
-	}{{r.RequestHeader, "Content-Type", "application/json"}, {r.RequestHeader, "User-Agent", "paymux/1"}, {r.RequestHeader, "X-Request-Id", "req_1"},
+	}{{r.RequestHeader, "Content-Type", "application/json"}, {r.RequestHeader, "User-Agent", "xpay/1"}, {r.RequestHeader, "X-Request-Id", "req_1"},
 		{r.ResponseHeader, "X-Razorpay-Request-Id", "rzp_req_1"}, {r.ResponseHeader, "Request-Id", "req_stripe_1"}, {r.ResponseHeader, "Cf-Ray", "ray1"},
 		{r.ResponseHeader, "Retry-After", "3"}} {
 		if want.h.Get(want.k) != want.v {

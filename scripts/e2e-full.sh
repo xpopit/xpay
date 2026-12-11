@@ -13,9 +13,9 @@ pin=$(git rev-parse HEAD:paymux-thai)
   }
 
 for command in bun go python3; do command -v "$command" >/dev/null; done
-unset DOCKER_HOST PAYMUX_TEST_POSTGRES_URL PAYMUX_REQUIRE_PG PAYMUX_SMOKE_SQLITE_ONLY PAYMUX_SMOKE_POSTGRES_ONLY PAYMUX_THAI_TEST_ANDROID
+unset DOCKER_HOST XPAY_TEST_POSTGRES_URL XPAY_REQUIRE_PG XPAY_SMOKE_SQLITE_ONLY XPAY_SMOKE_POSTGRES_ONLY XPAY_THAI_TEST_ANDROID
 export E2E_DOCKER_CONTEXT=${E2E_DOCKER_CONTEXT:-orbstack}
-results=$(mktemp -d "${TMPDIR:-/tmp}/paymux-e2e-full.XXXXXX")
+results=$(mktemp -d "${TMPDIR:-/tmp}/xpay-e2e-full.XXXXXX")
 report="$results/summary.tsv"
 printf 'Parent commit: %s\nThai commit: %s\n' "$(git rev-parse HEAD)" "$pin" > "$results/revisions.txt"
 printf 'repo\tbackend\tscenario\texit\tlog\n' > "$report"
@@ -73,14 +73,14 @@ start_postgres() {
   local port
   E2E_PG_CONTAINER=$(docker --context "$E2E_DOCKER_CONTEXT" run -d --rm \
     --tmpfs /var/lib/postgresql/data:rw,size=768m -p 127.0.0.1::5432 \
-    -e POSTGRES_PASSWORD=e2e-local-only -e POSTGRES_DB=paymux_test postgres:17) || return
+    -e POSTGRES_PASSWORD=e2e-local-only -e POSTGRES_DB=xpay_test postgres:17) || return
   port=$(docker --context "$E2E_DOCKER_CONTEXT" port "$E2E_PG_CONTAINER" 5432/tcp) || return
-  PAYMUX_TEST_POSTGRES_URL="postgres://postgres:e2e-local-only@${port}/paymux_test?sslmode=disable"
+  XPAY_TEST_POSTGRES_URL="postgres://postgres:e2e-local-only@${port}/xpay_test?sslmode=disable"
 }
 wait_postgres() {
   local i
   for i in $(seq 1 30); do
-    if PGCONNECT_TIMEOUT=2 "$root/scripts/e2e-psql.sh" "$PAYMUX_TEST_POSTGRES_URL" -v ON_ERROR_STOP=1 -Atc \
+    if PGCONNECT_TIMEOUT=2 "$root/scripts/e2e-psql.sh" "$XPAY_TEST_POSTGRES_URL" -v ON_ERROR_STOP=1 -Atc \
       "SELECT 1 / (current_setting('server_version_num')::int / 10000 = 17)::int" >/dev/null 2>&1; then
       return 0
     fi
@@ -90,7 +90,7 @@ wait_postgres() {
   return 1
 }
 
-export PAYMUX_SMOKE_PSQL="$root/scripts/e2e-psql.sh"
+export XPAY_SMOKE_PSQL="$root/scripts/e2e-psql.sh"
 for repo in xpay thai; do
   cd "$root"
   if [[ $repo == thai ]]; then cd "$thai"; fi
@@ -101,28 +101,28 @@ for repo in xpay thai; do
     run sqlite public-web env HOME_TEST_PORT="$home_port" TMPDIR="$results/$repo-tmp" \
       PLAYWRIGHT_JSON_OUTPUT_FILE="$results/$repo-public.json" \
       bun run --cwd frontend test:home --reporter=line,json --output="$results/$repo-public-traces" || true
-    run sqlite dashboard env PAYMUX_E2E_PORT="$dashboard_port" TMPDIR="$results/$repo-tmp" \
+    run sqlite dashboard env XPAY_E2E_PORT="$dashboard_port" TMPDIR="$results/$repo-tmp" \
       PLAYWRIGHT_JSON_OUTPUT_FILE="$results/$repo-dashboard.json" \
       bun run --cwd frontend test:dashboard --reporter=line,json --output="$results/$repo-dashboard-traces" || true
   fi
 
-  export PAYMUX_TEST_POSTGRES_URL=
+  export XPAY_TEST_POSTGRES_URL=
   run sqlite simulator-smoke bash scripts/smoke.sh || true
   if [[ $repo == thai ]]; then
     run sqlite promptpay go test -count=1 ./pkg/hub -run '^TestPromptPayEndToEnd$/^sqlite$' || true
-    PAYMUX_TEST_POSTGRES_URL=${THAI_TEST_DATABASE_URL:-}
+    XPAY_TEST_POSTGRES_URL=${THAI_TEST_DATABASE_URL:-}
   else
-    PAYMUX_TEST_POSTGRES_URL=${XPAY_TEST_DATABASE_URL:-}
+    XPAY_TEST_POSTGRES_URL=${XPAY_TEST_DATABASE_URL:-}
   fi
-  if [[ -z $PAYMUX_TEST_POSTGRES_URL ]]; then
+  if [[ -z $XPAY_TEST_POSTGRES_URL ]]; then
     # This function must run in the parent shell so its URL and container ID
     # remain available to the smoke tests and the cleanup trap.
     run postgres provision start_postgres || { cleanup; continue; }
   fi
   if run postgres ready wait_postgres; then
-    run postgres simulator-smoke env PAYMUX_SMOKE_POSTGRES_ONLY=1 bash scripts/smoke.sh || true
+    run postgres simulator-smoke env XPAY_SMOKE_POSTGRES_ONLY=1 bash scripts/smoke.sh || true
     if [[ $repo == thai ]]; then
-      run postgres promptpay env PAYMUX_REQUIRE_PG=1 go test -count=1 ./pkg/hub -run '^TestPromptPayEndToEnd$/^postgres$' || true
+      run postgres promptpay env XPAY_REQUIRE_PG=1 go test -count=1 ./pkg/hub -run '^TestPromptPayEndToEnd$/^postgres$' || true
     fi
   fi
   cleanup

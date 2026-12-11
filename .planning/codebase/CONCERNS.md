@@ -4,15 +4,15 @@
 
 ## Tech Debt
 
-**Incomplete Paymux → xPay rebrand:**
-- Issue: Product-facing copy and paths mix brands. The GitHub remote is `xpopit/xpay`, the checkout folder and workspace use `xPay`, and the home UI titles say "xPay", but the Go module, binaries, env vars, Docker tags, and root README remain Paymux/`paymux`.
-- Files: `go.mod` (`module github.com/velixio/paymux`), `cmd/paymux/`, `cmd/paymux-home/`, `Makefile` (`bin/paymux`, `paymux:` image tags), `.env.example` (`PAYMUX_*`), `README.md` (still titled Paymux, badges/links to `velixio/paymux`), `frontend/home/src/main.tsx` (xPay logo/title + links to `github.com/velixio/paymux`), `docs/README.md` (xPay) vs root `README.md` (Paymux), `web/themes/default/theme.json` (xPay)
-- Why: Fork/rename in progress; upstream identity (`velixio/paymux`) still drives releases and module path
-- Impact: Confusing onboarding, broken mental model for env vars (`PAYMUX_*` vs folder `xPay`), dual remotes (`origin` → xpay, `paymux` → velixio/paymux), docs and UI disagree on product name
-- Fix approach: Decide canonical name; either alias `XPAY_*` → `PAYMUX_*` with a deprecation window, or migrate module path/binaries/docs in a single coordinated PR; update home links and badges to `xpopit/xpay` when that is the ship target
+**Incomplete xPay → xPay rebrand:**
+- Issue: Product-facing copy and paths mix brands. The GitHub remote is `xpopit/xpay`, the checkout folder and workspace use `xPay`, and the home UI titles say "xPay", but the Go module, binaries, env vars, Docker tags, and root README remain xPay/`xpay`.
+- Files: `go.mod` (`module github.com/xpopit/xpay`), `cmd/xpay/`, `cmd/xpay-home/`, `Makefile` (`bin/xpay`, `xpay:` image tags), `.env.example` (`XPAY_*`), `README.md` (still titled xPay, badges/links to `xpopit/xpay`), `frontend/home/src/main.tsx` (xPay logo/title + links to `github.com/xpopit/xpay`), `docs/README.md` (xPay) vs root `README.md` (xPay), `web/themes/default/theme.json` (xPay)
+- Why: Fork/rename in progress; upstream identity (`xpopit/xpay`) still drives releases and module path
+- Impact: Confusing onboarding, broken mental model for env vars (`XPAY_*` vs folder `xPay`), dual remotes (`origin` → xpay, `xpay` → xpopit/xpay), docs and UI disagree on product name
+- Fix approach: Decide canonical name; either alias `XPAY_*` → `XPAY_*` with a deprecation window, or migrate module path/binaries/docs in a single coordinated PR; update home links and badges to `xpopit/xpay` when that is the ship target
 
 **Nested `paymux-thai` gitlink without `.gitmodules`:**
-- Issue: `paymux-thai` is a git submodule pointer (`160000` → `f49ed7b…`) that checks out ~521MB of a near-full Paymux tree (including PromptPay), but the parent repo has no `.gitmodules`
+- Issue: `paymux-thai` is a git submodule pointer (`160000` → `f49ed7b…`) that checks out ~521MB of a near-full xPay tree (including PromptPay), but the parent repo has no `.gitmodules`
 - Files: `paymux-thai/` (gitlink), missing `.gitmodules`, `paymux-thai/connectors/promptpay/`, `paymux-thai/pkg/hub/promptpay_test.go`
 - Why: Thai/PromptPay work was staged as a nested checkout of upstream rather than a proper submodule or in-tree connector package
 - Impact: Fresh clones do not populate `paymux-thai` reliably; agents and tools scan a second copy of the codebase; PromptPay lives only under the nested tree, not `connectors/`
@@ -27,7 +27,7 @@
 
 **Stub `refund.submit` registration in `core`:**
 - Issue: `core.RegisterJobs` registers `refund.submit` as a no-op (`return nil`) with a `TODO(connector lane)` comment; the real handler is `checkout.SubmitRefund`, registered later and overwriting the stub
-- Files: `internal/core/refunds.go`, `internal/checkout/jobs.go` (`q.Register(core.JobRefundSubmit, s.SubmitRefund)`), wiring in `pkg/hub/paymux.go`
+- Files: `internal/core/refunds.go`, `internal/checkout/jobs.go` (`q.Register(core.JobRefundSubmit, s.SubmitRefund)`), wiring in `pkg/hub/xpay.go`
 - Why: Core owns the job kind/enqueue; checkout owns connector I/O
 - Impact: Any bootstrap that calls `core.RegisterJobs` without checkout's `Register` marks refund jobs done without contacting the provider; tests that only register the stub can hide wiring mistakes
 - Fix approach: Remove the stub registration; leave the constant in `core` and require checkout (or a dedicated refunds package) to register the only handler; fail startup if `refund.submit` is unregistered
@@ -76,15 +76,15 @@
 ## Security Considerations
 
 **Outbound private-webhook bypass still allowed in production:**
-- Risk: Setting `PAYMUX_ALLOW_PRIVATE_WEBHOOKS=true` in production opens SSRF-class delivery to private IPs for app webhooks and JS hook `fetch`
+- Risk: Setting `XPAY_ALLOW_PRIVATE_WEBHOOKS=true` in production opens SSRF-class delivery to private IPs for app webhooks and JS hook `fetch`
 - Files: `internal/config/config.go` (parses flag with no env restriction), `pkg/hub/js.go` (`GuardedClient(a.cfg.AllowPrivateWebhooks, …)`), `docs/security-audit.md` (H-10)
 - Current mitigation: Default `false`; outbound client still uses guarded networking when false
-- Recommendations: Refuse the flag when `PAYMUX_ENV=production`, or require an explicit second confirm flag and loud startup warning; document never to enable on internet-facing hubs
+- Recommendations: Refuse the flag when `XPAY_ENV=production`, or require an explicit second confirm flag and loud startup warning; document never to enable on internet-facing hubs
 
 **Default trusted proxies include all private ranges:**
 - Risk: Behind Docker published ports, forged `X-Forwarded-For` can spoof client IP for rate limits, audit, and risk signals
 - Files: `internal/config/config.go` (`localNetworks` / `TrustedProxies` defaults), `internal/config/config_test.go`, `docs/security-audit.md` (H-4)
-- Current mitigation: Operators can set `PAYMUX_TRUSTED_PROXIES`; `0.0.0.0/0` is rejected
+- Current mitigation: Operators can set `XPAY_TRUSTED_PROXIES`; `0.0.0.0/0` is rejected
 - Recommendations: Default to empty/loopback-only in production; require explicit proxy CIDRs in the runbook install path
 
 **PostgreSQL TLS warn-only:**
@@ -100,9 +100,9 @@
 - Recommendations: Never commit real credentials even in "temporary" fixtures; when adding fixtures, use clearly fake values and update `.gitleaksignore` with a reason; treat history rewrite as a coordinated release (affects fingerprints and submodule pointers)
 
 **Master key and sealed secrets operational risk:**
-- Risk: Losing `PAYMUX_MASTER_KEY` loses access to sealed credentials (provider keys, webhook secrets, PKCS#12, idempotency response blobs)
+- Risk: Losing `XPAY_MASTER_KEY` loses access to sealed credentials (provider keys, webhook secrets, PKCS#12, idempotency response blobs)
 - Files: `.env.example`, `internal/store/sealed.go`, `internal/secrets/`, `docs/runbook.md`
-- Current mitigation: Rotation via `PAYMUX_MASTER_KEY_OLD` / `_FILE`; secrets sealed at rest
+- Current mitigation: Rotation via `XPAY_MASTER_KEY_OLD` / `_FILE`; secrets sealed at rest
 - Recommendations: Backup master key offline before any production deploy; rehearse rotation from the runbook; never commit `.env`
 
 **gosec still absent from CI:**
@@ -151,7 +151,7 @@
 
 **Job handler registration order:**
 - Why fragile: Multiple packages call `q.Register` for overlapping kinds; last registration wins
-- Files: `pkg/hub/paymux.go`, `internal/core/refunds.go`, `internal/checkout/jobs.go`, `internal/payouts/payouts.go`, `internal/subscriptions/renewals.go`
+- Files: `pkg/hub/xpay.go`, `internal/core/refunds.go`, `internal/checkout/jobs.go`, `internal/payouts/payouts.go`, `internal/subscriptions/renewals.go`
 - Common failures: Tests registering stub handlers that never call connectors; production wiring omitting a package's `RegisterJobs`
 - Safe modification: Assert required job kinds at hub start; avoid no-op placeholders
 - Test coverage: Flow tests in `pkg/hub/` and checkout tests exercise refunds when fully wired; isolated package tests often stub
@@ -183,7 +183,7 @@
 - Current capacity: Load-tested ~20 payment creates/sec; bulk create ~550–570/s in the harness
 - Limit: SQLite single-writer and in-process job queue; multi-instance on one SQLite file is unsafe
 - Symptoms at limit: Rising p99, locked DB errors, job backlog
-- Scaling path: Move to PostgreSQL (`PAYMUX_DATABASE_URL=postgres://…`); revisit multi-instance job leasing before running multiple hubs against one DB
+- Scaling path: Move to PostgreSQL (`XPAY_DATABASE_URL=postgres://…`); revisit multi-instance job leasing before running multiple hubs against one DB
 
 **Per-provider API rate limits (connector-declared):**
 - Current capacity: e.g. Zoho 1/s, Whop 2/s, Paddle 3/s, Cashfree/PayU 10/s, Stripe/Razorpay 20/s (see capability matrix)
@@ -195,22 +195,22 @@
 - Current capacity: Measured frontend unit statement coverage ≈ 34.6%; Go cross-package ≈ 85% (`docs/coverage-status.md`, 18 Oct 2026 snapshot)
 - Limit: `bun run --cwd frontend coverage:*` commands enforce 100% and currently fail that bar
 - Symptoms at limit: Coverage scripts exit nonzero; not the same as CI `scripts/ci.sh` race/smoke gate
-- Scaling path: Treat 100% as a long-term goal; use `PAYMUX_COVERAGE_MIN=0` for baselines; prioritize money-path and dashboard action tests
+- Scaling path: Treat 100% as a long-term goal; use `XPAY_COVERAGE_MIN=0` for baselines; prioritize money-path and dashboard action tests
 
 ## Dependencies at Risk
 
-**Go module path still `github.com/velixio/paymux` while remotes include `xpopit/xpay`:**
+**Go module path still `github.com/xpopit/xpay` while remotes include `xpopit/xpay`:**
 - Risk: Import path, release artifacts, and install scripts diverge from the working remote; consumers of the Go SDK pin the old module path
 - Impact: Confusing `go get`, broken badges, install.sh pointing at the wrong GitHub org if renamed carelessly
 - Migration plan: Keep module path until a versioned rename with replace directives and release notes; update `install.sh` and SDK docs in the same release
 
-**Dual git remotes (`origin` + `paymux`):**
-- Risk: Accidental push to the wrong remote; cherry-picks from upstream `velixio/paymux` can reintroduce Paymux branding or conflict with xPay-only files (`scripts/worktrees.sh`, `paymux-thai`)
+**Dual git remotes (`origin` + `xpay`):**
+- Risk: Accidental push to the wrong remote; cherry-picks from upstream `xpopit/xpay` can reintroduce xPay branding or conflict with xPay-only files (`scripts/worktrees.sh`, `paymux-thai`)
 - Impact: Lost commits or divergent histories; submodule/gitlink drift
 - Migration plan: Document which remote is canonical for releases; script sync; avoid force-push without coordinating gitleaks fingerprints
 
-**JS SDK package name `@paymux-js/sdk`:**
-- Risk: npm name remains Paymux-branded while the product is marketed as xPay
+**JS SDK package name `@xpay-js/sdk`:**
+- Risk: npm name remains xPay-branded while the product is marketed as xPay
 - Impact: Discoverability and brand mismatch for JS consumers
 - Migration plan: Publish an aliased scoped package or rename with deprecation on npm when branding settles
 
@@ -249,7 +249,7 @@
 - Difficulty to test: Mixed Go-rendered HTML + React shell; browser suite exists but does not fold into Vitest %
 
 **PostgreSQL-only paths on developer laptops:**
-- What's not tested: Conditional PG behaviour when `PAYMUX_TEST_POSTGRES_URL` is unset locally (`docs/coverage-status.md` notes PG was unavailable for that snapshot)
+- What's not tested: Conditional PG behaviour when `XPAY_TEST_POSTGRES_URL` is unset locally (`docs/coverage-status.md` notes PG was unavailable for that snapshot)
 - Risk: SQLite-passing changes fail in CI PG shards or production Postgres
 - Priority: Medium
 - Difficulty to test: Requires Docker Postgres (`make test-pg`) or a local instance

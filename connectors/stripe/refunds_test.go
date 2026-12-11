@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func refundJSON(id, status, ref string) map[string]any {
 	return map[string]any{"id": id, "object": "refund", "status": status, "amount": 10000, "currency": "inr", "payment_intent": "pi_3A1",
-		"charge": "ch_3A1", "created": nowUnix - 30, "metadata": map[string]string{"paymux_ref": ref}}
+		"charge": "ch_3A1", "created": nowUnix - 30, "metadata": map[string]string{"xpay_ref": ref}}
 }
 
 func TestRefundUsesTheReferenceAsIdempotencyKey(t *testing.T) {
@@ -30,7 +30,7 @@ func TestRefundUsesTheReferenceAsIdempotencyKey(t *testing.T) {
 	if c0.Header.Get("Idempotency-Key") != "ref_01" {
 		t.Errorf("idempotency key = %q", c0.Header.Get("Idempotency-Key"))
 	}
-	for k, v := range map[string]string{"payment_intent": "pi_3A1", "amount": "10000", "metadata[paymux_ref]": "ref_01", "reason": "requested_by_customer", "metadata[reason]": "requested_by_customer"} {
+	for k, v := range map[string]string{"payment_intent": "pi_3A1", "amount": "10000", "metadata[xpay_ref]": "ref_01", "reason": "requested_by_customer", "metadata[reason]": "requested_by_customer"} {
 		if c0.Form.Get(k) != v {
 			t.Errorf("%s = %q, want %q", k, c0.Form.Get(k), v)
 		}

@@ -13,8 +13,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // SQLite opens a fresh SQLite store in a temp dir.
@@ -29,16 +29,16 @@ func SQLite(t *testing.T) *store.DB {
 }
 
 // PostgresURL creates a fresh random schema and returns a database URL that
-// uses it; the schema is dropped on cleanup. Without PAYMUX_TEST_POSTGRES_URL
-// it skips, or fails if PAYMUX_REQUIRE_PG=1.
+// uses it; the schema is dropped on cleanup. Without XPAY_TEST_POSTGRES_URL
+// it skips, or fails if XPAY_REQUIRE_PG=1.
 func PostgresURL(t *testing.T) string {
 	t.Helper()
-	raw := os.Getenv("PAYMUX_TEST_POSTGRES_URL")
+	raw := os.Getenv("XPAY_TEST_POSTGRES_URL")
 	if raw == "" {
-		if os.Getenv("PAYMUX_REQUIRE_PG") == "1" {
-			t.Fatal("PAYMUX_REQUIRE_PG=1 but PAYMUX_TEST_POSTGRES_URL is unset")
+		if os.Getenv("XPAY_REQUIRE_PG") == "1" {
+			t.Fatal("XPAY_REQUIRE_PG=1 but XPAY_TEST_POSTGRES_URL is unset")
 		}
-		t.Skip("PAYMUX_TEST_POSTGRES_URL is unset")
+		t.Skip("XPAY_TEST_POSTGRES_URL is unset")
 	}
 	ctx := context.Background()
 	var b [8]byte

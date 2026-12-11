@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Errors a caller can tell apart.
@@ -301,7 +301,7 @@ type CheckoutState struct {
 }
 
 // Controller is the part of the simulated provider that its hosted page and
-// the dashboard drive. The connector instance implements it; Paymux reaches it
+// the dashboard drive. The connector instance implements it; xPay reaches it
 // by a type assertion on the live connector, which only exists in test mode.
 type Controller interface {
 	State(ctx context.Context, ref string) (CheckoutState, error)
@@ -310,7 +310,7 @@ type Controller interface {
 	// SimulateDispute opens a dispute on a captured payment.
 	SimulateDispute(ctx context.Context, providerPaymentID, reason string) (connector.DisputeSnapshot, error)
 	// SimulateProviderRefund makes the "provider" refund a captured payment on
-	// its own, as if done in its dashboard: Paymux did not ask for it. amount 0
+	// its own, as if done in its dashboard: xPay did not ask for it. amount 0
 	// refunds what is left. It sends the refund.processed webhook.
 	SimulateProviderRefund(ctx context.Context, providerPaymentID string, amount int64) (connector.RefundSnapshot, error)
 	// SimulateRenewal makes a provider-managed subscription charge its next

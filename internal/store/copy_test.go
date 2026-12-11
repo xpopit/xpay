@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 func migratedDB(t *testing.T, db *store.DB) *store.DB {
@@ -30,7 +30,7 @@ var binary = []byte{0, 1, 2, 0xff, 0xfe, 0, 'a', 0, 0x80}
 func populate(t *testing.T, db *store.DB) {
 	t.Helper()
 	err := db.Write(ctx, func(tx store.Tx) error {
-		if err := store.SeedOrg(ctx, tx, "Paymux ₹", t0); err != nil {
+		if err := store.SeedOrg(ctx, tx, "xPay ₹", t0); err != nil {
 			return err
 		}
 		if err := store.InsertApp(ctx, tx, store.App{ID: "app_1", OrgID: store.DefaultOrgID, Name: "Café 日本語", Slug: "cafe", CreatedAt: t0}); err != nil {
@@ -151,7 +151,7 @@ func TestCopyAllRefusesANonEmptyTargetUnlessForced(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = dst.Read(ctx, func(q store.Querier) error { return q.QueryRowContext(ctx, "SELECT name FROM orgs").Scan(&name) })
-	if name != "Paymux ₹" {
+	if name != "xPay ₹" {
 		t.Errorf("forced copy: %q", name)
 	}
 	assertCopied(t, dst)

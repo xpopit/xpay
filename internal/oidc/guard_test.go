@@ -10,14 +10,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/oidc"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/oidc"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Discovery, the token endpoint and the JWKS are only reached over https, and
 // never at an internal address: the endpoints come from the IdP's own
 // document, so a compromised or malicious issuer must not be able to point
-// Paymux at the metadata service or an admin port.
+// xPay at the metadata service or an admin port.
 func TestEndpointsAreHTTPSAndPublic(t *testing.T) {
 	ctx := context.Background()
 

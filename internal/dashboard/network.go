@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/velixio/paymux/internal/iprep"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/iprep"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // networkView is the Checkout IPs panel: the buyer's IPs at checkout (the

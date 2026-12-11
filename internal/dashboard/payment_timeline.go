@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // glanceView is the row of tiles at the top of the payment page.
@@ -196,7 +196,7 @@ var eventSteps = map[string]struct{ title, tone string }{
 	"payment.duplicate_refunded": {"Extra payment refunded", toneNone},
 }
 
-// auditSteps names what an operator (or Paymux) did to the payment.
+// auditSteps names what an operator (or xPay) did to the payment.
 var auditSteps = map[string]struct{ title, tone string }{
 	"payment.approve":           {"Approved", tonePass},
 	"payment.approve_requested": {"Approved, waiting for the provider to confirm the capture", tonePass},

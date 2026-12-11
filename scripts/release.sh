@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build the release artifacts: one tar.gz per platform with the paymux binary
+# Build the release artifacts: one tar.gz per platform with the xpay binary
 # (static, CGO_ENABLED=0, version stamped in; each also under a name without the
-# version, paymux_<os>_<arch>.tar.gz), a SHA256SUMS file and, when
+# version, xpay_<os>_<arch>.tar.gz), a SHA256SUMS file and, when
 # cosign is installed, a Sigstore bundle signing SHA256SUMS
 # (SHA256SUMS.sigstore.json). No goreleaser needed.
 #
@@ -13,7 +13,7 @@
 #   OUT        output directory (default dist/release/<version>)
 #   TARGETS    space-separated os/arch list (default: linux and darwin, amd64 and arm64)
 #   COSIGN_KEY sign with this key instead of keyless (OIDC) signing
-#   PAYMUX_NO_COSIGN=1  never sign, even if cosign is installed
+#   XPAY_NO_COSIGN=1  never sign, even if cosign is installed
 #
 # Verify a download:
 #   sha256sum -c --ignore-missing SHA256SUMS
@@ -26,7 +26,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SUPPORTED="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
-MODULE=github.com/velixio/paymux
+MODULE=github.com/xpopit/xpay
 
 VERSION="${1:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}"
 if ! [[ "$VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
@@ -68,20 +68,20 @@ trap 'rm -rf "$stage"' EXIT
 for t in $TARGETS; do
   os="${t%/*}"
   arch="${t#*/}"
-  name="paymux_${VERSION#v}_${os}_${arch}"
+  name="xpay_${VERSION#v}_${os}_${arch}"
   echo "==> build $name"
   mkdir -p "$stage/$name"
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
     -ldflags "-s -w -X ${MODULE}/pkg/hub.Version=${VERSION}" \
-    -o "$stage/$name/paymux" ./cmd/paymux
+    -o "$stage/$name/xpay" ./cmd/xpay
   cp LICENSE NOTICE "$stage/$name/" 2>/dev/null || true
-  # Entries are at the top level of the archive: paymux, LICENSE, NOTICE.
-  (cd "$stage/$name" && tar "${TAR_OPTS[@]}" "$OUT/$name.tar.gz" paymux $(ls LICENSE NOTICE 2>/dev/null))
+  # Entries are at the top level of the archive: xpay, LICENSE, NOTICE.
+  (cd "$stage/$name" && tar "${TAR_OPTS[@]}" "$OUT/$name.tar.gz" xpay $(ls LICENSE NOTICE 2>/dev/null))
   # The same archive without the version in its name, for the stable links
-  # https://github.com/<owner>/<repo>/releases/latest/download/paymux_<os>_<arch>.tar.gz.
+  # https://github.com/<owner>/<repo>/releases/latest/download/xpay_<os>_<arch>.tar.gz.
   # A copy, listed in SHA256SUMS below like the others, so the signature and the
-  # build provenance cover it too. "paymux update" keeps to the versioned name.
-  cp "$OUT/$name.tar.gz" "$OUT/paymux_${os}_${arch}.tar.gz"
+  # build provenance cover it too. "xpay update" keeps to the versioned name.
+  cp "$OUT/$name.tar.gz" "$OUT/xpay_${os}_${arch}.tar.gz"
 done
 
 # The install script is a release asset too (releases/latest/download/install.sh),
@@ -100,8 +100,8 @@ echo "==> SHA256SUMS"
 )
 
 echo "==> cosign"
-if [ -n "${PAYMUX_NO_COSIGN:-}" ]; then
-  echo "cosign: disabled by PAYMUX_NO_COSIGN, not signing"
+if [ -n "${XPAY_NO_COSIGN:-}" ]; then
+  echo "cosign: disabled by XPAY_NO_COSIGN, not signing"
 elif ! command -v cosign >/dev/null 2>&1; then
   echo "cosign: not installed, skipping the signature (SHA256SUMS is still written)"
 elif [ -n "${COSIGN_KEY:-}" ]; then

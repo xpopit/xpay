@@ -13,21 +13,21 @@ The full-text index was temporary. Search found no AutoPeer or SurrealDB referen
 
 ## Implementation inventory
 
-| Area | PayMux evidence | XPay work |
+| Area | xPay evidence | XPay work |
 | --- | --- | --- |
-| Runtime | `cmd/paymux`, `internal/server`, `go.mod`, `frontend/package.json` | New Rust workspace, Axum API and worker, Next.js apps |
+| Runtime | `cmd/xpay`, `internal/server`, `go.mod`, `frontend/package.json` | New Rust workspace, Axum API and worker, Next.js apps |
 | Public API | `docs/openapi.yaml`, `docs/api-guide.md`, `internal/httpapi/openapi_test.go` | Define XPay REST and GraphQL contracts |
 | Payments and payouts | `/v1/payments`, `/v1/refunds/{id}`, `/v1/payouts`, `internal/payouts`, `docs/provider-verification.md` | Candidate adapters after mapping semantics, references, idempotency and sandbox evidence |
 | Webhooks and reconciliation | `docs/webhooks.md`, `internal/inbound`, `internal/outbound`, `internal/recon`, `internal/reconcile` | Establish verified provider-state mapping and XPay exception handling |
 | Authentication and audit | `internal/auth`, `internal/authz`, `internal/audit` | XPay identity, wallet initialization, customer/finance roles and maker-checker |
 | Database and ledger | `internal/migrations/sqlite`, `internal/migrations/postgres`, `internal/store/schema_test.go`, `0033_ledger_constraints.sql` | Schemafull SurrealDB migrations and prove atomic posting, per-asset debit/credit balance and concurrency on the target backend |
-| Wallet compatibility | Exact GET balances, transactions, deposit address and deposits paths are absent from the published PayMux OpenAPI and were not established as existing routes | Define new XPay contracts. Deposit instructions require an authorized integration |
-| P2P compatibility | GET/POST offers and orders paths are absent from the published PayMux OpenAPI and were not established as existing routes | Define offers, orders, escrow, payment verification, disputes and settlement |
+| Wallet compatibility | Exact GET balances, transactions, deposit address and deposits paths are absent from the published xPay OpenAPI and were not established as existing routes | Define new XPay contracts. Deposit instructions require an authorized integration |
+| P2P compatibility | GET/POST offers and orders paths are absent from the published xPay OpenAPI and were not established as existing routes | Define offers, orders, escrow, payment verification, disputes and settlement |
 | AutoPeer | Both manuals document customer and BO operations | Confirm integration version, callbacks, settlement semantics and sandbox access before enabling provider operations |
 | Platform domains | No XPay implementation established for asset policies, trading, MLM, buyback, commission, credit pool, research or gaming sandbox | Implement in roadmap order with blocked policy branches disabled |
-| Apps and infrastructure | Existing React/Vite dashboard, deploy kit and Go tests belong to PayMux | Responsive Next.js apps, Compose dependencies, JetStream/SSE, observability and ordered XPay QA gates |
+| Apps and infrastructure | Existing React/Vite dashboard, deploy kit and Go tests belong to xPay | Responsive Next.js apps, Compose dependencies, JetStream/SSE, observability and ordered XPay QA gates |
 
-The PayMux SQL ledger includes append-only and uniqueness controls for specific payment events. This evidence covers the existing SQL application. XPay has a separate ledger and requires its own database acceptance evidence.
+The xPay SQL ledger includes append-only and uniqueness controls for specific payment events. This evidence covers the existing SQL application. XPay has a separate ledger and requires its own database acceptance evidence.
 
 ## AutoPeer manual review
 

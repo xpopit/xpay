@@ -11,11 +11,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/velixio/paymux/internal/fxmarket"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/fxmarket"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // revenueQuery is the parsed, resolved query of the overview revenue chart.

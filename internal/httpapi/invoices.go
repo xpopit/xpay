@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // invoicing answers 404 when the API was built without an invoice service.

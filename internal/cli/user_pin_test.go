@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func TestUserRemovePIN(t *testing.T) {
@@ -68,7 +68,7 @@ func TestUserRemovePIN(t *testing.T) {
 }
 
 func TestUserUsageNamesRemovePIN(t *testing.T) {
-	if _, _, errs := runWithStdin(t, "", migrateEnv(t.TempDir()), "user"); !strings.Contains(errs, "paymux user remove-pin --email <email>") {
+	if _, _, errs := runWithStdin(t, "", migrateEnv(t.TempDir()), "user"); !strings.Contains(errs, "xpay user remove-pin --email <email>") {
 		t.Fatalf("usage: %q", errs)
 	}
 }

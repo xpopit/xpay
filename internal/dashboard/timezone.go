@@ -13,7 +13,7 @@ type zoneChoice struct {
 }
 
 // location is the time zone of the dashboard's dates and date filters: the
-// time_zone setting, else the server's PAYMUX_TZ. It never reads the database,
+// time_zone setting, else the server's XPAY_TZ. It never reads the database,
 // because fmtTime runs inside open read transactions, and one more connection
 // taken there could wait forever on a full pool.
 func (d *Dashboard) location() *time.Location {

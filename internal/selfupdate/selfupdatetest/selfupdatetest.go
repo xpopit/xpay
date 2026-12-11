@@ -23,13 +23,13 @@ import (
 
 // Script is a stand-in binary: a shell script that answers "version".
 func Script(version string) []byte {
-	return []byte("#!/bin/sh\necho \"paymux " + version + "\"\n")
+	return []byte("#!/bin/sh\necho \"xpay " + version + "\"\n")
 }
 
 // WriteBinary writes the stand-in running binary of the given version.
 func WriteBinary(t *testing.T, version string) string {
 	t.Helper()
-	dest := filepath.Join(t.TempDir(), "paymux")
+	dest := filepath.Join(t.TempDir(), "xpay")
 	if err := os.WriteFile(dest, Script(version), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TarGz(t *testing.T, name string, body []byte) []byte {
 
 func sum(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
 
-// Releases is a GitHub-like releases API with assets, for velixio/paymux.
+// Releases is a GitHub-like releases API with assets, for xpopit/xpay.
 type Releases struct {
 	t      *testing.T
 	Srv    *httptest.Server
@@ -80,7 +80,7 @@ type Releases struct {
 func NewReleases(t *testing.T, tag, binVersion string, signed bool) *Releases {
 	t.Helper()
 	f := &Releases{t: t, Tag: tag, Assets: map[string][]byte{}}
-	archive := TarGz(t, "paymux", Script(binVersion))
+	archive := TarGz(t, "xpay", Script(binVersion))
 	f.Assets[f.AssetName()] = archive
 	f.Assets["SHA256SUMS"] = []byte(sum(archive) + "  " + f.AssetName() + "\n")
 	if signed {
@@ -94,12 +94,12 @@ func NewReleases(t *testing.T, tag, binVersion string, signed bool) *Releases {
 
 // AssetName is the archive of this platform.
 func (f *Releases) AssetName() string {
-	return fmt.Sprintf("paymux_%s_%s_%s.tar.gz", strings.TrimPrefix(f.Tag, "v"), runtime.GOOS, runtime.GOARCH)
+	return fmt.Sprintf("xpay_%s_%s_%s.tar.gz", strings.TrimPrefix(f.Tag, "v"), runtime.GOOS, runtime.GOARCH)
 }
 
 // NotesURL is the release page the fake reports.
 func (f *Releases) NotesURL() string {
-	return "https://github.com/velixio/paymux/releases/tag/" + f.Tag
+	return "https://github.com/xpopit/xpay/releases/tag/" + f.Tag
 }
 
 func (f *Releases) release() map[string]any {
@@ -115,10 +115,10 @@ func (f *Releases) serve(w http.ResponseWriter, r *http.Request) {
 	f.hits = append(f.hits, r.URL.Path)
 	f.mu.Unlock()
 	switch {
-	case r.URL.Path == "/repos/velixio/paymux/releases/latest":
+	case r.URL.Path == "/repos/xpopit/xpay/releases/latest":
 		_ = json.NewEncoder(w).Encode(f.release())
-	case strings.HasPrefix(r.URL.Path, "/repos/velixio/paymux/releases/tags/"):
-		if strings.TrimPrefix(r.URL.Path, "/repos/velixio/paymux/releases/tags/") != f.Tag {
+	case strings.HasPrefix(r.URL.Path, "/repos/xpopit/xpay/releases/tags/"):
+		if strings.TrimPrefix(r.URL.Path, "/repos/xpopit/xpay/releases/tags/") != f.Tag {
 			http.NotFound(w, r)
 			return
 		}

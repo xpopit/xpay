@@ -21,8 +21,8 @@
 # lightest shard, by the seconds in scripts/ci-shards.txt (measured; a package
 # that is not listed counts as 1 second). `checks` fails when a package would run
 # in no shard or in two, so a new package can never silently go untested.
-# With PAYMUX_TEST_POSTGRES_URL set (GitHub's service container) one run covers
-# SQLite and PostgreSQL, PAYMUX_REQUIRE_PG making a missing database a failure;
+# With XPAY_TEST_POSTGRES_URL set (GitHub's service container) one run covers
+# SQLite and PostgreSQL, XPAY_REQUIRE_PG making a missing database a failure;
 # without it the shard runs on SQLite (make test) and then on a PostgreSQL started
 # in docker (make test-pg), as the full gate does.
 set -euo pipefail
@@ -192,9 +192,9 @@ s_test_shard() {
 	fi
 	local pkgs
 	pkgs="$(shard_packages "$n" "$m" | tr '\n' ' ')"
-	if [ -n "${PAYMUX_TEST_POSTGRES_URL:-}" ]; then
+	if [ -n "${XPAY_TEST_POSTGRES_URL:-}" ]; then
 		step "race tests, shard $n/$m (SQLite and PostgreSQL)"
-		PAYMUX_REQUIRE_PG=1 go test -race -timeout 30m $pkgs
+		XPAY_REQUIRE_PG=1 go test -race -timeout 30m $pkgs
 	else
 		step "race tests, shard $n/$m (SQLite)"
 		make test PKGS="$pkgs"
@@ -202,9 +202,9 @@ s_test_shard() {
 	if [[ " $pkgs " == *"/internal/redact "* ]]; then
 		s_redact
 	fi
-	if [ -z "${PAYMUX_TEST_POSTGRES_URL:-}" ]; then
+	if [ -z "${XPAY_TEST_POSTGRES_URL:-}" ]; then
 		step "race tests, shard $n/$m (PostgreSQL required)"
-		PAYMUX_REQUIRE_PG=1 make test-pg PKGS="$pkgs"
+		XPAY_REQUIRE_PG=1 make test-pg PKGS="$pkgs"
 	fi
 }
 
@@ -215,20 +215,20 @@ s_redact() {
 
 s_test_sqlite() {
 	step "make test (SQLite)"
-	# SQLite only. A PAYMUX_TEST_POSTGRES_URL left in the environment would turn
+	# SQLite only. A XPAY_TEST_POSTGRES_URL left in the environment would turn
 	# this step into a second PostgreSQL run, and fail it outright when the
 	# database behind that URL is gone. PostgreSQL runs in s_test_pg.
-	env -u PAYMUX_TEST_POSTGRES_URL make test
+	env -u XPAY_TEST_POSTGRES_URL make test
 }
 
 s_test_pg() {
 	step "make test-pg (Postgres required)"
-	PAYMUX_REQUIRE_PG=1 make test-pg
+	XPAY_REQUIRE_PG=1 make test-pg
 }
 
 s_smoke() {
 	step "smoke test of the real binary (SQLite; scripts/smoke.sh runs PostgreSQL too when asked)"
-	PAYMUX_SMOKE_SQLITE_ONLY=1 bash scripts/smoke.sh
+	XPAY_SMOKE_SQLITE_ONLY=1 bash scripts/smoke.sh
 }
 
 s_build() {
@@ -241,12 +241,12 @@ s_build() {
 	mkdir -p bin
 	local arch
 	for arch in amd64 arm64; do
-		CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -o "bin/paymux-linux-$arch" ./cmd/paymux
+		CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -o "bin/xpay-linux-$arch" ./cmd/xpay
 	done
 
 	step "docker build (skipped when docker is not usable)"
 	if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-		docker build -f deploy/docker/Dockerfile --build-arg VERSION=ci -t paymux:ci .
+		docker build -f deploy/docker/Dockerfile --build-arg VERSION=ci -t xpay:ci .
 	else
 		echo "docker is not installed or its daemon is not reachable: skipping the image build"
 	fi

@@ -9,7 +9,7 @@
 // file the certifying authority issues. Everything is the standard library
 // plus golang.org/x/crypto/pkcs12 (already part of the module) to open the file.
 //
-// The signer understands the PDFs Paymux renders (fpdf: one classic
+// The signer understands the PDFs xPay renders (fpdf: one classic
 // cross-reference table, a flat page tree). Anything else is refused with an
 // error rather than risk corrupting a document.
 //
@@ -72,7 +72,7 @@ func New(p12 []byte, password string, now func() time.Time) (*Signer, error) {
 	case err != nil:
 		var ni pkcs12.NotImplementedError
 		if errors.As(err, &ni) {
-			return nil, fmt.Errorf("pades: this PKCS#12 file uses an encryption Paymux cannot read (%v); export it again with the legacy 3DES algorithms, for example: openssl pkcs12 -export -legacy -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1", ni)
+			return nil, fmt.Errorf("pades: this PKCS#12 file uses an encryption xPay cannot read (%v); export it again with the legacy 3DES algorithms, for example: openssl pkcs12 -export -legacy -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1", ni)
 		}
 		return nil, fmt.Errorf("pades: reading the PKCS#12 file: %w", err)
 	}
@@ -140,7 +140,7 @@ func (s *Signer) Info() Info {
 
 // Sign returns pdf with a signature appended. The input must be a PDF with one
 // classic cross-reference table, no AcroForm and no annotations on its first
-// page, which is what Paymux renders.
+// page, which is what xPay renders.
 func (s *Signer) Sign(pdf []byte) ([]byte, error) {
 	doc, err := parse(pdf)
 	if err != nil {

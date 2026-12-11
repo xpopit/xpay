@@ -6,11 +6,11 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/invoice/einvoice"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/invoice/einvoice"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // E-invoice (offline mode): download the JSON for the Invoice Registration

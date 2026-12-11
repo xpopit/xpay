@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 const (
@@ -111,7 +111,7 @@ func sessionJSON(id, ref, status, payStatus string, pi any) map[string]any {
 
 func intentJSON(id, status, ref string, charge any) map[string]any {
 	return map[string]any{"id": id, "object": "payment_intent", "status": status, "amount": 49900, "currency": "inr", "created": nowUnix - 60,
-		"metadata": map[string]string{"paymux_ref": ref}, "latest_charge": charge}
+		"metadata": map[string]string{"xpay_ref": ref}, "latest_charge": charge}
 }
 
 func chargeJSON(method string, refunded int64) map[string]any {

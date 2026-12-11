@@ -8,16 +8,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/disputes"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/inbound"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/payouts"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/disputes"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/inbound"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/payouts"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // JobPoll is the scheduled poller job.
@@ -74,7 +74,7 @@ func (s *Service) Register(q *jobs.Queue) error {
 // provider's truth through the connector and applies that. Only verified
 // events, and event types the provider never signs (fetch_only), get here: an
 // event whose signature fails is kept as evidence and never processed.
-// Objects Paymux does not know are recorded, not guessed.
+// Objects xPay does not know are recorded, not guessed.
 func (s *Service) ProcessProviderEvent(ctx context.Context, payload json.RawMessage) error {
 	var jp inbound.JobPayload
 	if err := json.Unmarshal(payload, &jp); err != nil {
@@ -386,7 +386,7 @@ func (s *Service) syncRefund(ctx context.Context, refundID, providerRefundID str
 }
 
 // ErrNotOurs means the provider returned an object that does not match the
-// Paymux object it was fetched for.
+// xPay object it was fetched for.
 var ErrNotOurs = errors.New("checkout: the provider's object does not match ours")
 
 // refundIsOurs checks that a refund fetched from the provider is the refund r:

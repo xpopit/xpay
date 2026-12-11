@@ -29,7 +29,7 @@ type Attempt struct {
 	FinishBy time.Time
 }
 
-// ProviderPaymentAttempt is one provider-side payment made against a Paymux
+// ProviderPaymentAttempt is one provider-side payment made against a xPay
 // checkout attempt. Providers such as Razorpay can accept a successful retry
 // on the same order after an earlier payment failed.
 type ProviderPaymentAttempt struct {
@@ -136,7 +136,7 @@ func ListAttemptsForPayments(ctx context.Context, q Queryer, paymentIDs []string
 }
 
 // CountProviderPaymentAttemptsForPayments returns the number of distinct
-// provider-side payment tries attached to each Paymux payment. One Paymux
+// provider-side payment tries attached to each xPay payment. One xPay
 // checkout attempt can contain several provider tries when a customer retries
 // a failed payment on the same provider order.
 func CountProviderPaymentAttemptsForPayments(ctx context.Context, q Queryer, paymentIDs []string) (map[string]int, error) {
@@ -168,7 +168,7 @@ func CountProviderPaymentAttemptsForPayments(ctx context.Context, q Queryer, pay
 }
 
 // UpsertProviderPaymentAttempt records the latest known state of one provider
-// payment without changing the Paymux attempt or its ledger effects. A try stays
+// payment without changing the xPay attempt or its ledger effects. A try stays
 // with the attempt it first belonged to, and a finished try doesn't reopen. It
 // keeps the earliest time known: one with no provider time is dated when first
 // seen, which a later event or fetch can only improve on.
@@ -233,7 +233,7 @@ func HasTryOfProviderPayment(ctx context.Context, q Queryer, accountID, provider
 	return n > 0, err
 }
 
-// ListProviderPaymentAttempts returns every provider-side payment of a Paymux
+// ListProviderPaymentAttempts returns every provider-side payment of a xPay
 // payment, oldest first.
 func ListProviderPaymentAttempts(ctx context.Context, q Queryer, paymentID string) ([]ProviderPaymentAttempt, error) {
 	rows, err := q.QueryContext(ctx, `SELECT p.provider_account_id, p.provider_payment_id, p.attempt_id,

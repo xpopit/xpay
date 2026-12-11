@@ -9,19 +9,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func eachHold(t *testing.T, fn func(t *testing.T, e *env)) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		e := newEnvWith(t, db, fakeconn.RegisterHold("hold"), true)
-		// Paymux decides held payments only on accounts set to hold them all.
+		// xPay decides held payments only on accounts set to hold them all.
 		if err := db.Write(context.Background(), func(tx store.Tx) error {
 			for _, id := range []string{e.pa1, e.pa2} {
 				if err := store.SetProviderAccountHold(context.Background(), tx, id, true, time.Now()); err != nil {
@@ -67,7 +67,7 @@ func (e *env) alertKinds() []string {
 	return out
 }
 
-func TestHoldCleanPaymentIsCapturedByPaymux(t *testing.T) {
+func TestHoldCleanPaymentIsCapturedByxPay(t *testing.T) {
 	eachHold(t, func(t *testing.T, e *env) {
 		p, st := e.authorizedPayment("pay_1", e.clk.Now().Add(48*time.Hour))
 		if err := e.sync(st); err != nil {
@@ -147,7 +147,7 @@ func TestHoldRefusedCaptureGoesToReview(t *testing.T) {
 }
 
 // An authorized payment with no capture deadline is no hold (a Whop crypto
-// payment waiting for its coins): Paymux leaves it to the provider.
+// payment waiting for its coins): xPay leaves it to the provider.
 func TestHoldAuthorizedWithoutDeadlineIsNotCaptured(t *testing.T) {
 	eachHold(t, func(t *testing.T, e *env) {
 		p, st := startedAttempt(e.t, e)
@@ -166,7 +166,7 @@ func TestHoldAuthorizedWithoutDeadlineIsNotCaptured(t *testing.T) {
 	})
 }
 
-// flaggedHold has a blocked customer's payment authorized: Paymux holds it.
+// flaggedHold has a blocked customer's payment authorized: xPay holds it.
 func (e *env) flaggedHold(payID string, captureBy time.Time) (store.Payment, checkout.Started) {
 	e.t.Helper()
 	p, st := startedAttempt(e.t, e)
@@ -409,7 +409,7 @@ func TestHoldDriftRaisesAnAlertOnce(t *testing.T) {
 			}
 			return n
 		}
-		// Start from the default: Paymux wants no holding on either account.
+		// Start from the default: xPay wants no holding on either account.
 		if err := e.db.Write(ctx, func(tx store.Tx) error {
 			for _, id := range []string{e.pa1, e.pa2} {
 				if err := store.SetProviderAccountHold(ctx, tx, id, false, time.Now()); err != nil {
@@ -420,7 +420,7 @@ func TestHoldDriftRaisesAnAlertOnce(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		// Paymux wants no holding and the provider holds: drift.
+		// xPay wants no holding and the provider holds: drift.
 		e.fake.Holds(func(h *fakeconn.HoldState) { h.Hold = connector.HoldState{On: true, Detail: "rule_9"} })
 		for range 2 {
 			if err := e.flow.CheckHoldDrift(ctx); err != nil {
@@ -430,7 +430,7 @@ func TestHoldDriftRaisesAnAlertOnce(t *testing.T) {
 		if drift() != 2 { // both accounts of the fake provider differ, once each
 			t.Fatalf("drift alerts %d, want 1 per account for a standing difference", drift())
 		}
-		// Turning it on through Paymux records the wish: no difference now.
+		// Turning it on through xPay records the wish: no difference now.
 		st, err := e.flow.SetAccountHold(ctx, audit.System, e.pa1, true)
 		if err != nil || !st.On {
 			t.Fatalf("SetAccountHold: %+v %v", st, err)

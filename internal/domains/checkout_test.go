@@ -25,7 +25,7 @@ func TestCheckoutHostServesOnlyCustomerRoutes(t *testing.T) {
 			t.Errorf("%s: %d %q", p, w.Code, w.Body.String())
 		}
 	}
-	for _, p := range []string{"/dashboard/", "/v1/payments", "/hooks/pa_1", "/setup", "/docs", "/", "/payx", "/.well-known/paymux/tok", "/favicon.ico"} {
+	for _, p := range []string{"/dashboard/", "/v1/payments", "/hooks/pa_1", "/setup", "/docs", "/", "/payx", "/.well-known/xpay/tok", "/favicon.ico"} {
 		if w := do(r, "checkout.example.com:443", p); w.Code != 404 {
 			t.Errorf("%s on the checkout host: got %d, want 404", p, w.Code)
 		}

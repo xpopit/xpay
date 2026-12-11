@@ -28,7 +28,7 @@ or hard to exploit), Low (hardening).
 | F14 | Zoho refunds carry no provider-side idempotency key | Medium | Mitigated, residual risk documented |
 | F15 | Whop `FetchRefund` is synthetic (cumulative refunded amount) | Low | Accepted, mitigated |
 | F16 | Outbound: a webhook endpoint could be created for an app that does not exist, or for another org's app | Low | Fixed |
-| F17 | A remote connector that is merchant of record could not be seen by invoicing, so Paymux issued a second tax invoice | Medium | Fixed |
+| F17 | A remote connector that is merchant of record could not be seen by invoicing, so xPay issued a second tax invoice | Medium | Fixed |
 | F18 | Tax-exclusive pricing: the invoice total could exceed what was received | Medium | Fixed (the core charges taxable + GST) |
 | F19 | The buyer's country was never kept, so a foreign buyer paying in rupees was invoiced as an Indian consumer | Medium | Fixed |
 
@@ -153,7 +153,7 @@ tests all go through it.
 Invoicing decided "this connector sells as merchant of record, so issue no
 invoice" from the connector's registry entry. A `remote` connector learns that
 by discovery, so its registry entry cannot say, and a remote MoR connector would
-have had a Paymux invoice issued on top of the provider's. `CreateAccount` now
+have had a xPay invoice issued on top of the provider's. `CreateAccount` now
 reads the live connector's `Info` (it already builds the connector, which is what
 probes `GET /info`) and stores `merchant_of_record` on the account (migration
 0018); invoicing reads the account.
@@ -272,7 +272,7 @@ echoes the file or the password; the sealed blob is bound to its tax entity
 | F20 | A payment's `allowed_connectors` and `country` were checked when it was created but not kept: the pay page, a retry and a fallback routed again without them, so money could reach a provider the app had excluded | High | Fixed: both stored on the payment (migration 0019) and used for every routing decision |
 | F21 | A card payment completed at the provider whose return and webhook never arrived (a PayU response handler timeout) was never looked at again, and could be expired or failed as unpaid | High | Fixed: polling starts with the checkout (2 minutes, backing off, through the checkout's expiry plus an hour); expiring a payment asks the provider first and a success wins; reconciliation matches a started checkout by our reference |
 | F22 | The e-invoice portal's `SignedQRCode` signature was never verified, so any well-formed token naming the right IRN was accepted | Medium | Fixed with a strict verifier (`internal/invoice/irp`): alg exactly RS256 (no `none`, no HMAC under the public key), the token's `kid` / `x5t` must name a configured key, no embedded or referenced keys (`jwk`, `jku`, `x5u`), key of 2048 bits or more. Active once `einvoice_irp_keys` is set; **no key is shipped** (see below) |
-| F23 | OAuth Connect (Zoho) is a new route that stores a credential from a redirect | Design | The `state` is random, hashed at rest, single use, ten minutes, bound to the session user and the account; the callback needs `provider_account.manage`; the data centre it names is looked up in Zoho's own list, so an `accounts-server` parameter can never make Paymux call another host; tokens and the client secret are sealed and never logged, rendered or audited; the page rendered from a failed callback no longer carries the code in its forms |
+| F23 | OAuth Connect (Zoho) is a new route that stores a credential from a redirect | Design | The `state` is random, hashed at rest, single use, ten minutes, bound to the session user and the account; the callback needs `provider_account.manage`; the data centre it names is looked up in Zoho's own list, so an `accounts-server` parameter can never make xPay call another host; tokens and the client secret are sealed and never logged, rendered or audited; the page rendered from a failed callback no longer carries the code in its forms |
 | F24 | A proration credit could take a renewal below the provider's minimum charge, and a small prorated extra charge was attempted on its own | Low | Fixed: `Info.MinChargeMinor`, credit carried forward, small charge folded into the next renewal |
 | F25 | A verification debit that the provider was *believed* to reverse was never checked | Low | Fixed: a 72-hour check refunds it explicitly if the provider still shows it unrefunded (`verification_debit_fallback`), idempotent and never on top of another refund |
 
@@ -351,12 +351,12 @@ the same redacted rows; its endpoint is operator-configured and may be private,
 so it has no address guard.
 
 Availability: rows go through a bounded queue and are inserted in batches by one
-goroutine; a full queue drops rows and counts them (`paymux_logs_dropped_total`
+goroutine; a full queue drops rows and counts them (`xpay_logs_dropped_total`
 and a periodic line on stdout); a failed write is reported on stdout only and is
 never itself logged to the table, so logging cannot recurse. On SQLite the table
 lives in its own file, `<data>/logs.db`, so a log write never takes the main
 database's write lock (tested with a long main write transaction); the file can
-be deleted at any time and is left out of `paymux backup`.
+be deleted at any time and is left out of `xpay backup`.
 
 ## Fifth batch: the external audit of October 2026
 
@@ -389,7 +389,7 @@ paragraph under the same headings; the numbers continue from F28.
 | F47 | Log flooding: every rejected `/v1` or `/hooks` request became a row, so one source could fill the table and the disk, and the caps were applied only by the hourly job | Medium | Fixed: one row per source, route and status a minute (30 per route and status from all sources), the next row carries a `suppressed` count; caps on rows and size (`log_max_mb`) are applied as rows arrive |
 | F48 | JavaScript hooks had a time limit but no memory or output limit: `'x'.repeat(1 << 30)` or a growing array took gigabytes | Medium | Fixed: a per-call memory ceiling (128 MiB of live heap, checked every millisecond), one-step allocators (`repeat`, `padStart`, `padEnd`, `fill`, `join`, `concat`, `Array.from`, `apply`) refuse huge sizes, console and routing output are capped; fails closed |
 | F49 | The on-demand TLS "ask" approved every domain the hub knew, including pending ones, so adding names in the dashboard could use up the certificate authority's rate limits | Low | Fixed: verified domains, and pending ones only while their A or AAAA record already points at the hub |
-| F50 | There was no way to rotate the master key | Design | Added: `PAYMUX_MASTER_KEY_OLD` / `_FILE`, `paymux secrets reseal` (one transaction, idempotent, refuses if any value cannot be opened) and a runbook procedure; every sealed column is listed in one place and a test fails if the schema gets one that is not |
+| F50 | There was no way to rotate the master key | Design | Added: `XPAY_MASTER_KEY_OLD` / `_FILE`, `xpay secrets reseal` (one transaction, idempotent, refuses if any value cannot be opened) and a runbook procedure; every sealed column is listed in one place and a test fails if the schema gets one that is not |
 | F51 | Third-party GitHub Actions were referenced by tag, which their owners can move | Low | Fixed: pinned to commit SHAs with the tag in a comment; a test fails on an unpinned `uses:` |
 | F52 | "Remember me" (a 30 day sign-in) makes a stolen session cookie useful for much longer | Design | Added with limits on the window rather than none: off by default and switchable off (`session_remember_days` = 0); 30 days absolute from sign-in and 30 days idle, never extended by use; it never replaces the password and authenticator code at sign-in (the choice is signed into the login ticket and the SSO state, not read at the second step); every session is revoked at once by disabling the user, a password change, a 2FA reset, a new enrolment code or an admin's sign-out everywhere; users see and end their own sessions (created, last seen, kind, network prefix, device); sensitive actions (keys, roles, users, enrolment codes, provider accounts) need a password and code confirmation when the last full sign-in is over 12 hours old; sign-ins and revocations are audited. Residual: a cookie stolen within its window works until it is revoked, and the sensitive actions above are the only ones behind the re-confirmation |
 | F53 | Subscriptions never collected the buyer's billing details: a subscription whose app sent no `customer.billing` was invoiced, first and every renewal, as a sale in the supplier's State (CGST+SGST, `pos_defaulted`), including for buyers abroad paying in dollars (seen live with a Stripe subscription) | Medium (wrong GST) | Fixed: the hosted `/s/{id}` page shows the pay page's billing form (one shared package) before anything is created at the provider; the details are stored on the customer and used by every invoice; dollar and other non-rupee buyers of unknown country are asked for it on the pay page too; an unknown country still defaults to domestic with the flag and an alert, never to an export |
@@ -409,7 +409,7 @@ paragraph under the same headings; the numbers continue from F28.
   sign-in. After an admin allows a password account, the next sign-in with that address binds it and the permission
   is spent.
 - **F41.** An upgrade leaves users who have not enrolled without a code; an admin issues one from the Users page or
-  with `paymux user reset-2fa`.
+  with `xpay user reset-2fa`.
 - **F45 to F47.** Redaction is a backstop, not a guarantee: a secret in a format nothing knows, in a field with no
   secret-like name and not configured anywhere, would stay (see the fourth batch).
 - **F48.** The memory figure is the process's heap, not the script's, so it is an approximation under heavy load.
@@ -419,7 +419,7 @@ paragraph under the same headings; the numbers continue from F28.
   The PIN is encrypted rather than hashed, so anyone holding the master key can read it. In a group chat everyone can
   see a PIN until the bot deletes it, it may stay in phone notifications, and everyone sees each sign-in's email and IP
   address. Anyone in the chat who knows a user's PIN can approve that user's sign-in. If the bot stops working, users
-  with a PIN are locked out until it is fixed or `paymux user remove-pin` is run. If the bot cannot delete a reply,
+  with a PIN are locked out until it is fixed or `xpay user remove-pin` is run. If the bot cannot delete a reply,
   the sign-in still succeeds and the PIN stays in the chat, with a warning logged.
 
 ### Reviewed, not issues (fifth batch)
@@ -436,7 +436,7 @@ paragraph under the same headings; the numbers continue from F28.
 - The duplicate-refund ledger entry keeps the kind `refund` (a new kind would need a table rebuild for the CHECK
   constraint); the duplicate is tracked by the flag, the event and the refund row.
 - Per-account sign-in counters, the single-use link hold and the log throttle are in memory per process.
-- On SQLite `paymux secrets reseal` needs the hub stopped (the data directory is locked); on PostgreSQL it can run
+- On SQLite `xpay secrets reseal` needs the hub stopped (the data directory is locked); on PostgreSQL it can run
   beside the hub and stops without changes if a value changes under it.
 
 ## Connector-side findings from the 2026-10 audit
@@ -444,7 +444,7 @@ paragraph under the same headings; the numbers continue from F28.
 Found by an independent auditor; the numbering of the core and dashboard findings
 is kept elsewhere. Each has a failing test that was written first.
 
-- **L3, an unsigned PayU mandate notice made Paymux call PayU while answering the
+- **L3, an unsigned PayU mandate notice made xPay call PayU while answering the
   webhook** (Low): the inbound handler asked `ParseWebhook` for the event id, and
   for an unsigned e-NACH notice that read the mandate back from PayU, so a flood of
   forged notices used up the account's PayU rate limit. Fixed: new optional
@@ -470,7 +470,7 @@ is kept elsewhere. Each has a failing test that was written first.
 - **Two SSRF guards that disagreed** (info): `internal/outbound` missed the rest of
   0/8, the documentation ranges, 198.18/15, 240/4, NAT64 and 6to4. Both now use
   `connector.IsPrivateIP`, which covers every special-purpose range (table test),
-  including IPv4-mapped IPv6. `PAYMUX_ALLOW_PRIVATE_WEBHOOKS` still skips the guard
+  including IPv4-mapped IPv6. `XPAY_ALLOW_PRIVATE_WEBHOOKS` still skips the guard
   for deliveries.
 - **`allow_insecure` on a live remote account** (info): it switched off the
   private-address guard. Now refused for live accounts on create and update, and

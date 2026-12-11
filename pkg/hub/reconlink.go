@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/subscriptions"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/subscriptions"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
-// knownSubscription tells reconciliation whether Paymux has a provider's
+// knownSubscription tells reconciliation whether xPay has a provider's
 // subscription (of one provider account).
 func knownSubscription(db *store.DB) func(ctx context.Context, accountID, providerSubscriptionID string) bool {
 	return func(ctx context.Context, accountID, providerSubscriptionID string) bool {

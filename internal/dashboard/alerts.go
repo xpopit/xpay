@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/velixio/paymux/internal/alertcenter"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/alertcenter"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/store"
 )
 
-// The alerts center: every alert Paymux raises (the ones also sent by email
+// The alerts center: every alert xPay raises (the ones also sent by email
 // and webhook) with a way to acknowledge it.
 
 type alertRow struct {

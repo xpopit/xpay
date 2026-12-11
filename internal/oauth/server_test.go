@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var (
@@ -55,7 +55,7 @@ type env struct {
 func newEnv(t *testing.T, db *store.DB) *env {
 	t.Helper()
 	e := &env{t: t, db: db, alerts: &alertRec{}, now: t0, active: true}
-	if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "Paymux", t0) }); err != nil {
+	if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "xPay", t0) }); err != nil {
 		t.Fatal(err)
 	}
 	var err error

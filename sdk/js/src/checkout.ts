@@ -14,7 +14,7 @@ export type CheckoutResult =
   | { status: "complete"; paymentId: string; paymentStatus: string };
 
 export interface CheckoutOptions {
-  /** The customer checkout_url returned by the Paymux backend API. */
+  /** The customer checkout_url returned by the xPay backend API. */
   checkoutUrl: string;
   /** Start another provider attempt instead of reusing an open one. */
   fresh?: boolean;
@@ -104,7 +104,7 @@ export function parseCheckoutURL(raw: string, pageURL?: string): ParsedCheckout 
   const match = url.pathname.match(/^\/pay\/([^/]+)$/);
   const token = url.searchParams.get("t") ?? "";
   if (!match || !token) {
-    throw new CheckoutError("invalid_checkout_url", "The checkout URL is not a Paymux payment session.");
+    throw new CheckoutError("invalid_checkout_url", "The checkout URL is not a xPay payment session.");
   }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
   if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) {
@@ -124,7 +124,7 @@ class CheckoutUI {
   constructor(private readonly doc: Document, nonce?: string) {
     this.previousFocus = doc.activeElement;
     this.host = doc.createElement("div");
-    this.host.setAttribute("data-paymux-checkout", "");
+    this.host.setAttribute("data-xpay-checkout", "");
     this.shadow = this.host.attachShadow({ mode: "closed" });
     const style = doc.createElement("style");
     if (nonce) style.nonce = nonce;
@@ -265,7 +265,7 @@ async function requestAction(parsed: ParsedCheckout, options: CheckoutOptions, b
   const fetcher = options.fetch ?? globalThis.fetch;
   const response = await fetcher(parsed.endpoint, {
     method: "POST", mode: "cors", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", signal: options.signal,
-    headers: { "Content-Type": "application/json", "Paymux-Checkout-Token": parsed.token },
+    headers: { "Content-Type": "application/json", "xPay-Checkout-Token": parsed.token },
     body: JSON.stringify({ fresh: options.fresh === true, ...(billing ? { billing } : {}) }),
   });
   const value = await response.json().catch(() => null) as ActionResponse & { error?: { type?: string; message?: string; request_id?: string } } | null;
@@ -318,9 +318,9 @@ async function openProvider(win: Window, doc: Document, launcher: string, action
     return new Promise((resolve) => {
       const priorModal = typeof providerOptions.modal === "object" && providerOptions.modal ? providerOptions.modal : {};
       providerOptions.modal = { ...priorModal, ondismiss: () => { priorModal.ondismiss?.(); resolve("dismissed"); } };
-      // Merchant-embedded checkout stays on the merchant origin. A Paymux
+      // Merchant-embedded checkout stays on the merchant origin. A xPay
       // callback is for the hosted checkout page; passing it here makes Razorpay
-      // submit a cross-origin form and exposes the Paymux URL in browser tools.
+      // submit a cross-origin form and exposes the xPay URL in browser tools.
       delete providerOptions.callback_url;
       delete providerOptions.redirect;
       const priorHandler = typeof providerOptions.handler === "function" ? providerOptions.handler : undefined;
@@ -390,7 +390,7 @@ export async function checkout(options: CheckoutOptions): Promise<CheckoutResult
         continue;
       }
       const action = response.action;
-      if (response.kind !== "checkout" || !action) throw new CheckoutError("invalid_response", "Paymux returned an invalid checkout action.");
+      if (response.kind !== "checkout" || !action) throw new CheckoutError("invalid_response", "xPay returned an invalid checkout action.");
       ui?.loading("Connecting to the payment provider…");
       if (action.kind === "redirect") {
         const url = safeProviderURL(action.url, "redirect"); emit({ type: "redirecting", url }); ui?.destroy(); win.location.assign(url);
@@ -412,7 +412,7 @@ export async function checkout(options: CheckoutOptions): Promise<CheckoutResult
         if (status === "dismissed") emit({ type: "dismissed" });
         return { status, paymentId: response.payment_id };
       }
-      throw new CheckoutError("invalid_action", "Paymux returned an unsupported checkout action.");
+      throw new CheckoutError("invalid_action", "xPay returned an unsupported checkout action.");
     }
   } finally { ui?.destroy(); }
 }
@@ -449,7 +449,7 @@ export async function executeCheckout(response: ActionResponse, options: Execute
 	throw new CheckoutError("invalid_action", "The merchant backend returned an unsupported checkout action.");
 }
 
-export class PaymuxCheckout {
+export class xPayCheckout {
   constructor(private readonly options: CheckoutOptions) {}
   open(): Promise<CheckoutResult> { return checkout(this.options); }
 }

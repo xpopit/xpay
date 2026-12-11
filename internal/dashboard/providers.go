@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type connOpt struct{ Name, Display string }
@@ -132,7 +132,7 @@ type provForm struct {
 	Inbound                                            []providerEventView
 	// Hold* describe the "hold every payment" control of a connector that can
 	// hold payments: whether it is on at the provider, what the provider
-	// reported, what Paymux wants, and whether the two differ.
+	// reported, what xPay wants, and whether the two differ.
 	HoldAvailable, HoldOn, HoldWanted, HoldDrift bool
 	HoldDetail, HoldError                        string
 	// MoRSwitch shows the "not merchant of record" switch, which only a
@@ -694,7 +694,7 @@ func (d *Dashboard) providerTest(w http.ResponseWriter, r *http.Request, s *sess
 	d.renderProvider(w, r, s, http.StatusOK, "", res.Message, res.OK, nil)
 }
 
-// providerHold turns "hold every payment for Paymux review" on or off at the
+// providerHold turns "hold every payment for xPay review" on or off at the
 // provider and remembers the wish, so a change made at the provider is noticed.
 func (d *Dashboard) providerHold(w http.ResponseWriter, r *http.Request, s *session) {
 	pa, _, ok := d.loadProvider(w, r, s)
@@ -722,7 +722,7 @@ func (d *Dashboard) providerHold(w http.ResponseWriter, r *http.Request, s *sess
 }
 
 // providerMoR sets whether the provider is not merchant of record on this
-// account, so Paymux issues GST invoices for its payments.
+// account, so xPay issues GST invoices for its payments.
 func (d *Dashboard) providerMoR(w http.ResponseWriter, r *http.Request, s *session) {
 	pa, scope, ok := d.loadProvider(w, r, s)
 	if !ok {

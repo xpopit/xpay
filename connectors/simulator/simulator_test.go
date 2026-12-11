@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 var ctx = context.Background()
 
-// harness is a simulator with a fake Paymux behind it: a server that collects
+// harness is a simulator with a fake xPay behind it: a server that collects
 // the signed webhooks the simulator sends.
 type harness struct {
 	t   *testing.T
@@ -26,7 +26,7 @@ type harness struct {
 	srv *httptest.Server
 	c   *conn
 	// verifier is a second connector instance on the same store, standing in for
-	// the one Paymux builds when the webhook arrives.
+	// the one xPay builds when the webhook arrives.
 	verifier connector.Connector
 
 	mu    sync.Mutex
@@ -144,7 +144,7 @@ func TestHostedPageFlowSucceed(t *testing.T) {
 	if got.Status != connector.PaymentSucceeded || got.ProviderPaymentID == "" || got.Fee != 998 || got.Tax != 180 || got.Method != "simulated" {
 		t.Errorf("fetched %+v", got)
 	}
-	// Found by every id Paymux may hold.
+	// Found by every id xPay may hold.
 	for _, ref := range []connector.PaymentRef{{ProviderOrderID: "sim_ord_ref_a"}, {ProviderPaymentID: got.ProviderPaymentID}} {
 		if s, err := h.c.FetchPayment(ctx, ref); err != nil || s.ProviderPaymentID != got.ProviderPaymentID {
 			t.Errorf("fetch by %+v: %+v %v", ref, s, err)
@@ -643,7 +643,7 @@ func TestConfigAndInfo(t *testing.T) {
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
-func TestProviderRefundsAreMadeBehindPaymuxsBack(t *testing.T) {
+func TestProviderRefundsAreMadeBehindxPaysBack(t *testing.T) {
 	h := newHarness(t, `{}`)
 	h.checkout("ref_pr", 10000)
 	_ = h.c.Decide(ctx, "ref_pr", ActionSucceed, 0)

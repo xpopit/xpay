@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func runIn(dir string, args ...string) (int, string, string) {

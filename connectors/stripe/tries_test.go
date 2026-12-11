@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func parsedFailure(t *testing.T) connector.Notification {

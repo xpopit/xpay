@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Cover every Go package, including execution through integration tests.
-# Set PAYMUX_TEST_POSTGRES_URL to include PostgreSQL paths. Nothing is excluded.
+# Set XPAY_TEST_POSTGRES_URL to include PostgreSQL paths. Nothing is excluded.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-minimum="${PAYMUX_COVERAGE_MIN:-100}"
+minimum="${XPAY_COVERAGE_MIN:-100}"
 if ! awk -v value="$minimum" 'BEGIN { exit !(value ~ /^[0-9]+([.][0-9]+)?$/ && value >= 0 && value <= 100) }'; then
-  echo "PAYMUX_COVERAGE_MIN must be a number between 0 and 100" >&2
+  echo "XPAY_COVERAGE_MIN must be a number between 0 and 100" >&2
   exit 2
 fi
 mkdir -p coverage/go

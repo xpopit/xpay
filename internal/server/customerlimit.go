@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/clientip"
+	"github.com/xpopit/xpay/internal/clientip"
 )
 
 // customerBurst is how many requests one address may make at once on one

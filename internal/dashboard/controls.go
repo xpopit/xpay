@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/internal/settings"
+	"github.com/xpopit/xpay/internal/settings"
 )
 
 // describe turns a resolved setting into a row with the control that suits

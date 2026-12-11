@@ -52,14 +52,14 @@ type grant struct {
 	nonce, challenge, redirectTo string
 }
 
-// New starts an IdP for the client "paymux" with the secret "client-secret".
+// New starts an IdP for the client "xpay" with the secret "client-secret".
 func New(t testing.TB) *IdP {
 	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &IdP{ClientID: "paymux", ClientSecret: "client-secret", Key: key, KID: "key-1", Now: time.Now, codes: map[string]grant{}}
+	p := &IdP{ClientID: "xpay", ClientSecret: "client-secret", Key: key, KID: "key-1", Now: time.Now, codes: map[string]grant{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/openid-configuration", p.discovery)
 	mux.HandleFunc("/jwks", p.jwks)

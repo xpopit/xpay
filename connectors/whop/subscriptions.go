@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Recurring billing through Whop memberships (provider_managed). Whop is the
-// merchant of record: it charges, retries and tells the customer; Paymux
+// merchant of record: it charges, retries and tells the customer; xPay
 // creates the checkout, mirrors the membership from webhooks and cancels it.
 // Renewal payments arrive as payment.succeeded webhooks and are reported as
 // subscription notifications carrying the payment.

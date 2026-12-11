@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // The built-in roles. Custom roles live in the roles table.

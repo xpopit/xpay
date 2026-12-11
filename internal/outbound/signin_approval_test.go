@@ -8,11 +8,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/outbound/telegramtest"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/outbound/telegramtest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 const signinBotToken = "123456:ABC_def-789"
@@ -72,10 +72,10 @@ func TestCheckSigninApprovalChannel(t *testing.T) {
 		want  string
 	}{
 		{"channel off", func(h *signinHarness) { h.channel("-100123", false, "") }, "Turn on the live Telegram channel in Settings first."},
-		{"webhook set", func(h *signinHarness) { h.tg.SetWebhook("https://example.com/hook") }, "This bot has a webhook set. Remove it so Paymux can read replies."},
+		{"webhook set", func(h *signinHarness) { h.tg.SetWebhook("https://example.com/hook") }, "This bot has a webhook set. Remove it so xPay can read replies."},
 		{"a channel", func(h *signinHarness) { h.tg.SetChat(-100123, "channel") }, "Channels can't be used, because they have no normal replies. Use a private chat or a group."},
 		{"group without delete rights", func(h *signinHarness) { h.tg.SetBotCanDelete(false) }, "Make the bot an admin of this group with permission to delete messages."},
-		{"bad token", func(h *signinHarness) { h.tg.Fail("getChat", http.StatusUnauthorized) }, "Paymux could not reach the Telegram chat. Check the bot token and chat id in Settings."},
+		{"bad token", func(h *signinHarness) { h.tg.Fail("getChat", http.StatusUnauthorized) }, "xPay could not reach the Telegram chat. Check the bot token and chat id in Settings."},
 		{"private chat", func(h *signinHarness) { h.tg.SetChat(42, "private"); h.tg.SetBotCanDelete(false) }, ""},
 		{"group with delete rights", func(h *signinHarness) {}, ""},
 	} {

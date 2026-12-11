@@ -15,12 +15,12 @@ func TestInstallScriptVerifiesTheSigstoreBundle(t *testing.T) {
 		f.files[dir+"SHA256SUMS.sigstore.json"] = []byte(`{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json"}`)
 	}
 	bin, argsFile := fakeCosignShim(t, 0)
-	r := runInstall(t, f, "PAYMUX_COSIGN="+bin, "PAYMUX_REQUIRE_SIGNATURE=1")
+	r := runInstall(t, f, "XPAY_COSIGN="+bin, "XPAY_REQUIRE_SIGNATURE=1")
 	if r.err != nil || !r.installed(t) {
 		t.Fatalf("verified install failed: %v %q", r.err, r.errs)
 	}
 	args, _ := os.ReadFile(argsFile)
-	for _, want := range []string{"verify-blob", "--bundle ", "--new-bundle-format", `--certificate-identity-regexp ^https://github\.com/velixio/paymux/\.github/workflows/release\.yml@refs/tags/v[^/]+$`,
+	for _, want := range []string{"verify-blob", "--bundle ", "--new-bundle-format", `--certificate-identity-regexp ^https://github\.com/xpopit/xpay/\.github/workflows/release\.yml@refs/tags/v[^/]+$`,
 		"--certificate-oidc-issuer https://token.actions.githubusercontent.com"} {
 		if !strings.Contains(string(args), want) {
 			t.Errorf("cosign args lack %q: %s", want, args)
@@ -35,7 +35,7 @@ func TestInstallScriptVerifiesTheSigstoreBundle(t *testing.T) {
 		f.files[dir+"SHA256SUMS.pem"] = []byte("cert")
 	}
 	bin, argsFile = fakeCosignShim(t, 0)
-	if r := runInstall(t, f, "PAYMUX_COSIGN="+bin); r.err != nil {
+	if r := runInstall(t, f, "XPAY_COSIGN="+bin); r.err != nil {
 		t.Fatalf("install with both: %v %q", r.err, r.errs)
 	}
 	if args, _ := os.ReadFile(argsFile); !strings.Contains(string(args), "--bundle ") {
@@ -43,7 +43,7 @@ func TestInstallScriptVerifiesTheSigstoreBundle(t *testing.T) {
 	}
 	// A bundle that does not verify is fatal.
 	bad, _ := fakeCosignShim(t, 1)
-	if r := runInstall(t, f, "PAYMUX_COSIGN="+bad); r.err == nil || r.installed(t) || !strings.Contains(r.errs, "did not verify") {
+	if r := runInstall(t, f, "XPAY_COSIGN="+bad); r.err == nil || r.installed(t) || !strings.Contains(r.errs, "did not verify") {
 		t.Fatalf("bad bundle: err=%v installed=%v stderr=%q", r.err, r.installed(t), r.errs)
 	}
 }

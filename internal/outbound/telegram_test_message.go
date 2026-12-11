@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // TelegramTestScenario is a sample message an operator can send to the chat.

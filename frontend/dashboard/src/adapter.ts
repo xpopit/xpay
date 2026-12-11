@@ -78,7 +78,7 @@ function node(el: Node): ViewNode | null {
 }
 export function parseDashboard(doc: Document, href: string): DashboardPage {
   const main =
-    doc.querySelector(".dash-main") || doc.getElementById("paymux-server-page");
+    doc.querySelector(".dash-main") || doc.getElementById("xpay-server-page");
   if (!main) throw new Error("This page does not contain a xPay workspace.");
   const parseForm = (selector: string) => {
     const el = doc.querySelector(selector);
@@ -86,7 +86,7 @@ export function parseDashboard(doc: Document, href: string): DashboardPage {
   };
   return {
     href,
-    title: doc.title.replace(/ - (?:xPay|Paymux)$/, ""),
+    title: doc.title.replace(/ - (?:xPay|xPay)$/, ""),
     user: doc.querySelector(".dash-head>.muted")?.textContent?.trim() || "",
     mode: doc.querySelector(".modeform .mode")?.textContent?.trim() || "",
     nav: [...doc.querySelectorAll(".dash-nav a")].map((a) => {
@@ -123,11 +123,11 @@ export function parseDashboard(doc: Document, href: string): DashboardPage {
       doc.querySelector('link[href^="/theme/"]')?.getAttribute("href") || null,
     dashboardTheme:
       doc
-        .querySelector("#paymux-react-root")
+        .querySelector("#xpay-react-root")
         ?.getAttribute("data-dashboard-theme") || null,
     dashboardThemeVersion:
       doc
-        .querySelector("#paymux-react-root")
+        .querySelector("#xpay-react-root")
         ?.getAttribute("data-dashboard-theme-version") || null,
   };
 }
@@ -156,7 +156,7 @@ export async function fetchDashboard(
     throw new Error(`The workspace returned ${res.status}. Try again.`);
   const html = await res.text();
   const doc = parseServerHTML(html);
-  if (!doc.getElementById("paymux-server-page"))
+  if (!doc.getElementById("xpay-server-page"))
     throw new Error(`Unable to load workspace (${res.status}).`);
   if (
     res.redirected &&

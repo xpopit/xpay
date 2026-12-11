@@ -12,5 +12,5 @@ docs/*
 !docs/openapi.yaml
 
 **/node_modules
-cmd/paymux-home/dist
+cmd/xpay-home/dist
 web/static/dashboard

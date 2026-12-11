@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // ErrNotFound is returned for unknown documents and for documents outside the

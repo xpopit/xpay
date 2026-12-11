@@ -1,5 +1,5 @@
 // Package demopay is the smallest useful connector: a stand-in for a payment
-// provider that Paymux does not ship with. It sends the customer to a hosted
+// provider that xPay does not ship with. It sends the customer to a hosted
 // page and never confirms a payment. Replace it with a real integration;
 // docs/connectors.md describes the full contract and the conformance kit.
 //
@@ -12,7 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Name is the connector's registry name.

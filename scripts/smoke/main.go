@@ -1,4 +1,4 @@
-// Command smoke drives a running Paymux, from first-run setup to a refund, with
+// Command smoke drives a running xPay, from first-run setup to a refund, with
 // the simulator.
 //
 // It is used by scripts/smoke.sh and needs only the Go standard library. Every
@@ -216,7 +216,7 @@ func str(v any) string { s, _ := v.(string); return s }
 func num(v any) int64 { f, _ := v.(float64); return int64(f) }
 
 func main() {
-	base := flag.String("base", "", "base URL of the running Paymux")
+	base := flag.String("base", "", "base URL of the running xPay")
 	code := flag.String("code", "", "the first-run setup code from the server log")
 	freePort := flag.Bool("free-port", false, "print a free TCP port on 127.0.0.1 and exit")
 	flag.Parse()

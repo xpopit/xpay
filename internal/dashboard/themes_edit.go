@@ -8,10 +8,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 // seedForm is one set of seed colours as the form shows it. An optional seed

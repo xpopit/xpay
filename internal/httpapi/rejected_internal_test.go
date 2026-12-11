@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/redact"
-	"github.com/velixio/paymux/internal/testenv"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/redact"
+	"github.com/xpopit/xpay/internal/testenv"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func answer(t *testing.T, a *API, err error) (int, map[string]any, string) {

@@ -7,16 +7,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/velixio/paymux/internal/domains"
+	"github.com/xpopit/xpay/internal/domains"
 	"net/http"
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/qrcode"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/qrcode"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 type pageLine struct{ Description, SAC, Taxable string }

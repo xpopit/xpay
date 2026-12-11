@@ -1,4 +1,4 @@
-package paymux
+package xpay
 
 import (
 	"bytes"
@@ -47,7 +47,7 @@ type clientConfig struct {
 	userAgent string
 }
 
-// WithBaseURL sets the Paymux hub URL. Plain HTTP is accepted only for a
+// WithBaseURL sets the xPay hub URL. Plain HTTP is accepted only for a
 // loopback address, preventing accidental API-key disclosure over the network.
 func WithBaseURL(raw string) Option {
 	return func(c *clientConfig) error { c.baseURL = raw; return nil }
@@ -57,7 +57,7 @@ func WithBaseURL(raw string) Option {
 func WithHTTPClient(client *http.Client) Option {
 	return func(c *clientConfig) error {
 		if client == nil {
-			return errors.New("paymux: HTTP client is nil")
+			return errors.New("xpay: HTTP client is nil")
 		}
 		c.http = client
 		return nil
@@ -68,7 +68,7 @@ func WithHTTPClient(client *http.Client) Option {
 func WithUserAgent(value string) Option {
 	return func(c *clientConfig) error {
 		if strings.ContainsAny(value, "\r\n") {
-			return errors.New("paymux: invalid user agent")
+			return errors.New("xpay: invalid user agent")
 		}
 		c.userAgent = strings.TrimSpace(value)
 		return nil
@@ -79,15 +79,15 @@ func WithUserAgent(value string) Option {
 // local self-hosted development; production callers should use WithBaseURL.
 func New(apiKey string, options ...Option) (*Client, error) {
 	if strings.TrimSpace(apiKey) == "" {
-		return nil, errors.New("paymux: API key is required")
+		return nil, errors.New("xpay: API key is required")
 	}
 	if strings.ContainsAny(apiKey, "\r\n") {
-		return nil, errors.New("paymux: invalid API key")
+		return nil, errors.New("xpay: invalid API key")
 	}
 	cfg := clientConfig{baseURL: defaultBaseURL, http: &http.Client{Timeout: 30 * time.Second}}
 	for _, option := range options {
 		if option == nil {
-			return nil, errors.New("paymux: nil client option")
+			return nil, errors.New("xpay: nil client option")
 		}
 		if err := option(&cfg); err != nil {
 			return nil, err
@@ -97,7 +97,7 @@ func New(apiKey string, options ...Option) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	ua := "paymux-go/0.2"
+	ua := "xpay-go/0.2"
 	if cfg.userAgent != "" {
 		ua += " " + cfg.userAgent
 	}
@@ -115,16 +115,16 @@ func New(apiKey string, options ...Option) (*Client, error) {
 func parseBaseURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		return nil, errors.New("paymux: base URL must be absolute")
+		return nil, errors.New("xpay: base URL must be absolute")
 	}
 	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return nil, errors.New("paymux: base URL must not contain credentials, query, or fragment")
+		return nil, errors.New("xpay: base URL must not contain credentials, query, or fragment")
 	}
 	if u.Scheme != "https" {
 		host := u.Hostname()
 		ip := net.ParseIP(host)
 		if u.Scheme != "http" || (host != "localhost" && (ip == nil || !ip.IsLoopback())) {
-			return nil, errors.New("paymux: base URL must use HTTPS (HTTP is allowed only on loopback)")
+			return nil, errors.New("xpay: base URL must use HTTPS (HTTP is allowed only on loopback)")
 		}
 	}
 	u.Path = strings.TrimRight(u.Path, "/") + "/"
@@ -140,7 +140,7 @@ type requestConfig struct{ idempotencyKey, buyerIP string }
 func WithIdempotencyKey(key string) RequestOption {
 	return func(c *requestConfig) error {
 		if key == "" || strings.TrimSpace(key) != key || len(key) > 255 || strings.ContainsAny(key, "\r\n") {
-			return errors.New("paymux: idempotency key must be 1-255 non-whitespace-padded characters")
+			return errors.New("xpay: idempotency key must be 1-255 non-whitespace-padded characters")
 		}
 		c.idempotencyKey = key
 		return nil
@@ -148,15 +148,15 @@ func WithIdempotencyKey(key string) RequestOption {
 }
 
 // WithBuyerIP sends the buyer's IP, as your server saw it at your own order
-// page, with Payments.Create. Paymux compares it with the IP the provider saw
+// page, with Payments.Create. xPay compares it with the IP the provider saw
 // pay and holds a mismatch, or a VPN, for review. It is sent as the
-// Paymux-Buyer-IP header, outside the idempotency check, so a retry that adds
+// xPay-Buyer-IP header, outside the idempotency check, so a retry that adds
 // it still replays the first response. Other calls ignore it.
 func WithBuyerIP(ip string) RequestOption {
 	return func(c *requestConfig) error {
 		addr, err := netip.ParseAddr(strings.TrimSpace(ip))
 		if err != nil {
-			return errors.New("paymux: buyer IP must be an IPv4 or IPv6 address")
+			return errors.New("xpay: buyer IP must be an IPv4 or IPv6 address")
 		}
 		c.buyerIP = addr.Unmap().WithZone("").String()
 		return nil
@@ -167,14 +167,14 @@ func mutationOptions(options []RequestOption) (requestConfig, error) {
 	var cfg requestConfig
 	for _, option := range options {
 		if option == nil {
-			return cfg, errors.New("paymux: nil request option")
+			return cfg, errors.New("xpay: nil request option")
 		}
 		if err := option(&cfg); err != nil {
 			return cfg, err
 		}
 	}
 	if cfg.idempotencyKey == "" {
-		return cfg, errors.New("paymux: mutation requires WithIdempotencyKey")
+		return cfg, errors.New("xpay: mutation requires WithIdempotencyKey")
 	}
 	return cfg, nil
 }
@@ -201,9 +201,9 @@ type APIError struct {
 
 func (e *APIError) Error() string {
 	if e.RequestID != "" {
-		return fmt.Sprintf("paymux: HTTP %d %s: %s (request %s)", e.StatusCode, e.Type, e.Message, e.RequestID)
+		return fmt.Sprintf("xpay: HTTP %d %s: %s (request %s)", e.StatusCode, e.Type, e.Message, e.RequestID)
 	}
-	return fmt.Sprintf("paymux: HTTP %d %s: %s", e.StatusCode, e.Type, e.Message)
+	return fmt.Sprintf("xpay: HTTP %d %s: %s", e.StatusCode, e.Type, e.Message)
 }
 
 func (e *APIError) Temporary() bool {
@@ -224,13 +224,13 @@ type errorEnvelope struct {
 
 func (c *Client) doJSON(ctx context.Context, method, path string, query url.Values, body, output any, mutation *requestConfig) error {
 	if ctx == nil {
-		return errors.New("paymux: nil context")
+		return errors.New("xpay: nil context")
 	}
 	var reader io.Reader
 	if body != nil {
 		encoded, err := json.Marshal(body)
 		if err != nil {
-			return fmt.Errorf("paymux: encode request: %w", err)
+			return fmt.Errorf("xpay: encode request: %w", err)
 		}
 		reader = bytes.NewReader(encoded)
 	}
@@ -238,7 +238,7 @@ func (c *Client) doJSON(ctx context.Context, method, path string, query url.Valu
 	u := c.baseURL.ResolveReference(rel)
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), reader)
 	if err != nil {
-		return fmt.Errorf("paymux: create request: %w", err)
+		return fmt.Errorf("xpay: create request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	req.Header.Set("Accept", "application/json")
@@ -249,12 +249,12 @@ func (c *Client) doJSON(ctx context.Context, method, path string, query url.Valu
 	if mutation != nil {
 		req.Header.Set("Idempotency-Key", mutation.idempotencyKey)
 		if mutation.buyerIP != "" && method == http.MethodPost && path == "v1/payments" {
-			req.Header.Set("Paymux-Buyer-IP", mutation.buyerIP)
+			req.Header.Set("xPay-Buyer-IP", mutation.buyerIP)
 		}
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("paymux: request: %w", err)
+		return fmt.Errorf("xpay: request: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -266,7 +266,7 @@ func (c *Client) doJSON(ctx context.Context, method, path string, query url.Valu
 	}
 	dec := json.NewDecoder(io.LimitReader(resp.Body, maxJSONBody+1))
 	if err := dec.Decode(output); err != nil {
-		return fmt.Errorf("paymux: decode response: %w", err)
+		return fmt.Errorf("xpay: decode response: %w", err)
 	}
 	return nil
 }
@@ -304,7 +304,7 @@ func parseRetryAfter(raw string) time.Duration {
 
 func objectPath(collection, id string, suffix ...string) (string, error) {
 	if id == "" || strings.Contains(id, "/") {
-		return "", errors.New("paymux: invalid object ID")
+		return "", errors.New("xpay: invalid object ID")
 	}
 	parts := append([]string{"v1", collection, url.PathEscape(id)}, suffix...)
 	return strings.Join(parts, "/"), nil

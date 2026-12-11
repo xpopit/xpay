@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // A webhook tells the request scope which account and event it is, and the id

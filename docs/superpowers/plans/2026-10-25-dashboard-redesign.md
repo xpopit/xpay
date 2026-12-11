@@ -106,7 +106,7 @@
 - [ ] **Step 2:** Run it. Expected: FAIL (module missing).
 - [ ] **Step 3: Implement `statusTone`.**
   - In `render.tsx`, the status/badge span renders a pill with class `pill pill-${tone}`.
-  - Header gains a sun/moon toggle (`aria-label="Switch to dark theme"` / `"Switch to light theme"`) that writes `paymux-theme`. Reuse the existing `dark` state.
+  - Header gains a sun/moon toggle (`aria-label="Switch to dark theme"` / `"Switch to light theme"`) that writes `xpay-theme`. Reuse the existing `dark` state.
   - Header also gains a permanent `LIVE`/`TEST` badge taken from `page.mode`.
   - The shell element gets a `data-mode` attribute. `.app-shell[data-mode="test"]` draws a 3px top border in `var(--test-mode)`.
 - [ ] **Step 4:** Run tests and typecheck. Expected: PASS.
@@ -134,7 +134,7 @@ export function setPinned(s: TabState, id: string, pinned: boolean): TabState; /
 export function move(s: TabState, id: string, toIndex: number): TabState;
 export function rename(s: TabState, id: string, title: string): TabState;
 export function navigate(s: TabState, id: string, href: string, title: string): TabState; // in-tab navigation
-export function storageKey(user: string, mode: string): string; // `paymux-tabs:${user}:${mode}`
+export function storageKey(user: string, mode: string): string; // `xpay-tabs:${user}:${mode}`
 export function load(storage: Pick<Storage, "getItem"> | null, key: string, now: number): TabState;
 export function save(storage: Pick<Storage, "setItem"> | null, key: string, s: TabState): void;
 ```
@@ -306,7 +306,7 @@ The index is `CREATE INDEX ledger_entries_org_mode_time ON ledger_entries (org_i
   - `TestFirstLedgerAt`: the earliest entry of this org/mode; `false` when there is none.
 - [ ] **Step 2:** Run `go test ./internal/store -run 'LedgerSeries|FirstLedgerAt'`. Expected: FAIL.
 - [ ] **Step 3:** Implement the migrations and functions. The slot expression is integer arithmetic on the BIGINT ms column and works the same on both databases.
-- [ ] **Step 4:** Run tests (SQLite, plus Postgres via `PAYMUX_TEST_POSTGRES_URL`). Expected: PASS.
+- [ ] **Step 4:** Run tests (SQLite, plus Postgres via `XPAY_TEST_POSTGRES_URL`). Expected: PASS.
 - [ ] **Step 5: Benchmark** `BenchmarkLedgerSeriesAllTime`.
   - Seed 1,000,000 entries over 5 years on SQLite, then run all-time daily.
   - Run `go test ./internal/store -run x -bench LedgerSeriesAllTime -benchtime 5x`.
@@ -482,7 +482,7 @@ export function list(storage: Pick<Storage,"getItem">|null, user: string, path: 
 export function add(storage: Pick<Storage,"getItem"|"setItem">|null, user: string, path: string, f: SavedFilter): void; // same name replaces; max 12 per path
 export function remove(storage: Pick<Storage,"getItem"|"setItem">|null, user: string, path: string, name: string): void;
 ```
-Key: `paymux-filters:${user}:${pathname}`. The query string drops `csrf` and empty values.
+Key: `xpay-filters:${user}:${pathname}`. The query string drops `csrf` and empty values.
 
 - [ ] **Step 1: Failing tests:**
   - `add then list`
@@ -517,7 +517,7 @@ Key: `paymux-filters:${user}:${pathname}`. The query string drops `csrf` and emp
 - Modify: `frontend/package.json` (`"test:dashboard": "playwright test --config playwright.dashboard.config.ts"`), `scripts/ci.sh` (run it after `test:home`)
 
 **Setup:**
-- `make build`, then start `bin/paymux` against a temp data dir with `PAYMUX_DEV_SKIP_2FA=true` and a free port.
+- `make build`, then start `bin/xpay` against a temp data dir with `XPAY_DEV_SKIP_2FA=true` and a free port.
 - Seed an owner, an app, payments and ledger rows across 14 months in two currencies, plus one FX rate. Use the existing CLI where it can; otherwise add a test-only Go helper under `internal/devseed`, never reachable from a production flag.
 - Mirror `playwright.home.config.ts` for the `webServer` and browser settings.
 

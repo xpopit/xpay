@@ -1,5 +1,5 @@
 // Package web serves templates and static assets from the embedded defaults
-// overlaid by an optional custom directory (PAYMUX_DATA_DIR/custom). This
+// overlaid by an optional custom directory (XPAY_DATA_DIR/custom). This
 // overlay is the theming seam: a theme is just files that shadow defaults.
 package web
 
@@ -16,8 +16,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
-	webassets "github.com/velixio/paymux/web"
+	"github.com/xpopit/xpay/pkg/connector"
+	webassets "github.com/xpopit/xpay/web"
 )
 
 // Embedded returns the built-in assets.

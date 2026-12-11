@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 const cliPW = "a long enough password"
@@ -141,7 +141,7 @@ func TestUserResetTOTP(t *testing.T) {
 func TestUserUsage(t *testing.T) {
 	for _, args := range [][]string{{"user"}, {"user", "bogus"}} {
 		code, _, errs := runWithStdin(t, "", migrateEnv(t.TempDir()), args...)
-		if code != 2 || !strings.Contains(errs, "usage: paymux user") {
+		if code != 2 || !strings.Contains(errs, "usage: xpay user") {
 			t.Errorf("%v: code=%d %q", args, code, errs)
 		}
 	}

@@ -23,20 +23,20 @@ does not leak into the other:
 | | dev (default) | staging (this runbook) |
 |---|---|---|
 | Environment file | `.env` (gitignored) | `deploy/staging.env` (gitignored) |
-| Data | `./data/`, volume `pgdata` | volume `paymux-staging-data`, volume `paymux-staging-pgdata` |
+| Data | `./data/`, volume `pgdata` | volume `xpay-staging-data`, volume `xpay-staging-pgdata` |
 | Public port | `:8080` | `127.0.0.1:18081` |
 | Internal port (metrics, pprof, TLS-ask) | `127.0.0.1:9100` | `127.0.0.1:19100` |
 | Postgres port | (dev compose: host `18080` for the API) | `127.0.0.1:15432` (hub stack), `127.0.0.1:15433` (platform stack) |
-| Compose project | `xpay-platform` (dev) | `paymux-staging` / `xpay-staging` |
+| Compose project | `xpay-platform` (dev) | `xpay-staging` / `xpay-staging` |
 
-`PAYMUX_ENV` accepts only `production` or `development`
+`XPAY_ENV` accepts only `production` or `development`
 (`internal/config/config.go:118-122`), so there is no third "staging" flag.
-Staging deliberately runs `PAYMUX_ENV=production`: it must behave like
-production (master key required, 2FA enforced, `PAYMUX_DEV_SKIP_2FA` refused —
+Staging deliberately runs `XPAY_ENV=production`: it must behave like
+production (master key required, 2FA enforced, `XPAY_DEV_SKIP_2FA` refused —
 `internal/config/config.go:187-193`). Isolation comes from the file, volumes
 and ports above, not from a weaker flag.
 
-### Hub stack (Paymux)
+### Hub stack (xPay)
 
 ```sh
 cp deploy/staging.env.example deploy/staging.env
@@ -52,7 +52,7 @@ With PostgreSQL instead of the default SQLite in the volume:
 ```sh
 docker compose --env-file deploy/staging.env \
   -f docker-compose.staging.yml --profile pg up -d
-# then set PAYMUX_STAGING_DATABASE_URL in deploy/staging.env and restart `hub`
+# then set XPAY_STAGING_DATABASE_URL in deploy/staging.env and restart `hub`
 ```
 
 `deploy/staging.env` holds the master key, the staging Postgres password and
@@ -82,7 +82,7 @@ Rendered and checked on 2026-12-08 (`.re/round2/logs/staging-hub-config.txt`,
 
 ```
 $ docker compose --env-file deploy/staging.env -f deploy/docker-compose.staging.yml config
-exit=0            # name: paymux-staging, published "18081"/"19100", volume paymux-staging-data
+exit=0            # name: xpay-staging, published "18081"/"19100", volume xpay-staging-data
 $ docker compose --env-file xpay-platform/.env.staging \
     -f xpay-platform/docker-compose.yml -f xpay-platform/docker-compose.staging.yml config
 exit=0            # name: xpay-staging, published "18082"/"15433", volume staging-pgdata
@@ -103,9 +103,9 @@ exit=0
   hub spend the CA's issuance budget. The hub's own host gets a normal
   certificate (`deploy/Caddyfile:26-46`); everything else is an `https://`
   catch-all with `tls { on_demand }` (`deploy/Caddyfile:53-61`).
-* [`deploy/nginx/paymux.example.com.conf`](../deploy/nginx/paymux.example.com.conf)
+* [`deploy/nginx/xpay.example.com.conf`](../deploy/nginx/xpay.example.com.conf)
   — nginx on a second device, certificates under `/etc/ssl/...`
-  (`deploy/nginx/paymux.example.com.conf:42-45`), TLS 1.2/1.3
+  (`deploy/nginx/xpay.example.com.conf:42-45`), TLS 1.2/1.3
   (`:44`), HSTS (`:47`). It has **no** on-demand TLS: one server block and one
   certificate per app domain (documented at `:17-20`). It must never proxy the
   internal listener (`:15-16`).
@@ -138,7 +138,7 @@ exit=0
 
 ```sh
 deploy/staging/gen-self-signed.sh pay.staging.example.test /etc/ssl/staging
-# writes fullchain.pem, privkey.pem (0600), staging-ca.pem — paths match deploy/nginx/paymux.example.com.conf
+# writes fullchain.pem, privkey.pem (0600), staging-ca.pem — paths match deploy/nginx/xpay.example.com.conf
 ```
 
 Executed:
@@ -163,7 +163,7 @@ Copy `deploy/Caddyfile`, replace `pay.example.com` and the e-mail address, and
 temporarily point the ACME directory at Let's Encrypt's **staging** endpoint
 (`https://acme-staging-v02.api.letsencrypt.org/directory`) so a broken config
 does not burn production rate limits. Remove it before the real certificate.
-`PAYMUX_BASE_URL` must then be the `https://` origin
+`XPAY_BASE_URL` must then be the `https://` origin
 (`internal/config/config.go:418-426`: `http://` is accepted only for
 localhost/`*.test` names).
 
@@ -219,7 +219,7 @@ fixture, not a credential:
 | `internal/connectors/audit_pay_mode_test.go:25` | `sk_test_0123456789` fixture |
 | `internal/httpapi/rejected_internal_test.go:34` | `key_secret_9f8e7d6c5b4a` |
 | `internal/connectors/knownsecrets_test.go:23` | `second_key_456` |
-| `paymux_logscan_test.go:35` | doc-example JWT |
+| `xpay_logscan_test.go:35` | doc-example JWT |
 | `internal/redact/redact_test.go:140` | doc-example JWT |
 | `connectors/stripe/testdata/event_invoice_paid_api2026.json:166` | UUID idempotency key |
 
@@ -234,10 +234,10 @@ Redaction tests:
 
 ```
 $ go test ./internal/redact/... -count=1
-ok  github.com/velixio/paymux/internal/redact  4.805s        exit=0
+ok  github.com/xpopit/xpay/internal/redact  4.805s        exit=0
 $ go test ./internal/logging/... ./internal/store/... -run 'Secret|Filemode|Audit' -count=1
-ok  github.com/velixio/paymux/internal/logging  0.535s       exit=0
-ok  github.com/velixio/paymux/internal/store    0.460s       exit=0
+ok  github.com/xpopit/xpay/internal/logging  0.535s       exit=0
+ok  github.com/xpopit/xpay/internal/store    0.460s       exit=0
 ```
 
 ---
@@ -259,27 +259,27 @@ reach it. Verified:
 
 ```
 $ curl -fsS http://127.0.0.1:19105/metrics          # internal listener
-paymux_build_info{version="dev",db="postgres"} 1
-paymux_jobs_depth{state="dead"} 0
-paymux_jobs_depth{state="done"} 0
-paymux_jobs_depth{state="pending"} 0
-paymux_jobs_depth{state="running"} 0
-paymux_jobs_oldest_pending_seconds 0
-paymux_logs_queue_depth 0
-paymux_webhook_deliveries_failed_total 0
-paymux_heartbeat_last_run_timestamp_seconds 1.79667148e+09
+xpay_build_info{version="dev",db="postgres"} 1
+xpay_jobs_depth{state="dead"} 0
+xpay_jobs_depth{state="done"} 0
+xpay_jobs_depth{state="pending"} 0
+xpay_jobs_depth{state="running"} 0
+xpay_jobs_oldest_pending_seconds 0
+xpay_logs_queue_depth 0
+xpay_webhook_deliveries_failed_total 0
+xpay_heartbeat_last_run_timestamp_seconds 1.79667148e+09
 exit=0
 $ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:18085/metrics
 404                                     # the public listener does not serve it
 ```
 
-The **stuck/pending item** signals are `paymux_jobs_depth{state="pending"}`,
-`paymux_jobs_oldest_pending_seconds`, `paymux_logs_queue_depth`
-(`pkg/hub/paymux.go:681-693`, `internal/dblog/metrics.go:12`) and
-`paymux_payments_total{status="pending"}` (`pkg/hub/metrics.go:21`).
+The **stuck/pending item** signals are `xpay_jobs_depth{state="pending"}`,
+`xpay_jobs_oldest_pending_seconds`, `xpay_logs_queue_depth`
+(`pkg/hub/xpay.go:681-693`, `internal/dblog/metrics.go:12`) and
+`xpay_payments_total{status="pending"}` (`pkg/hub/metrics.go:21`).
 
-Alerts are delivered by `internal/notify` from `PAYMUX_OPS_WEBHOOK_URL`
-(Slack-compatible JSON) and/or `PAYMUX_OPS_EMAILS` (`internal/notify/alerts.go:49-58`).
+Alerts are delivered by `internal/notify` from `XPAY_OPS_WEBHOOK_URL`
+(Slack-compatible JSON) and/or `XPAY_OPS_EMAILS` (`internal/notify/alerts.go:49-58`).
 Identical alerts are rate-limited to one per 10 minutes
 (`internal/notify/alerts.go:30`); every raise is also stored for the
 dashboard's alerts page (`:40-45`).
@@ -307,11 +307,11 @@ Run now** for the account (POST `/dashboard/reconciliation/run`,
 # 1. stub: logs every POST to .re/round2/logs/alert-stub.txt
 python3 -u .re/round2/data/alert_stub.py .re/round2/logs/alert-stub.txt &
 
-# 2. hub with PAYMUX_OPS_WEBHOOK_URL=http://127.0.0.1:19099/alerts
+# 2. hub with XPAY_OPS_WEBHOOK_URL=http://127.0.0.1:19099/alerts
 #    (see .re/round2/alert-drill.sh for the full environment)
 
 # 3. create a provider account whose reconciliation must fail, then run it:
-paymux provider add --connector stripe --name ReconProbe --mode test --config-file stripe-test.json
+xpay provider add --connector stripe --name ReconProbe --mode test --config-file stripe-test.json
 curl -b cookies -X POST http://127.0.0.1:18085/dashboard/reconciliation/run \
   --data-urlencode "csrf=$CSRF" --data-urlencode "account_id=$PA_ID"
 ```
@@ -331,16 +331,16 @@ body={"text":"[CRITICAL] recon.failed: Reconciliation of stripe account ReconPro
  Invalid API Key provided: sk_test_**********************mnop
  (provider_account=pa_01m98zfj5nes7vsp61par0he53 run=rcr_01m98zfjdsfxnvfxvza06n3mrc)"}
 --- metrics after ---
-paymux_jobs_depth{state="done"} 1
-paymux_provider_requests_total{connector="stripe",outcome="client_error"} 1
+xpay_jobs_depth{state="done"} 1
+xpay_provider_requests_total{connector="stripe",outcome="client_error"} 1
 DRILL_EXIT=0
 ```
 
 Note the redaction in the alert body: the provider key is masked before it
 leaves the process.
 
-Email alerts need `PAYMUX_SMTP_HOST`/`_PORT`/`_USERNAME`/`_PASSWORD`/`_FROM`
-plus `PAYMUX_OPS_EMAILS`; leave `PAYMUX_SMTP_HOST` unset to disable mail
+Email alerts need `XPAY_SMTP_HOST`/`_PORT`/`_USERNAME`/`_PASSWORD`/`_FROM`
+plus `XPAY_OPS_EMAILS`; leave `XPAY_SMTP_HOST` unset to disable mail
 (`docs/runbook.md`, configuration reference). The webhook channel needs no
 SMTP and is what the stub above exercises.
 
@@ -355,7 +355,7 @@ this section is the staging drill that proves them.
 
 ### Drill results (executed 2026-12-08, `.re/round2/logs/backup-drill-v2.txt`, exit 0)
 
-**PostgreSQL 17.12** (container `paymux-staging-db-1`, 194 rows across 72 tables):
+**PostgreSQL 17.12** (container `xpay-staging-db-1`, 194 rows across 72 tables):
 
 | Step | Command | Result |
 |---|---|---|
@@ -370,11 +370,11 @@ this section is the staging drill that proves them.
 
 | Step | Command | Result |
 |---|---|---|
-| counts + `.dump` sha256 before | `sqlite3 paymux.db "SELECT … count(*) …"` / `sqlite3 paymux.db .dump \| shasum -a 256` | `sqlite2-counts-before.txt`, `sqlite2-dumpsha-before.txt` |
-| backup (app) | `paymux backup --to paymux.backup.db` (VACUUM INTO, `internal/cli/backup.go:28-30`) | `exit=0` |
-| backup (runbook's second path) | `sqlite3 paymux.db ".backup '…'"` | `exit=0` |
-| loss | `rm -f paymux.db paymux.db-wal paymux.db-shm` | open → `exit=1` |
-| restore | `cp paymux.backup.db paymux.db` | counts `diff` **exit=0**, `.dump` sha `diff` **exit=0** |
+| counts + `.dump` sha256 before | `sqlite3 xpay.db "SELECT … count(*) …"` / `sqlite3 xpay.db .dump \| shasum -a 256` | `sqlite2-counts-before.txt`, `sqlite2-dumpsha-before.txt` |
+| backup (app) | `xpay backup --to xpay.backup.db` (VACUUM INTO, `internal/cli/backup.go:28-30`) | `exit=0` |
+| backup (runbook's second path) | `sqlite3 xpay.db ".backup '…'"` | `exit=0` |
+| loss | `rm -f xpay.db xpay.db-wal xpay.db-shm` | open → `exit=1` |
+| restore | `cp xpay.backup.db xpay.db` | counts `diff` **exit=0**, `.dump` sha `diff` **exit=0** |
 | cross-check | restore from the `sqlite3 .backup` file | `.dump` sha `diff` **exit=0** |
 
 **Litestream** (v0.5.19, local `file` replica — the S3 replica in
@@ -383,9 +383,9 @@ this section is the staging drill that proves them.
 ```
 $ litestream replicate -config …/litestream.v2.yml &
 $ litestream status -config …/litestream.v2.yml
-/Volumes/.../paymux.db  ok  0000000000000001  33 kB     exit=0
-$ rm -f paymux.db paymux.db-wal paymux.db-shm
-$ litestream restore -config …/litestream.v2.yml -o …/paymux.db …/paymux.db   exit=0
+/Volumes/.../xpay.db  ok  0000000000000001  33 kB     exit=0
+$ rm -f xpay.db xpay.db-wal xpay.db-shm
+$ litestream restore -config …/litestream.v2.yml -o …/xpay.db …/xpay.db   exit=0
 counts diff vs before                      exit=0   (orgs 1, users 1, apps 2, payments 1, provider_accounts 1, audit_log 7)
 raw .dump sha diff                         exit=1   ← only litestream's own tables
 .dump filtered of _litestream | diff       exit=0   ← identical, sha 30855a1e… on both sides
@@ -396,22 +396,22 @@ The raw dump differs only because litestream creates `_litestream_seq` and
 
 ### Caveats found during the drill (do not trip over these)
 
-1. **`paymux db copy` does not order tables by foreign keys.**
+1. **`xpay db copy` does not order tables by foreign keys.**
    `copyOrder` puts `orgs` first and sorts the rest alphabetically
    (`internal/store/copy.go:170-182`), so a copy fails as soon as a table whose
    name sorts before its parent has rows:
    `copying user_enrolment_tokens: ERROR: … violates foreign key constraint
    "user_enrolment_tokens_user_id_fkey" (SQLSTATE 23503)` (exit=1, both
    directions). The drill therefore uses `pg_dump`/`pg_restore` for PostgreSQL
-   and `paymux backup` / `sqlite3 .backup` / litestream for SQLite, and computes
+   and `xpay backup` / `sqlite3 .backup` / litestream for SQLite, and computes
    checksums with `md5(string_agg(row_to_json(...)))` instead.
 2. **Two SQLite databases in one directory cannot be opened by the same
-   process**: `store.Open` takes a per-data-directory `paymux.lock`
-   (`…/sqlite/paymux.lock`), so
-   `paymux db copy --from sqlite://dir/a.db --to sqlite://dir/b.db` fails with
-   `database is locked by another paymux process`. Put each database in its own
+   process**: `store.Open` takes a per-data-directory `xpay.lock`
+   (`…/sqlite/xpay.lock`), so
+   `xpay db copy --from sqlite://dir/a.db --to sqlite://dir/b.db` fails with
+   `database is locked by another xpay process`. Put each database in its own
    directory (or use PostgreSQL).
-3. **The CLI needs the data-dir lock on SQLite**: stop `paymux serve` first, or
+3. **The CLI needs the data-dir lock on SQLite**: stop `xpay serve` first, or
    use PostgreSQL (stated in `internal/cli/provider.go:36-38`). On PostgreSQL the
    CLI runs beside the hub — that is how the drill created the provider account
    while the hub was up.
@@ -426,8 +426,8 @@ The raw dump differs only because litestream creates `_litestream_seq` and
 3. Check *Disputes* for deadlines that passed; re-enable provider webhooks that
    were switched off.
 4. Replay failed outbound webhooks per app (*App → Webhooks → Deliveries*).
-5. Confirm the metrics in §4 come back (`paymux_jobs_depth`,
-   `paymux_payments_total`).
+5. Confirm the metrics in §4 come back (`xpay_jobs_depth`,
+   `xpay_payments_total`).
 
 ---
 
@@ -438,11 +438,11 @@ before the upgrade (`docs/installation.md`, `docs/runbook.md § Upgrades`).
 
 1. **Before every change** (upgrade, migration, config change):
    ```sh
-   paymux backup --to /backups/pre-change-$(date +%Y%m%dT%H%M%S).db   # SQLite
-   pg_dump -Fc -d paymux -f /backups/pre-change-$(date +%Y%m%dT%H%M%S).dump
-   # keep a copy of paymux.env / deploy/staging.env and of the master key
+   xpay backup --to /backups/pre-change-$(date +%Y%m%dT%H%M%S).db   # SQLite
+   pg_dump -Fc -d xpay -f /backups/pre-change-$(date +%Y%m%dT%H%M%S).dump
+   # keep a copy of xpay.env / deploy/staging.env and of the master key
    ```
-2. **Detect**: `/readyz` not ready, `journalctl -u paymux -n 100` (or
+2. **Detect**: `/readyz` not ready, `journalctl -u xpay -n 100` (or
    `docker logs`), a failing check in §4, or a bad payment outcome.
 3. **Decide**:
    * *Bad binary, migrations not applied* → replace the binary/image with the
@@ -457,8 +457,8 @@ before the upgrade (`docs/installation.md`, `docs/runbook.md § Upgrades`).
      -f deploy/docker-compose.staging.yml up -d --build
    curl -fsS http://127.0.0.1:18081/readyz
    ```
-   systemd/Bare-metal: install the previous `paymux` binary and
-   `systemctl restart paymux`; with Litestream, restore first (runbook §
+   systemd/Bare-metal: install the previous `xpay` binary and
+   `systemctl restart xpay`; with Litestream, restore first (runbook §
    Backups and restore).
 5. **Verify**: `/readyz` 200, metrics in §4, a test-mode payment end to end,
    then the catch-up list in §5 ("After any restore").
@@ -474,7 +474,7 @@ before the upgrade (`docs/installation.md`, `docs/runbook.md § Upgrades`).
 - [ ] `docker compose … config` exits 0 for both stacks; staging ports
       (18081/19100/15432, 18082/15433) do not collide with dev (8080/9100/18080).
 - [ ] TLS: `caddy validate` exits 0 (or the self-signed script produced a
-      matching key pair); `PAYMUX_BASE_URL` is `https://` once DNS exists.
+      matching key pair); `XPAY_BASE_URL` is `https://` once DNS exists.
 - [ ] `gitleaks git` findings reviewed; no tracked `.env`; redaction tests pass.
 - [ ] `/metrics` answers on the internal listener only; the alert stub receives
       a real `recon.failed`.

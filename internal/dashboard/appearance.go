@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 type themeRow struct {

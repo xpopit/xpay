@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // DeliveryTimeout bounds one delivery attempt.
@@ -18,7 +18,7 @@ const DeliveryTimeout = 10 * time.Second
 // guard of the hub, connector.IsPrivateIP (loopback, private, link-local,
 // carrier-grade NAT, multicast, reserved, documentation, NAT64, 6to4 and every
 // other special-purpose range; IPv4-mapped IPv6 is judged as the IPv4 address).
-// PAYMUX_ALLOW_PRIVATE_WEBHOOKS skips it (allowPrivate), nothing else does.
+// XPAY_ALLOW_PRIVATE_WEBHOOKS skips it (allowPrivate), nothing else does.
 func isBlockedIP(ip net.IP) bool { return connector.IsPrivateIP(ip) }
 
 // ErrPrivateAddress means the target resolved to a forbidden address.

@@ -39,12 +39,12 @@ func fakeArchive(t *testing.T, version string) []byte {
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	body := []byte("#!/bin/sh\necho \"paymux " + version + "\"\n")
+	body := []byte("#!/bin/sh\necho \"xpay " + version + "\"\n")
 	for _, f := range []struct {
 		name string
 		body []byte
 		mode int64
-	}{{"LICENSE", []byte("license"), 0o644}, {"paymux", body, 0o755}} {
+	}{{"LICENSE", []byte("license"), 0o644}, {"xpay", body, 0o755}} {
 		if err := tw.WriteHeader(&tar.Header{Name: f.name, Mode: f.mode, Size: int64(len(f.body))}); err != nil {
 			t.Fatal(err)
 		}
@@ -61,11 +61,11 @@ func newFakeRelease(t *testing.T, signed bool) *fakeRelease {
 	t.Helper()
 	osName, arch := installPlatform()
 	archive := fakeArchive(t, fakeTag)
-	versioned := fmt.Sprintf("paymux_%s_%s_%s.tar.gz", strings.TrimPrefix(fakeTag, "v"), osName, arch)
-	stable := fmt.Sprintf("paymux_%s_%s.tar.gz", osName, arch)
+	versioned := fmt.Sprintf("xpay_%s_%s_%s.tar.gz", strings.TrimPrefix(fakeTag, "v"), osName, arch)
+	stable := fmt.Sprintf("xpay_%s_%s.tar.gz", osName, arch)
 	h := sha256.Sum256(archive)
 	hexsum := hex.EncodeToString(h[:])
-	sums := []byte(hexsum + "  " + versioned + "\n" + hexsum + "  " + stable + "\n" + strings.Repeat("0", 64) + "  paymux_other_os_arch.tar.gz\n")
+	sums := []byte(hexsum + "  " + versioned + "\n" + hexsum + "  " + stable + "\n" + strings.Repeat("0", 64) + "  xpay_other_os_arch.tar.gz\n")
 	f := &fakeRelease{files: map[string][]byte{}}
 	for _, dir := range []string{"latest/download/", "download/" + fakeTag + "/"} {
 		f.files[dir+stable] = archive
@@ -121,7 +121,7 @@ func runInstall(t *testing.T, f *fakeRelease, extra ...string) installRun {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("sh", "install.sh")
-	cmd.Env = append(os.Environ(), "PAYMUX_DOWNLOAD_BASE="+f.base(), "PAYMUX_INSTALL_DIR="+dir, "PAYMUX_VERSION=", "PAYMUX_REQUIRE_SIGNATURE=", "PAYMUX_USE_SUDO=")
+	cmd.Env = append(os.Environ(), "XPAY_DOWNLOAD_BASE="+f.base(), "XPAY_INSTALL_DIR="+dir, "XPAY_VERSION=", "XPAY_REQUIRE_SIGNATURE=", "XPAY_USE_SUDO=")
 	cmd.Env = append(cmd.Env, extra...)
 	var so, se bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &so, &se
@@ -131,7 +131,7 @@ func runInstall(t *testing.T, f *fakeRelease, extra ...string) installRun {
 
 func (r installRun) installed(t *testing.T) bool {
 	t.Helper()
-	_, err := os.Stat(filepath.Join(r.dir, "paymux"))
+	_, err := os.Stat(filepath.Join(r.dir, "xpay"))
 	return err == nil
 }
 
@@ -158,7 +158,7 @@ func fakeCosignShim(t *testing.T, code int) (bin, argsFile string) {
 	return bin, argsFile
 }
 
-const noCosign = "PAYMUX_COSIGN=/nonexistent/cosign"
+const noCosign = "XPAY_COSIGN=/nonexistent/cosign"
 
 func TestInstallScriptInstallsTheLatestRelease(t *testing.T) {
 	f := newFakeRelease(t, true)
@@ -166,11 +166,11 @@ func TestInstallScriptInstallsTheLatestRelease(t *testing.T) {
 	if r.err != nil {
 		t.Fatalf("install.sh: %v\nstdout: %s\nstderr: %s", r.err, r.out, r.errs)
 	}
-	got, err := exec.Command(filepath.Join(r.dir, "paymux"), "version").Output()
-	if err != nil || strings.TrimSpace(string(got)) != "paymux "+fakeTag {
+	got, err := exec.Command(filepath.Join(r.dir, "xpay"), "version").Output()
+	if err != nil || strings.TrimSpace(string(got)) != "xpay "+fakeTag {
 		t.Fatalf("installed binary says %q (%v)", got, err)
 	}
-	if fi, _ := os.Stat(filepath.Join(r.dir, "paymux")); fi.Mode().Perm()&0o111 == 0 {
+	if fi, _ := os.Stat(filepath.Join(r.dir, "xpay")); fi.Mode().Perm()&0o111 == 0 {
 		t.Error("the binary is not executable")
 	}
 	if names := leftovers(t, r.dir); len(names) != 1 {
@@ -181,7 +181,7 @@ func TestInstallScriptInstallsTheLatestRelease(t *testing.T) {
 	f.mu.Lock()
 	served := strings.Join(f.served, " ")
 	f.mu.Unlock()
-	if !strings.Contains(served, "/releases/latest/download/paymux_"+osName+"_"+arch+".tar.gz") || !strings.Contains(served, "/releases/latest/download/SHA256SUMS") {
+	if !strings.Contains(served, "/releases/latest/download/xpay_"+osName+"_"+arch+".tar.gz") || !strings.Contains(served, "/releases/latest/download/SHA256SUMS") {
 		t.Errorf("did not use the latest/download links: %s", served)
 	}
 }
@@ -189,7 +189,7 @@ func TestInstallScriptInstallsTheLatestRelease(t *testing.T) {
 func TestInstallScriptRefusesAChecksumMismatch(t *testing.T) {
 	f := newFakeRelease(t, true)
 	osName, arch := installPlatform()
-	f.set("latest/download/paymux_"+osName+"_"+arch+".tar.gz", fakeArchive(t, "v6.6.6")) // not what SHA256SUMS says
+	f.set("latest/download/xpay_"+osName+"_"+arch+".tar.gz", fakeArchive(t, "v6.6.6")) // not what SHA256SUMS says
 	r := runInstall(t, f, noCosign)
 	if r.err == nil || !strings.Contains(strings.ToLower(r.errs), "checksum") {
 		t.Fatalf("expected a refusal naming the checksum: err=%v stderr=%q", r.err, r.errs)
@@ -221,14 +221,14 @@ func TestInstallScriptWarnsWhenCosignIsMissing(t *testing.T) {
 
 func TestInstallScriptCanRequireTheSignature(t *testing.T) {
 	f := newFakeRelease(t, true)
-	if r := runInstall(t, f, noCosign, "PAYMUX_REQUIRE_SIGNATURE=1"); r.err == nil || r.installed(t) || !strings.Contains(r.errs, "PAYMUX_REQUIRE_SIGNATURE") {
-		t.Fatalf("PAYMUX_REQUIRE_SIGNATURE=1 without cosign: err=%v installed=%v stderr=%q", r.err, r.installed(t), r.errs)
+	if r := runInstall(t, f, noCosign, "XPAY_REQUIRE_SIGNATURE=1"); r.err == nil || r.installed(t) || !strings.Contains(r.errs, "XPAY_REQUIRE_SIGNATURE") {
+		t.Fatalf("XPAY_REQUIRE_SIGNATURE=1 without cosign: err=%v installed=%v stderr=%q", r.err, r.installed(t), r.errs)
 	}
 	// An unsigned release is refused as well.
 	u := newFakeRelease(t, false)
 	bin, _ := fakeCosignShim(t, 0)
-	if r := runInstall(t, u, "PAYMUX_COSIGN="+bin, "PAYMUX_REQUIRE_SIGNATURE=1"); r.err == nil || r.installed(t) {
-		t.Fatalf("PAYMUX_REQUIRE_SIGNATURE=1 with an unsigned release: err=%v stderr=%q", r.err, r.errs)
+	if r := runInstall(t, u, "XPAY_COSIGN="+bin, "XPAY_REQUIRE_SIGNATURE=1"); r.err == nil || r.installed(t) {
+		t.Fatalf("XPAY_REQUIRE_SIGNATURE=1 with an unsigned release: err=%v stderr=%q", r.err, r.errs)
 	}
 	// And without the requirement an unsigned release installs with a warning.
 	if r := runInstall(t, u, noCosign); r.err != nil || !r.installed(t) || !strings.Contains(strings.ToLower(r.errs), "not signed") {
@@ -239,12 +239,12 @@ func TestInstallScriptCanRequireTheSignature(t *testing.T) {
 func TestInstallScriptVerifiesTheSignatureWithTheReleaseIdentity(t *testing.T) {
 	f := newFakeRelease(t, true)
 	bin, argsFile := fakeCosignShim(t, 0)
-	r := runInstall(t, f, "PAYMUX_COSIGN="+bin, "PAYMUX_REQUIRE_SIGNATURE=1")
+	r := runInstall(t, f, "XPAY_COSIGN="+bin, "XPAY_REQUIRE_SIGNATURE=1")
 	if r.err != nil || !r.installed(t) {
 		t.Fatalf("verified install failed: %v %q", r.err, r.errs)
 	}
 	args, _ := os.ReadFile(argsFile)
-	for _, want := range []string{"verify-blob", `--certificate-identity-regexp ^https://github\.com/velixio/paymux/\.github/workflows/release\.yml@refs/tags/v[^/]+$`,
+	for _, want := range []string{"verify-blob", `--certificate-identity-regexp ^https://github\.com/xpopit/xpay/\.github/workflows/release\.yml@refs/tags/v[^/]+$`,
 		"--certificate-oidc-issuer https://token.actions.githubusercontent.com", "--certificate ", "--signature "} {
 		if !strings.Contains(string(args), want) {
 			t.Errorf("cosign args lack %q: %s", want, args)
@@ -252,7 +252,7 @@ func TestInstallScriptVerifiesTheSignatureWithTheReleaseIdentity(t *testing.T) {
 	}
 	// A signature that does not verify is fatal, with or without the requirement.
 	bad, _ := fakeCosignShim(t, 1)
-	if r := runInstall(t, f, "PAYMUX_COSIGN="+bad); r.err == nil || r.installed(t) || !strings.Contains(r.errs, "did not verify") {
+	if r := runInstall(t, f, "XPAY_COSIGN="+bad); r.err == nil || r.installed(t) || !strings.Contains(r.errs, "did not verify") {
 		t.Fatalf("bad signature: err=%v installed=%v stderr=%q", r.err, r.installed(t), r.errs)
 	}
 }
@@ -260,25 +260,25 @@ func TestInstallScriptVerifiesTheSignatureWithTheReleaseIdentity(t *testing.T) {
 func TestInstallScriptPinsAVersion(t *testing.T) {
 	f := newFakeRelease(t, true)
 	for _, v := range []string{fakeTag, strings.TrimPrefix(fakeTag, "v")} {
-		r := runInstall(t, f, noCosign, "PAYMUX_VERSION="+v)
+		r := runInstall(t, f, noCosign, "XPAY_VERSION="+v)
 		if r.err != nil || !r.installed(t) {
-			t.Fatalf("PAYMUX_VERSION=%s: %v %q", v, r.err, r.errs)
+			t.Fatalf("XPAY_VERSION=%s: %v %q", v, r.err, r.errs)
 		}
 	}
 	osName, arch := installPlatform()
 	f.mu.Lock()
 	served := strings.Join(f.served, " ")
 	f.mu.Unlock()
-	if !strings.Contains(served, "/releases/download/"+fakeTag+"/paymux_1.2.3_"+osName+"_"+arch+".tar.gz") {
+	if !strings.Contains(served, "/releases/download/"+fakeTag+"/xpay_1.2.3_"+osName+"_"+arch+".tar.gz") {
 		t.Errorf("a pinned version must use the versioned archive under download/<tag>/: %s", served)
 	}
 	// A version that does not exist is an error, and a malformed one is refused before any download.
-	if r := runInstall(t, f, noCosign, "PAYMUX_VERSION=v9.9.9"); r.err == nil || r.installed(t) {
+	if r := runInstall(t, f, noCosign, "XPAY_VERSION=v9.9.9"); r.err == nil || r.installed(t) {
 		t.Errorf("unknown version installed: %v", r.errs)
 	}
 	for _, bad := range []string{"../x", "v1.2.3;rm -rf /", "1 2"} {
-		if r := runInstall(t, f, noCosign, "PAYMUX_VERSION="+bad); r.err == nil || r.installed(t) {
-			t.Errorf("PAYMUX_VERSION=%q was accepted", bad)
+		if r := runInstall(t, f, noCosign, "XPAY_VERSION="+bad); r.err == nil || r.installed(t) {
+			t.Errorf("XPAY_VERSION=%q was accepted", bad)
 		}
 	}
 }
@@ -308,11 +308,11 @@ func TestInstallScriptUsesSudoOnlyWhenAsked(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chmod(locked, 0o755)
-	r := runInstall(t, f, noCosign, "PAYMUX_INSTALL_DIR="+locked)
-	if r.err == nil || !strings.Contains(r.errs, "PAYMUX_USE_SUDO") || !strings.Contains(r.errs, "PAYMUX_INSTALL_DIR") {
+	r := runInstall(t, f, noCosign, "XPAY_INSTALL_DIR="+locked)
+	if r.err == nil || !strings.Contains(r.errs, "XPAY_USE_SUDO") || !strings.Contains(r.errs, "XPAY_INSTALL_DIR") {
 		t.Fatalf("an unwritable directory must be refused with the two ways out: err=%v stderr=%q", r.err, r.errs)
 	}
-	// With PAYMUX_USE_SUDO=1 it goes through sudo (here a stand-in that records the call and runs the command).
+	// With XPAY_USE_SUDO=1 it goes through sudo (here a stand-in that records the call and runs the command).
 	shim := t.TempDir()
 	log := filepath.Join(shim, "sudo.log")
 	script := "#!/bin/sh\necho \"$@\" >> '" + log + "'\nexec \"$@\"\n"
@@ -322,9 +322,9 @@ func TestInstallScriptUsesSudoOnlyWhenAsked(t *testing.T) {
 	// The stand-in does not raise privileges, so use a directory that is writable for the final check only.
 	open := filepath.Join(t.TempDir(), "open")
 	_ = os.Mkdir(open, 0o755)
-	r = runInstall(t, f, noCosign, "PAYMUX_INSTALL_DIR="+open, "PAYMUX_USE_SUDO=1", "PATH="+shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	r = runInstall(t, f, noCosign, "XPAY_INSTALL_DIR="+open, "XPAY_USE_SUDO=1", "PATH="+shim+string(os.PathListSeparator)+os.Getenv("PATH"))
 	if r.err != nil {
-		t.Fatalf("PAYMUX_USE_SUDO=1: %v %q", r.err, r.errs)
+		t.Fatalf("XPAY_USE_SUDO=1: %v %q", r.err, r.errs)
 	}
 	if b, _ := os.ReadFile(log); len(b) != 0 {
 		t.Errorf("sudo was used for a directory that is writable: %s", b)
@@ -343,7 +343,7 @@ func TestReleaseScriptPublishesInstallSh(t *testing.T) {
 		t.Skip("release.sh does not build for this platform")
 	}
 	out := t.TempDir()
-	if text, err := runRelease(t, []string{"TARGETS=" + target, "OUT=" + out, "PAYMUX_NO_COSIGN=1"}, "v9.8.7-test"); err != nil {
+	if text, err := runRelease(t, []string{"TARGETS=" + target, "OUT=" + out, "XPAY_NO_COSIGN=1"}, "v9.8.7-test"); err != nil {
 		t.Fatalf("release.sh: %v\n%s", err, text)
 	}
 	got, err := os.ReadFile(filepath.Join(out, "install.sh"))

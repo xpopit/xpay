@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/velixio/paymux/internal/authz"
+	"github.com/xpopit/xpay/internal/authz"
 )
 
 // Caller is who a request acts for: the user behind an OAuth grant, limited by

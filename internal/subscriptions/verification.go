@@ -6,13 +6,13 @@ import (
 	"errors"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Verification debit. A registration with nothing due yet (a trial, or a
@@ -24,11 +24,11 @@ import (
 // path (initiated_by=system, reason=mandate_verification).
 //
 // Zoho does not reverse it (its help pages: the Rs 1 is settled in the next
-// payout), so Paymux refunds it. Whether PayU reverses it on its own is not
+// payout), so xPay refunds it. Whether PayU reverses it on its own is not
 // known (its connector declares that it does). Unless the org setting
-// verification_debit_fallback is "never", Paymux therefore checks 72 hours
+// verification_debit_fallback is "never", xPay therefore checks 72 hours
 // after the debit: if the provider shows the payment as not refunded and nobody
-// has refunded it, Paymux refunds it explicitly. That refund is idempotent (the
+// has refunded it, xPay refunds it explicitly. That refund is idempotent (the
 // job is keyed by the payment; a refund row of any origin, or a provider that
 // reports the money back, stops it; the balance check stops a second one).
 

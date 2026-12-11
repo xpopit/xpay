@@ -20,7 +20,7 @@ the extra step is or where it happens.
 - The notification goes to the Telegram chat already configured for
   notifications. There is no per-user chat.
 - The user approves by replying to the notification with their PIN.
-- Paymux deletes the PIN reply as soon as it receives it.
+- xPay deletes the PIN reply as soon as it receives it.
 - The sign-in page shows only "Waiting for external auth" and never mentions
   Telegram. It signs the user in once the PIN is received.
 
@@ -122,7 +122,7 @@ account page says what to fix and the PIN is not turned on.
 
 - Account page: turn on, change and turn off the PIN, behind `d.recent`, using
   the review-dialog rules of the page it sits on.
-- CLI: `paymux user remove-pin --email <email>`. It clears the PIN and cancels the
+- CLI: `xpay user remove-pin --email <email>`. It clears the PIN and cancels the
   user's pending requests. It must not touch TOTP or sessions.
 
 ### Failure behaviour
@@ -149,7 +149,7 @@ but did not explicitly decide them either.
 6. **Turning it off:** users can also turn it off from the account page, not only
    from the CLI.
 7. **"On production":** the step runs whenever a user has a PIN, except where
-   `PAYMUX_DEV_SKIP_2FA` already skips 2FA in development.
+   `XPAY_DEV_SKIP_2FA` already skips 2FA in development.
 8. **Bad delete:** if the reply cannot be deleted, sign-in still succeeds, because
    the setup check should already prevent it.
 9. **Encrypted, as decided:** the PIN is encrypted rather than hashed, so anyone

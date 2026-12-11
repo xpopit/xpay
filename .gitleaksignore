@@ -32,4 +32,4 @@ d14a784b34baeac1a30e8f56913e84a089244e7c:internal/connectors/audit_pay_mode_test
 # made-up tokens the redaction test must mask; the sk_*_4eC39Hq... key is the example printed in Stripe's public documentation
 0ffa463c67a3dc3a0bc391de771940255a98df26:internal/redact/redact_test.go:stripe-access-token:143
 # a made-up JWT the log-scan test must find redacted (header and payload are the documentation example)
-5212ca1db53892a712e8e6e432b903b15ffe32ac:paymux_logscan_test.go:jwt:35
+5212ca1db53892a712e8e6e432b903b15ffe32ac:xpay_logscan_test.go:jwt:35

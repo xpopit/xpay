@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/fakeconn"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/fakeconn"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type recorded struct {
@@ -45,7 +45,7 @@ func TestAccountClientsReportFailedCallsAndSecrets(t *testing.T) {
 		})
 		e := &env{t: t, db: db, fake: fakeconn.Register("fake"), clk: clk, box: box, svc: svc}
 		if err := db.Write(ctx, func(tx store.Tx) error {
-			if err := store.SeedOrg(ctx, tx, "Paymux", clk.t); err != nil {
+			if err := store.SeedOrg(ctx, tx, "xPay", clk.t); err != nil {
 				return err
 			}
 			return store.InsertApp(ctx, tx, store.App{ID: "app_1", OrgID: store.DefaultOrgID, Name: "A", Slug: "a", Mode: "test", CreatedAt: clk.t})

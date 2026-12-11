@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/url"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type notificationSetting struct {
@@ -60,7 +60,7 @@ func (p *paddle) ConfigureWebhook(ctx context.Context, cfg connector.ProviderWeb
 		query.Set("after", list.Data[len(list.Data)-1].ID)
 	}
 	body := map[string]any{
-		"description": "Paymux", "type": "url", "destination": cfg.URL, "api_version": 1,
+		"description": "xPay", "type": "url", "destination": cfg.URL, "api_version": 1,
 		"include_sensitive_fields": false, "subscribed_events": paddleWebhookEvents,
 	}
 	var out struct {

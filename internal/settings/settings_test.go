@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var (
@@ -21,7 +21,7 @@ var (
 func setup(t *testing.T, db *store.DB) (*settings.Service, string) {
 	t.Helper()
 	err := db.Write(ctx, func(tx store.Tx) error {
-		if err := store.SeedOrg(ctx, tx, "Paymux", time.Now()); err != nil {
+		if err := store.SeedOrg(ctx, tx, "xPay", time.Now()); err != nil {
 			return err
 		}
 		return store.InsertApp(ctx, tx, store.App{ID: "app_1", OrgID: store.DefaultOrgID, Name: "A", Slug: "a", CreatedAt: time.Now()})

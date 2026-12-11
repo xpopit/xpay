@@ -6,10 +6,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/clientip"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/clientip"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 const (

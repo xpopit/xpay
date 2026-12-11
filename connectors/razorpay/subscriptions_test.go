@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 func newSubConn(t *testing.T, f *fake) (connector.SubscriptionManager, connector.Deps) {
@@ -345,7 +345,7 @@ func TestUPISubscriptionCannotBeRepriced(t *testing.T) {
 }
 
 // Seen live: PATCH /v1/subscriptions/{id} answered 400 "Only offers can be updated
-// for subscriptions when payment mode is domestic card." and Paymux answered 500.
+// for subscriptions when payment mode is domestic card." and xPay answered 500.
 // Razorpay cannot change the plan of a card (or UPI) subscription: that is
 // ErrUnsupported, with a message that says what to do instead.
 func TestPlanChangeOfACardOrUPISubscriptionIsUnsupported(t *testing.T) {

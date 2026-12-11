@@ -11,11 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/clientip"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/clientip"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Alerter raises ops alerts (*notify.Alerts).

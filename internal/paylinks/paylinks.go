@@ -19,13 +19,13 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Event types.
@@ -95,7 +95,7 @@ type Options struct {
 	// Settings gives payment_ttl, how long a single-use link stays held by the
 	// visitor whose payment is open (default 60 minutes without it).
 	Settings *settings.Service
-	BaseURL  string // PAYMUX_BASE_URL, the origin of link URLs
+	BaseURL  string // XPAY_BASE_URL, the origin of link URLs
 	Now      func() time.Time
 	// StartsPerMinute bounds payments created through one link per minute
 	// (default 60): the form is public, so it must not be a way to fill the

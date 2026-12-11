@@ -1,8 +1,8 @@
-# Paymux
+# xPay
 
-> Paymux is a self-hosted payment hub that gives merchant applications one API for payments, refunds, subscriptions, invoices, payouts, and normalized webhooks across payment providers.
+> xPay is a self-hosted payment hub that gives merchant applications one API for payments, refunds, subscriptions, invoices, payouts, and normalized webhooks across payment providers.
 
-Paymux offers hosted, browser-resolved, and backend-resolved checkout. For no Paymux URL in the browser, set the App's `checkout_mode` to `provider_action`; payment creation returns an executable `checkout` action that the merchant passes to `executeCheckout` in its UI. All flows use the same provider routing and signed app webhooks.
+xPay offers hosted, browser-resolved, and backend-resolved checkout. For no xPay URL in the browser, set the App's `checkout_mode` to `provider_action`; payment creation returns an executable `checkout` action that the merchant passes to `executeCheckout` in its UI. All flows use the same provider routing and signed app webhooks.
 
 ## Merchant integration
 
@@ -11,27 +11,27 @@ Paymux offers hosted, browser-resolved, and backend-resolved checkout. For no Pa
 - [Application integration guide](/docs/api): authentication, amounts, idempotency, errors, and retries.
 - [Payments and routing](/docs/payments): payment states, checkout, routing, cancellation, and refunds.
 - [Webhooks](/docs/webhooks): exact-byte verification, durable acknowledgement, deduplication, ordering, and replay.
-- [npm package](https://www.npmjs.com/package/@paymux-js/sdk): `@paymux-js/sdk`.
-- [OpenAPI contract](https://raw.githubusercontent.com/velixio/paymux/main/docs/openapi.yaml): exact HTTP request and response fields.
+- [npm package](https://www.npmjs.com/package/@xpay-js/sdk): `@xpay-js/sdk`.
+- [OpenAPI contract](https://raw.githubusercontent.com/xpopit/xpay/main/docs/openapi.yaml): exact HTTP request and response fields.
 
 ## Critical integration rules
 
-- Create payments on the merchant backend. Never expose a Paymux API key to browser code.
+- Create payments on the merchant backend. Never expose a xPay API key to browser code.
 - Derive amounts, currency, and order ownership from trusted server-side data.
 - Supply a stable, unique idempotency key for every mutation.
 - In provider-action mode, include required billing data during payment creation and return only `payment.checkout` to the authenticated order owner. Use `checkoutAction` only for recovery or a fresh attempt.
 - In hosted or browser-resolved mode, return only the customer-specific `checkout_url` to its authenticated customer.
 - In hosted or browser-resolved mode, store `checkout_url` as a short-lived server-side secret until payment expiry so the same payment can reopen after a retry; it cannot be recovered by retrieving the payment.
-- For merchant-site checkout, call `checkout` from `@paymux-js/sdk/checkout`; do not recreate provider-specific browser integrations.
-- Permit the Paymux checkout origin in the storefront's CSP `connect-src`, plus the selected provider's required hosts.
+- For merchant-site checkout, call `checkout` from `@xpay-js/sdk/checkout`; do not recreate provider-specific browser integrations.
+- Permit the xPay checkout origin in the storefront's CSP `connect-src`, plus the selected provider's required hosts.
 - Treat browser redirects and checkout events as interface signals, never proof of payment.
 - Fulfil an order only after a verified `payment.succeeded` app webhook or an authenticated backend payment lookup.
-- Use attempt `method_details` only for customer support and display; Paymux exposes safe card, bank, wallet and UPI account-type metadata, never full card credentials or a UPI VPA.
+- Use attempt `method_details` only for customer support and display; xPay exposes safe card, bank, wallet and UPI account-type metadata, never full card credentials or a UPI VPA.
 - Verify app webhooks against the exact raw request bytes, then durably deduplicate the `webhook-id` header.
-- Keep provider webhooks and Paymux app webhooks separate; they use different URLs and secrets.
+- Keep provider webhooks and xPay app webhooks separate; they use different URLs and secrets.
 
 ## Source documentation
 
-- [Repository documentation index](https://github.com/velixio/paymux/blob/main/docs/README.md)
-- [JavaScript SDK source guide](https://github.com/velixio/paymux/blob/main/sdk/js/README.md)
-- [Go SDK source guide](https://github.com/velixio/paymux/blob/main/sdk/go/README.md)
+- [Repository documentation index](https://github.com/xpopit/xpay/blob/main/docs/README.md)
+- [JavaScript SDK source guide](https://github.com/xpopit/xpay/blob/main/sdk/js/README.md)
+- [Go SDK source guide](https://github.com/xpopit/xpay/blob/main/sdk/go/README.md)

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/invoice/einvoice"
+	"github.com/xpopit/xpay/internal/invoice/einvoice"
 )
 
 // creditOf is a credit note for half of src's first line.

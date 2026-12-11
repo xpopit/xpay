@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 // The hub is started (against a seeded throw-away data directory) by
 // globalSetup, because seeding must finish before the server takes the SQLite
 // lock; so there is no webServer entry here.
-export const port = Number(process.env.PAYMUX_E2E_PORT ?? 8093);
+export const port = Number(process.env.XPAY_E2E_PORT ?? 8093);
 
 export default defineConfig({
   testDir: "./dashboard/e2e",

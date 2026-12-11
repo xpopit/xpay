@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Audit 2026-10: the SQLite database (sealed secrets, API key hashes, session
@@ -30,9 +30,9 @@ func TestAuditSQLiteFileMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	for _, name := range []string{"paymux.db", "paymux.db-wal", "paymux.db-shm"} {
+	for _, name := range []string{"xpay.db", "xpay.db-wal", "xpay.db-shm"} {
 		st, err := os.Stat(filepath.Join(dir, name))
-		if os.IsNotExist(err) && name != "paymux.db" {
+		if os.IsNotExist(err) && name != "xpay.db" {
 			continue
 		}
 		if err != nil {

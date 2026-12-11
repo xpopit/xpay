@@ -1,4 +1,4 @@
-// Package logging builds the Paymux JSON logger with secret and PII redaction.
+// Package logging builds the xPay JSON logger with secret and PII redaction.
 package logging
 
 import (
@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/velixio/paymux/internal/redact"
+	"github.com/xpopit/xpay/internal/redact"
 )
 
 const redacted = "[REDACTED]"

@@ -20,7 +20,7 @@ runs it (CI only vets it: `go vet -tags loadtest ./...`).
 go test -tags loadtest -run 'TestLoad/sqlite' -v -timeout 30m ./pkg/hub
 
 # both, with a PostgreSQL to hand
-PAYMUX_TEST_POSTGRES_URL='postgres://user:pass@127.0.0.1:5432/paymux?sslmode=disable' \
+XPAY_TEST_POSTGRES_URL='postgres://user:pass@127.0.0.1:5432/xpay?sslmode=disable' \
   go test -tags loadtest -run TestLoad -v -timeout 30m ./pkg/hub
 
 # profile
@@ -40,7 +40,7 @@ Knobs: `LOADTEST_SECONDS` (length of the sustained phase, default 20),
    response does not delay the next request) for 20 s, spread over 8 clients,
    each with its own API key. p99 is taken over all requests.
 2. **Pay page.** Opens `GET /pay/{id}?t=...` for 60 of those payments. The page
-   starts the checkout through the fake connector, so this measures Paymux's
+   starts the checkout through the fake connector, so this measures xPay's
    own work: payment and routing lookups, the checkout attempt, template
    rendering.
 3. **Invoice PDF.** Renders a five-line inter-state GST invoice with the

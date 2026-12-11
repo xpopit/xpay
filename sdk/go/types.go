@@ -1,4 +1,4 @@
-package paymux
+package xpay
 
 import (
 	"encoding/json"

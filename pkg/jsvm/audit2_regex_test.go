@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/pkg/jsvm"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/pkg/jsvm"
 )
 
 // A catastrophic-backtracking regex on event data: does CallTimeout still bound the call?

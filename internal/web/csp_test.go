@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // directive returns the sources of one directive of a policy.

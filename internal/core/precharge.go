@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/iprep"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/iprep"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Pre-charge block flags. A checkout refused before any card is charged costs
@@ -38,7 +38,7 @@ type prechargeBlock struct {
 }
 
 // prechargeCheck applies the pre-charge block rules to p, from the IPs that
-// opened its checkout (the app's Paymux-Buyer-IP and the pay page) and its
+// opened its checkout (the app's xPay-Buyer-IP and the pay page) and its
 // customer. Only live payments are checked. A crypto checkout skips every IP
 // rule (VPN, proxy, country, per-IP counts and fraud-linked IPs): crypto has no
 // chargeback, so a masked IP costs nothing, and many genuine crypto buyers use

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // The server page stays hidden while the React workspace loads (dash.css);
@@ -16,7 +16,7 @@ func TestFrontendServerPageShownWithoutJavaScript(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		e := newEnv(t, db)
 		body := e.pageOK(e.roleClient("viewer"), "/dashboard/overview")
-		re := regexp.MustCompile(`<noscript><style nonce="[A-Za-z0-9_-]{32}">#paymux-server-page\{visibility:visible;animation:none\}</style></noscript>`)
+		re := regexp.MustCompile(`<noscript><style nonce="[A-Za-z0-9_-]{32}">#xpay-server-page\{visibility:visible;animation:none\}</style></noscript>`)
 		if !re.MatchString(body) {
 			t.Fatal("dashboard pages need a nonce'd <noscript> style that shows the server page")
 		}

@@ -19,24 +19,24 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/alertcenter"
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/disputes"
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/outbound/telegramtest"
-	"github.com/velixio/paymux/internal/paylinks"
-	"github.com/velixio/paymux/internal/reconcile"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/alertcenter"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/disputes"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/outbound/telegramtest"
+	"github.com/xpopit/xpay/internal/paylinks"
+	"github.com/xpopit/xpay/internal/reconcile"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 var ctx = context.Background()
@@ -209,7 +209,7 @@ func (e *env) seedUser(email, role string, enrolled bool) (id, secret string) {
 		e.t.Fatal(err)
 	}
 	if enrolled {
-		secret, _, _ = auth.NewTOTPSecret("Paymux", email)
+		secret, _, _ = auth.NewTOTPSecret("xPay", email)
 		enc, _ := e.box.Seal([]byte(secret), []byte("users.totp_secret:"+id))
 		if err := e.db.SetUserTOTP(ctx, id, enc); err != nil {
 			e.t.Fatal(err)

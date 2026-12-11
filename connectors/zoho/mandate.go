@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
-// UPI mandates (UPI AutoPay): Paymux triggers every debit (merchant_triggered).
+// UPI mandates (UPI AutoPay): xPay triggers every debit (merchant_triggered).
 //
 // Zoho's flow, from its API documentation (the endpoints exist: GET /mandates
 // and GET /mandates/{id} were checked against the live API; the rest has not
@@ -31,7 +31,7 @@ import (
 //	revocation:   no API; the customer ends the mandate in their UPI app and
 //	  mandate.inactive reports it.
 //
-// Zoho state that Paymux needs again later is kept in the account's KV: the
+// Zoho state that xPay needs again later is kept in the account's KV: the
 // customer of a person, the session of a registration or a debit (so a retried
 // call does not create a second one), and the notice sent for a debit.
 
@@ -251,7 +251,7 @@ func (z *zoho) CreateMandateCheckout(ctx context.Context, req connector.MandateR
 }
 
 // FetchMandate reads a mandate. The id is Zoho's mandate id, or, until the
-// customer has authorised, Paymux's reference of the registration, which is
+// customer has authorised, xPay's reference of the registration, which is
 // resolved through the enrollment session created for it.
 func (z *zoho) FetchMandate(ctx context.Context, ref connector.MandateRef) (connector.MandateSnapshot, error) {
 	id := ref.ProviderMandateID

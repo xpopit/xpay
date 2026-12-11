@@ -1,4 +1,4 @@
-package paymux
+package xpay
 
 import (
 	"context"
@@ -167,7 +167,7 @@ func TestBaseURLSafety(t *testing.T) {
 func TestWithBuyerIPGoesOnlyWithCreate(t *testing.T) {
 	var got []string
 	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		got = append(got, r.URL.Path+"="+r.Header.Get("Paymux-Buyer-IP"))
+		got = append(got, r.URL.Path+"="+r.Header.Get("xPay-Buyer-IP"))
 		if r.URL.Path == "/v1/payments" {
 			w.WriteHeader(http.StatusCreated)
 			_, _ = w.Write([]byte(`{"id":"pay_1","object":"payment","status":"created","amount":100,"currency":"INR"}`))

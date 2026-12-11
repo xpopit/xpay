@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/config"
+	"github.com/xpopit/xpay/internal/config"
 )
 
 const (
@@ -41,7 +41,7 @@ type SMTPMailer struct{ cfg SMTPConfig }
 // NewSMTPMailer builds an SMTPMailer.
 func NewSMTPMailer(c SMTPConfig) *SMTPMailer { return &SMTPMailer{cfg: c} }
 
-// New returns the mailer for cfg: an SMTP mailer when PAYMUX_SMTP_HOST is
+// New returns the mailer for cfg: an SMTP mailer when XPAY_SMTP_HOST is
 // set, otherwise a no-op mailer.
 func New(cfg config.Config) Mailer {
 	if cfg.SMTPHost == "" {
@@ -85,7 +85,7 @@ func (m *SMTPMailer) Send(ctx context.Context, msg Message) error {
 	}
 	var idRand [12]byte
 	_, _ = rand.Read(idRand[:])
-	domain := "paymux.invalid"
+	domain := "xpay.invalid"
 	if i := strings.LastIndex(from.Address, "@"); i >= 0 {
 		domain = from.Address[i+1:]
 	}

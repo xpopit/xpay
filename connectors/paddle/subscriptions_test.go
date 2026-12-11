@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // routes is a minimal Paddle API: one handler per "METHOD /path", recording
@@ -72,7 +72,7 @@ func subEntity(status string) map[string]any {
 		"id": testSub, "status": status, "currency_code": "USD", "custom_data": map[string]any{"ref": "sub_ref_01", "sub": "subs_01"},
 		"current_billing_period": map[string]any{"starts_at": "2026-10-17T12:00:00Z", "ends_at": "2026-11-17T12:00:00Z"},
 		"items": []any{map[string]any{"quantity": 2, "price": map[string]any{
-			"id": "pri_1", "product_id": "pro_1", "name": "Pro", "description": "Paymux subscription sub_ref_01",
+			"id": "pri_1", "product_id": "pro_1", "name": "Pro", "description": "xPay subscription sub_ref_01",
 			"billing_cycle": map[string]any{"interval": "month", "frequency": 1},
 			"unit_price":    map[string]any{"amount": "999", "currency_code": "USD"},
 		}}},

@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
-// Wire entities (only the fields Paymux reads). Timestamps are unix seconds.
+// Wire entities (only the fields xPay reads). Timestamps are unix seconds.
 type paymentEntity struct {
 	ID            string `json:"id"`
 	OrderID       string `json:"order_id"`
@@ -212,7 +212,7 @@ type event struct {
 
 // ParseWebhook turns an event into Notifications. It has no side effects:
 // payment.authorized is reported as authorized, and the capture happens when
-// the caller fetches the payment (FetchPayment). Events Paymux does not use
+// the caller fetches the payment (FetchPayment). Events xPay does not use
 // (subscription.*, etc.) yield no notifications.
 func (r *razorpay) ParseWebhook(ctx context.Context, req connector.WebhookRequest) ([]connector.Notification, error) {
 	var ev event

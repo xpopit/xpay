@@ -4,7 +4,7 @@
 
 ## 1. Intent and why
 
-The dashboard looks like a government portal. Both UIs share one palette: pale blue-grey page (`#f6f8fb`), plain white cards, one stock blue (`#2256d9`), system fonts and thin grey borders. Paymux is a merchant of record and payment engine. It should look and behave like the dashboards its users already know from that world (Stripe, Paddle, Lemon Squeezy): a calm, dense, app-like workspace where you keep several things open at once and see revenue at a glance.
+The dashboard looks like a government portal. Both UIs share one palette: pale blue-grey page (`#f6f8fb`), plain white cards, one stock blue (`#2256d9`), system fonts and thin grey borders. xPay is a merchant of record and payment engine. It should look and behave like the dashboards its users already know from that world (Stripe, Paddle, Lemon Squeezy): a calm, dense, app-like workspace where you keep several things open at once and see revenue at a glance.
 
 The user picked from mockups (kept in `.superpowers/brainstorm/`):
 
@@ -83,7 +83,7 @@ What the user asked for, in their words: *"app shell, app like, tab based, optim
 2. **Saved filters** on list pages (payments, subscriptions, invoices, disputes, logs, audit). Save the current query string with a name as a chip above the table. Stored in `localStorage` per user *(my call; server-side storage is a later step)*.
 3. **Keyboard table navigation.** j/k or ↑/↓ moves the row focus, Enter opens the row (a plain click replaces the current tab, Alt+Enter opens a new tab), and `?` shows a shortcut sheet.
 4. **Copy buttons** next to every ID, reference and API key (the runtime already has `copy()`), with a "Copied" toast.
-5. **Light/dark toggle** in the header, defaulting to the OS setting (`paymux-theme` already exists in `localStorage`).
+5. **Light/dark toggle** in the header, defaulting to the OS setting (`xpay-theme` already exists in `localStorage`).
 6. **Live/test badge** always visible in the header. Test mode also gets a thin coloured top border across the whole shell (Stripe's orange test banner pattern), so nobody refunds in the wrong mode.
 
 ## 6. Revenue chart (Overview)
@@ -114,7 +114,7 @@ Buckets follow the IST calendar (the configured `Location`), like everything els
 
 **Currency (my call; the user didn't choose):**
 
-The stored rates are RBI/FBIL reference rates, entered by hand (FX page or `paymux fx set`) one per currency per day, mainly for invoices. Expect gaps. Rules:
+The stored rates are RBI/FBIL reference rates, entered by hand (FX page or `xpay fx set`) one per currency per day, mainly for invoices. Expect gaps. Rules:
 
 - **Default view: INR converted.** Each foreign-currency bucket amount uses the rate for that IST day.
   - If that day has none, use the most recent earlier rate for that currency.

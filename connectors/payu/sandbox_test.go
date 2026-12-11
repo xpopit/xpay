@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Run with: go test -tags sandbox ./connectors/payu -run Sandbox -v
@@ -38,7 +38,7 @@ func sandboxConnector(t *testing.T) *payu {
 }
 
 // PayU answers an unknown txnid with 200 and "Not Found": the same as a checkout
-// the customer has not submitted yet. Paymux only asks about txnids it issued,
+// the customer has not submitted yet. xPay only asks about txnids it issued,
 // so this is reported as a payment still waiting for the customer.
 func TestSandboxVerifyUnknownTxn(t *testing.T) {
 	c := sandboxConnector(t)

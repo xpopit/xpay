@@ -6,7 +6,7 @@ import (
 )
 
 // CryptoInvoice is an invoice a crypto provider issued for a payment: what the
-// buyer was told to send where, and when Paymux first and last showed it.
+// buyer was told to send where, and when xPay first and last showed it.
 type CryptoInvoice struct {
 	ProviderAccountID, InvoiceID, PaymentID, AttemptID string
 	Currency, Network, Address, Amount, Status         string

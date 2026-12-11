@@ -4,15 +4,15 @@ import (
 	"strings"
 	"testing"
 
-	_ "github.com/velixio/paymux/connectors/cashfree"
-	_ "github.com/velixio/paymux/connectors/payu"
-	_ "github.com/velixio/paymux/connectors/razorpay"
-	_ "github.com/velixio/paymux/connectors/simulator"
-	_ "github.com/velixio/paymux/connectors/stripe"
-	_ "github.com/velixio/paymux/connectors/whop"
-	_ "github.com/velixio/paymux/connectors/zoho"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	_ "github.com/xpopit/xpay/connectors/cashfree"
+	_ "github.com/xpopit/xpay/connectors/payu"
+	_ "github.com/xpopit/xpay/connectors/razorpay"
+	_ "github.com/xpopit/xpay/connectors/simulator"
+	_ "github.com/xpopit/xpay/connectors/stripe"
+	_ "github.com/xpopit/xpay/connectors/whop"
+	_ "github.com/xpopit/xpay/connectors/zoho"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // What a connector declares per directive. The hosts come from the provider

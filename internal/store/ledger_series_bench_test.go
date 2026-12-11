@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // BenchmarkLedgerSeriesAllTime times the all-time daily series over one
@@ -27,7 +27,7 @@ func BenchmarkLedgerSeriesAllTime(b *testing.B) {
 	span := 5 * 365 * 24 * time.Hour
 	step := span.Milliseconds() / n
 	err = db.Write(bg, func(tx store.Tx) error {
-		if err := store.SeedOrg(bg, tx, "Paymux", start); err != nil {
+		if err := store.SeedOrg(bg, tx, "xPay", start); err != nil {
 			return err
 		}
 		if err := store.InsertApp(bg, tx, store.App{ID: "app_a", OrgID: store.DefaultOrgID, Name: "Alpha", Slug: "alpha", CreatedAt: start}); err != nil {

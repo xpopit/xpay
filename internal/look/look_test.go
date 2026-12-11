@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 var ctx = context.Background()
@@ -19,7 +19,7 @@ var ctx = context.Background()
 func TestResolveLookForAnApp(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		err := db.Write(ctx, func(tx store.Tx) error {
-			if err := store.SeedOrg(ctx, tx, "Paymux", time.Now()); err != nil {
+			if err := store.SeedOrg(ctx, tx, "xPay", time.Now()); err != nil {
 				return err
 			}
 			for _, id := range []string{"app_1", "app_2"} {

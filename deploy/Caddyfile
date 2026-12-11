@@ -1,21 +1,21 @@
-# Caddy in front of Paymux.
+# Caddy in front of xPay.
 #
 #   - pay.example.com is the hub itself (dashboard, API, webhooks, pay pages).
 #   - Every app custom domain (pay.yourapp.com ...) gets a certificate on
-#     demand, but only for hosts Paymux knows: Caddy asks the hub's internal
+#     demand, but only for hosts xPay knows: Caddy asks the hub's internal
 #     listener before it requests one, so strangers cannot make it issue
 #     certificates for arbitrary names.
 #
-# Replace pay.example.com and the e-mail address. Set in /etc/paymux/paymux.env:
-#     PAYMUX_BASE_URL=https://pay.example.com
-#     (PAYMUX_TRUSTED_PROXIES defaults to the local network, which covers Caddy on 127.0.0.1)
+# Replace pay.example.com and the e-mail address. Set in /etc/xpay/xpay.env:
+#     XPAY_BASE_URL=https://pay.example.com
+#     (XPAY_TRUSTED_PROXIES defaults to the local network, which covers Caddy on 127.0.0.1)
 # so the hub believes the client address Caddy forwards (login lockout, audit).
 
 {
 	email ops@example.com
 
 	on_demand_tls {
-		# The internal listener (PAYMUX_INTERNAL_LISTEN, default 127.0.0.1:9100)
+		# The internal listener (XPAY_INTERNAL_LISTEN, default 127.0.0.1:9100)
 		# answers 200 for the base host, for verified app domains and for pending ones
 		# whose DNS already points at the hub, 403 otherwise.
 		ask http://127.0.0.1:9100/internal/tls-allow
@@ -45,7 +45,7 @@ pay.example.com {
 	}
 }
 
-# App custom domains, and the checkout host if PAYMUX_CHECKOUT_URL is set
+# App custom domains, and the checkout host if XPAY_CHECKOUT_URL is set
 # (the hub approves it in tls-allow): any other host name, certificate issued
 # on demand.
 # The hub itself serves only the customer-facing pages on these hosts

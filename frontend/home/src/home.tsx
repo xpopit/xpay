@@ -40,7 +40,7 @@ const providers = [
   "Zoho Payments",
   "Cashfree",
 ];
-const request = `curl http://localhost:8080/v1/payments \\\n  -H "Authorization: Bearer $PAYMUX_TEST_KEY" \\\n  -H "Idempotency-Key: order-1048" \\\n  -d '{\n    "amount": 49900,\n    "currency": "INR",\n    "order_ref": "order-1048",\n    "description": "Pro plan"\n  }'`;
+const request = `curl http://localhost:8080/v1/payments \\\n  -H "Authorization: Bearer $XPAY_TEST_KEY" \\\n  -H "Idempotency-Key: order-1048" \\\n  -d '{\n    "amount": 49900,\n    "currency": "INR",\n    "order_ref": "order-1048",\n    "description": "Pro plan"\n  }'`;
 
 function PaymentJourney() {
   const [provider, setProvider] = useState("Razorpay");
@@ -331,12 +331,12 @@ function PaymentJourney() {
 
 export default function Page() {
   return (
-    <div className="paymux-home">
+    <div className="xpay-home">
       <section className="home-hero">
         <div className="hero-intro">
           <a
             className="open-source-note"
-            href="https://github.com/velixio/paymux"
+            href="https://github.com/xpopit/xpay"
           >
             <span className="small-mark">
               <Code2 aria-hidden="true" size={14} />

@@ -103,7 +103,7 @@ export function rank(items: Item[], query: string): Item[] {
     .map((x) => x.item);
 }
 
-const key = (user: string) => `paymux-recent:${user}`;
+const key = (user: string) => `xpay-recent:${user}`;
 
 const valid = (x: unknown): x is Item =>
   typeof x === "object" &&

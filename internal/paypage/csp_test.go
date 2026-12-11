@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 var (

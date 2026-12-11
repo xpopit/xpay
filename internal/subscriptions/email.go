@@ -8,18 +8,18 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector/money"
 
-	"github.com/velixio/paymux/internal/notify"
+	"github.com/xpopit/xpay/internal/notify"
 )
 
 // predebitTemplate is the template file of the customer pre-debit notice. It
 // is looked up in Options.Templates first (the overlay that serves
-// PAYMUX_DATA_DIR/custom/templates), then in the embedded defaults.
+// XPAY_DATA_DIR/custom/templates), then in the embedded defaults.
 const predebitTemplate = "templates/email_predebit.txt"
 
 // predebitData is what the pre-debit email template sees: the contents RBI

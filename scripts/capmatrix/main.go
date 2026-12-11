@@ -1,6 +1,6 @@
 // Command capmatrix writes docs/capabilities.md: a table of the built-in
 // connectors against the capabilities each declares in its Info, plus the
-// facts Paymux relies on when routing (currencies, methods, subscription
+// facts xPay relies on when routing (currencies, methods, subscription
 // modes, mandate caps).
 //
 //	go run ./scripts/capmatrix            # print
@@ -16,16 +16,16 @@ import (
 	"sort"
 	"strings"
 
-	_ "github.com/velixio/paymux/connectors/cashfree"
-	_ "github.com/velixio/paymux/connectors/paddle"
-	_ "github.com/velixio/paymux/connectors/payu"
-	_ "github.com/velixio/paymux/connectors/razorpay"
-	_ "github.com/velixio/paymux/connectors/remote"
-	_ "github.com/velixio/paymux/connectors/stripe"
-	_ "github.com/velixio/paymux/connectors/whop"
-	_ "github.com/velixio/paymux/connectors/zoho"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	_ "github.com/xpopit/xpay/connectors/cashfree"
+	_ "github.com/xpopit/xpay/connectors/paddle"
+	_ "github.com/xpopit/xpay/connectors/payu"
+	_ "github.com/xpopit/xpay/connectors/razorpay"
+	_ "github.com/xpopit/xpay/connectors/remote"
+	_ "github.com/xpopit/xpay/connectors/stripe"
+	_ "github.com/xpopit/xpay/connectors/whop"
+	_ "github.com/xpopit/xpay/connectors/zoho"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 func main() {
@@ -69,10 +69,10 @@ var columns = []column{
 	{connector.CapSettle, "Settlements", "`Settler`: list settlements (payouts)."},
 	{connector.CapCancel, "Cancel checkout", "`Canceler`: cancel an open checkout at the provider."},
 	{connector.CapSubscriptionManager, "Provider-managed subscriptions", "`SubscriptionManager`: the provider bills and retries recurring payments."},
-	{connector.CapMandateManager, "Mandates (merchant-triggered)", "`MandateManager`: Paymux debits a mandate (UPI AutoPay, card, e-mandate) on each renewal."},
+	{connector.CapMandateManager, "Mandates (merchant-triggered)", "`MandateManager`: xPay debits a mandate (UPI AutoPay, card, e-mandate) on each renewal."},
 	{connector.CapOAuth, "Connect (OAuth)", "`OAuthConnector`: the dashboard's Connect button authorises the account with the provider, so no grant code is pasted by hand."},
-	{connector.CapWebhookConfig, "Configure webhook", "`WebhookConfigurator`: Paymux can register its inbound URL and required events with the provider."},
-	{connector.CapCapture, "Hold and capture", "`Capturer`: a payment can be held as an authorization, then captured or voided on Paymux's word."},
+	{connector.CapWebhookConfig, "Configure webhook", "`WebhookConfigurator`: xPay can register its inbound URL and required events with the provider."},
+	{connector.CapCapture, "Hold and capture", "`Capturer`: a payment can be held as an authorization, then captured or voided on xPay's word."},
 	{connector.CapFees, "Fee lines", "`FeeLister`: every fee charged for a payment, refund and dispute fees included, from the provider's own books."},
 }
 
@@ -201,6 +201,6 @@ func Render(infos []connector.Info) string {
 		}
 		b.WriteString("| " + link(in.Name) + " | " + display + " | " + curr + " | " + methods + " | " + list(modes) + " | " + list(caps) + " | " + list(notes) + " |\n")
 	}
-	b.WriteString("\nThe mandate cap column lists connector-specific caps; the RBI limit of Rs 15,000 per debit for UPI and card mandates is applied by Paymux itself.\n")
+	b.WriteString("\nThe mandate cap column lists connector-specific caps; the RBI limit of Rs 15,000 per debit for UPI and card mandates is applied by xPay itself.\n")
 	return b.String()
 }

@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type browserAction struct {
@@ -43,7 +43,7 @@ func (e *env) browserAction(c created, origin, token, body string) (int, http.He
 	req.Host = "pay.example.com"
 	req.Header.Set("Origin", origin)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Paymux-Checkout-Token", token)
+	req.Header.Set("xPay-Checkout-Token", token)
 	res, err := noRedirect.Do(req)
 	if err != nil {
 		e.t.Fatal(err)
@@ -74,7 +74,7 @@ func TestBrowserActionReturnsValidatedProviderAction(t *testing.T) {
 	})
 }
 
-func TestBrowserRazorpayActionDoesNotExposePaymuxCallback(t *testing.T) {
+func TestBrowserRazorpayActionDoesNotExposexPayCallback(t *testing.T) {
 	each(t, func(t *testing.T, e *env) {
 		e.fake.Locked(func() {
 			e.fake.CheckoutFn = func(connector.CheckoutRequest) (connector.CheckoutResult, error) {
@@ -93,7 +93,7 @@ func TestBrowserRazorpayActionDoesNotExposePaymuxCallback(t *testing.T) {
 			t.Fatalf("public provider options lost: %+v", out.Action.Options)
 		}
 		if _, ok := out.Action.Options["callback_url"]; ok {
-			t.Fatalf("Paymux callback exposed: %+v", out.Action.Options)
+			t.Fatalf("xPay callback exposed: %+v", out.Action.Options)
 		}
 		if _, ok := out.Action.Options["redirect"]; ok {
 			t.Fatalf("provider redirect enabled in merchant UI: %+v", out.Action.Options)
@@ -150,7 +150,7 @@ func TestBrowserActionPreflight(t *testing.T) {
 			t.Fatal(err)
 		}
 		res.Body.Close()
-		if res.StatusCode != http.StatusNoContent || !strings.Contains(res.Header.Get("Access-Control-Allow-Headers"), "Paymux-Checkout-Token") {
+		if res.StatusCode != http.StatusNoContent || !strings.Contains(res.Header.Get("Access-Control-Allow-Headers"), "xPay-Checkout-Token") {
 			t.Fatalf("preflight: %d %v", res.StatusCode, res.Header)
 		}
 	})

@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // MinAuditRetentionDays is the shortest audit retention ever applied (PCI DSS

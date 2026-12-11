@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/auth"
-	"github.com/velixio/paymux/internal/authz"
+	"github.com/xpopit/xpay/internal/auth"
+	"github.com/xpopit/xpay/internal/authz"
 )
 
 const (

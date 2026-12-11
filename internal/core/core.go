@@ -8,15 +8,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/velixio/paymux/internal/iprep"
+	"github.com/xpopit/xpay/internal/iprep"
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Error kinds. Errors returned by Service wrap exactly one of these.

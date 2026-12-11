@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // refRec is one simulated refund.
@@ -208,7 +208,7 @@ func (c *conn) ListRefunds(ctx context.Context, tr connector.TimeRange, cur conn
 }
 
 // SimulateProviderRefund refunds a captured payment as the provider's own
-// dashboard would: at once, with no reference of ours (so Paymux can only learn
+// dashboard would: at once, with no reference of ours (so xPay can only learn
 // of it from the webhook or from reconciliation). amount 0 refunds the rest.
 func (c *conn) SimulateProviderRefund(ctx context.Context, providerPaymentID string, amount int64) (connector.RefundSnapshot, error) {
 	mu.Lock()

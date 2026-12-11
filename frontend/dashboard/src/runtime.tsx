@@ -236,13 +236,13 @@ export function RuntimeProvider({
         link.download =
           response.headers
             .get("content-disposition")
-            ?.match(/filename="?([^";]+)"?/)?.[1] || "paymux-export";
+            ?.match(/filename="?([^";]+)"?/)?.[1] || "xpay-export";
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return null;
       }
       const doc = parseServerHTML(await response.text());
-      if (!doc.getElementById("paymux-server-page")) {
+      if (!doc.getElementById("xpay-server-page")) {
         location.assign(response.url);
         return null;
       }

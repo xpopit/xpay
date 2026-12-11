@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/velixio/paymux/connectors/razorpay"
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	_ "github.com/xpopit/xpay/connectors/razorpay"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // roleClient seeds a user with the role and returns a logged-in client.

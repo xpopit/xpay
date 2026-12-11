@@ -5,11 +5,11 @@ import (
 	"errors"
 	"net/url"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // stripeWebhookEvents is the complete set consumed by ParseWebhook. Keep this
-// list explicit: "*" would send unrelated customer data to Paymux.
+// list explicit: "*" would send unrelated customer data to xPay.
 var stripeWebhookEvents = []string{
 	"checkout.session.completed",
 	"checkout.session.async_payment_succeeded",
@@ -45,7 +45,7 @@ type webhookEndpointList struct {
 }
 
 func webhookForm(endpoint string) url.Values {
-	f := url.Values{"url": {endpoint}, "description": {"Paymux provider webhook"}}
+	f := url.Values{"url": {endpoint}, "description": {"xPay provider webhook"}}
 	for _, event := range stripeWebhookEvents {
 		f.Add("enabled_events[]", event)
 	}
@@ -87,7 +87,7 @@ func (s *stripe) ConfigureWebhook(ctx context.Context, cfg connector.ProviderWeb
 		query.Set("starting_after", list.Data[len(list.Data)-1].ID)
 	}
 	var created webhookEndpoint
-	if err := s.api.do(ctx, "POST", "/v1/webhook_endpoints", nil, webhookForm(cfg.URL), &created, "paymux-webhook:"+cfg.URL); err != nil {
+	if err := s.api.do(ctx, "POST", "/v1/webhook_endpoints", nil, webhookForm(cfg.URL), &created, "xpay-webhook:"+cfg.URL); err != nil {
 		return connector.ProviderWebhookResult{}, err
 	}
 	if created.ID == "" || created.Secret == "" {

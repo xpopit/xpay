@@ -13,7 +13,7 @@ func keyB64(b byte) string {
 }
 
 func TestOldMasterKeysFromTheEnvironment(t *testing.T) {
-	c, err := Load(base("PAYMUX_MASTER_KEY_OLD", keyB64('o')+" , "+keyB64('p')))
+	c, err := Load(base("XPAY_MASTER_KEY_OLD", keyB64('o')+" , "+keyB64('p')))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,21 +30,21 @@ func TestOldMasterKeysFromAFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte(keyB64('o')+"\n"+keyB64('p')+",\n\n"+keyB64('q')+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c, err := Load(base("PAYMUX_MASTER_KEY_OLD_FILE", path, "PAYMUX_MASTER_KEY_OLD", keyB64('r')))
+	c, err := Load(base("XPAY_MASTER_KEY_OLD_FILE", path, "XPAY_MASTER_KEY_OLD", keyB64('r')))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(c.OldMasterKeys) != 4 {
 		t.Fatalf("old keys: %d", len(c.OldMasterKeys))
 	}
-	wantErr(t, mustErr(Load(base("PAYMUX_MASTER_KEY_OLD_FILE", path+".missing"))), "PAYMUX_MASTER_KEY_OLD_FILE")
+	wantErr(t, mustErr(Load(base("XPAY_MASTER_KEY_OLD_FILE", path+".missing"))), "XPAY_MASTER_KEY_OLD_FILE")
 }
 
 func TestOldMasterKeysAreValidated(t *testing.T) {
-	wantErr(t, mustErr(Load(base("PAYMUX_MASTER_KEY_OLD", "not base64!"))), "PAYMUX_MASTER_KEY_OLD")
-	wantErr(t, mustErr(Load(base("PAYMUX_MASTER_KEY_OLD", base64.StdEncoding.EncodeToString([]byte("short"))))), "32 bytes")
+	wantErr(t, mustErr(Load(base("XPAY_MASTER_KEY_OLD", "not base64!"))), "XPAY_MASTER_KEY_OLD")
+	wantErr(t, mustErr(Load(base("XPAY_MASTER_KEY_OLD", base64.StdEncoding.EncodeToString([]byte("short"))))), "32 bytes")
 	// The active key listed among the old ones is harmless and not duplicated.
-	c, err := Load(base("PAYMUX_MASTER_KEY_OLD", goodKey+","+keyB64('o')))
+	c, err := Load(base("XPAY_MASTER_KEY_OLD", goodKey+","+keyB64('o')))
 	if err != nil || len(c.OldMasterKeys) != 1 {
 		t.Errorf("active key among the old ones: %d keys, %v", len(c.OldMasterKeys), err)
 	}

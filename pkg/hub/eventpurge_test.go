@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // The purge job reads provider_event_retention (400 days by default) and
@@ -19,7 +19,7 @@ func TestProviderEventPurgeJobAppliesTheSetting(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		ctx := context.Background()
 		set := settings.New(db)
-		if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "Paymux", time.Now()) }); err != nil {
+		if err := db.Write(ctx, func(tx store.Tx) error { return store.SeedOrg(ctx, tx, "xPay", time.Now()) }); err != nil {
 			t.Fatal(err)
 		}
 		if err := set.SeedOrg(ctx, store.DefaultOrgID); err != nil {

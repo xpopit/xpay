@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // BackfillRow is what the backfill did, or would do, for one paid payment.

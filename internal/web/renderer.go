@@ -34,7 +34,7 @@ func NewRenderer(fsys fs.FS) (*Renderer, error) {
 // ThemedOptions configures NewThemedRenderer.
 type ThemedOptions struct {
 	Base      fs.FS   // the embedded assets
-	CustomDir string  // PAYMUX_DATA_DIR/custom; may be missing
+	CustomDir string  // XPAY_DATA_DIR/custom; may be missing
 	Themes    *Themes // nil: no themes
 	// Alert is told once about each theme that cannot be used (bad theme.json,
 	// a template that does not parse); the page then falls back to the

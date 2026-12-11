@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/velixio/paymux/internal/secrets"
+	"github.com/xpopit/xpay/internal/secrets"
 )
 
 // The sealed values (encrypted with the master key) live in several tables.

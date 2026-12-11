@@ -21,16 +21,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/billing"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/billing"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Error kinds. Errors returned by Service wrap exactly one of these.
@@ -123,7 +123,7 @@ type Options struct {
 	Jobs       Enqueuer
 	Emitter    events.Emitter
 	Connectors Connectors
-	// BaseURL is the origin of checkout_url (PAYMUX_BASE_URL).
+	// BaseURL is the origin of checkout_url (XPAY_BASE_URL).
 	BaseURL string
 	Now     func() time.Time
 	// Pages renders the hosted /s views; nil uses the embedded templates.
@@ -131,7 +131,7 @@ type Options struct {
 	// Mailer sends the customer pre-debit notice; nil sends nothing.
 	Mailer notify.Mailer
 	// Templates is where email templates are looked up first (the overlay with
-	// PAYMUX_DATA_DIR/custom); nil or a missing file falls back to the defaults.
+	// XPAY_DATA_DIR/custom); nil or a missing file falls back to the defaults.
 	Templates fs.FS
 	Logger    *slog.Logger
 	// Alerts, when set, is told when a connector answers a checkout with a URL

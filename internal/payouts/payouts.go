@@ -7,7 +7,7 @@
 // payout.create action and the explicit payouts:write key scope, an account
 // must opt in with the "payout" purpose, and the beneficiary is stored sealed.
 //
-// A connector that can tell Paymux of payout changes sends them as payout
+// A connector that can tell xPay of payout changes sends them as payout
 // notifications (connector.NotifyPayout); like every webhook they are only a
 // hint: the payout is fetched, checked against ours, and that is applied. A
 // payout is also followed by polling, which is the only source for a provider
@@ -27,17 +27,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Job kinds.
@@ -62,7 +62,7 @@ const (
 // rawSynthesised is the raw status of a failure we concluded ourselves (the
 // provider's answer to the submit was an error we read as a refusal). The
 // provider has not confirmed it, so it is not final: see apply.
-const rawSynthesised = "paymux_rejected"
+const rawSynthesised = "xpay_rejected"
 
 // submitMaxAttempts is how many ambiguous submit attempts a payout gets before
 // it goes to needs_review.

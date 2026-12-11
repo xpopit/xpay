@@ -1,14 +1,14 @@
 # Webhooks and event delivery
 
-There are two directions of webhook traffic. A **provider webhook** arrives at Paymux from a payment provider. An **app webhook** leaves Paymux and informs your application's backend. They have different endpoints, credentials, and verification rules.
+There are two directions of webhook traffic. A **provider webhook** arrives at xPay from a payment provider. An **app webhook** leaves xPay and informs your application's backend. They have different endpoints, credentials, and verification rules.
 
 ## Register the endpoints
 
 For a provider account, copy the webhook URL from that account's detail page: `https://your-hub.example/hooks/{provider_account_id}`. Register it with the provider and set the provider-specific signing secret where required. The account list intentionally does not display webhook URLs.
 
-For your application, open **Apps → your app → Webhooks**, add your receiver URL and event filters, and save the signing secret when it is shown. The secret starts with `whsec_`. Paymux generates one unless you enter your own, which must be `whsec_` followed by base64 of 24 to 64 bytes. Keep it on your backend. You can later update the URL and filters, set or generate a replacement secret, or delete the endpoint from configuration while retaining delivery history. Your receiver must be reachable from the hub; localhost refers to the hub's own host or container network.
+For your application, open **Apps → your app → Webhooks**, add your receiver URL and event filters, and save the signing secret when it is shown. The secret starts with `whsec_`. xPay generates one unless you enter your own, which must be `whsec_` followed by base64 of 24 to 64 bytes. Keep it on your backend. You can later update the URL and filters, set or generate a replacement secret, or delete the endpoint from configuration while retaining delivery history. Your receiver must be reachable from the hub; localhost refers to the hub's own host or container network.
 
-Private and loopback destinations are blocked by default. Use `PAYMUX_ALLOW_PRIVATE_WEBHOOKS=true` only for the local receiver walkthrough or an intentionally configured private deployment.
+Private and loopback destinations are blocked by default. Use `XPAY_ALLOW_PRIVATE_WEBHOOKS=true` only for the local receiver walkthrough or an intentionally configured private deployment.
 
 ## Event envelope
 
@@ -33,13 +33,13 @@ An app webhook is JSON with an event type, event timestamp, and object snapshot:
 }
 ```
 
-`livemode` is `false` for events of test-mode payments and `true` for live ones; the same flag is on every object (`livemode` next to `object`). **An endpoint belongs to one mode**: a test endpoint receives test events only, a live endpoint live events only, so a test payment never reaches a production receiver. Switch the dashboard to the intended mode before adding or editing an endpoint (or use `paymux endpoint add --mode test|live`; the CLI default is live). Add one endpoint in each mode if you want both.
+`livemode` is `false` for events of test-mode payments and `true` for live ones; the same flag is on every object (`livemode` next to `object`). **An endpoint belongs to one mode**: a test endpoint receives test events only, a live endpoint live events only, so a test payment never reaches a production receiver. Switch the dashboard to the intended mode before adding or editing an endpoint (or use `xpay endpoint add --mode test|live`; the CLI default is live). Add one endpoint in each mode if you want both.
 
 This is an abbreviated illustrative payload, not a complete schema. The event ID is in the **`webhook-id` header**, not a guaranteed top-level JSON `id`. Payment snapshots expose a version; use object versions or retrieve current state to avoid applying an older snapshot after a newer one.
 
 ## Verify the exact bytes
 
-Paymux uses the Standard Webhooks signing format:
+xPay uses the Standard Webhooks signing format:
 
 | Header | Value |
 |---|---|
@@ -51,7 +51,7 @@ Paymux uses the Standard Webhooks signing format:
 2. Base64-decode the signing secret after removing `whsec_`.
 3. Compute HMAC-SHA256 over the exact bytes of `id.timestamp.` followed by the raw body.
 4. Compare to at least one supported `v1` signature using a constant-time comparison.
-5. Check the timestamp against a bounded clock tolerance; Paymux's own verifier uses five minutes.
+5. Check the timestamp against a bounded clock tolerance; xPay's own verifier uses five minutes.
 6. Only then parse and accept the event.
 
 Use a Standard Webhooks library for your application stack or adapt one of the verification and durable inbox examples: [Go](../examples/webhook-receiver-go/main.go) (standard library only), [JavaScript](../examples/webhook-receiver-js/receiver.mjs) (Node 18+, built-in `crypto`) or [Python](../examples/webhook-receiver/receiver.py) (3.9+). Each binds to loopback, limits request size, rejects stale/tampered signatures, and persists the event before returning 2xx (the Python one in SQLite, the Go and JavaScript ones as one file per event id). They are learning receivers, not public production HTTP servers, and each has a test you can run.

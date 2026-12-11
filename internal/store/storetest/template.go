@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Applying 26 migrations costs about two seconds per database under the race
@@ -62,7 +62,7 @@ func SQLiteMigrated(t *testing.T) *store.DB {
 	t.Helper()
 	tpl := sqliteTemplate(t)
 	dir := t.TempDir()
-	if err := copyFile(tpl, filepath.Join(dir, "paymux.db")); err != nil {
+	if err := copyFile(tpl, filepath.Join(dir, "xpay.db")); err != nil {
 		t.Fatal(err)
 	}
 	db, err := store.Open(context.Background(), "", dir, slog.New(slog.DiscardHandler))
@@ -79,7 +79,7 @@ func SQLiteMigrated(t *testing.T) *store.DB {
 // a reader never sees a half-written file.
 func sqliteTemplate(t *testing.T) string {
 	t.Helper()
-	root := filepath.Join(os.TempDir(), "paymux-storetest")
+	root := filepath.Join(os.TempDir(), "xpay-storetest")
 	final := filepath.Join(root, "sqlite-"+hashOfMigrations(t)+".db")
 	if _, err := os.Stat(final); err == nil {
 		return final
@@ -104,11 +104,11 @@ func sqliteTemplate(t *testing.T) string {
 		t.Fatal(err)
 	}
 	for _, side := range []string{"-wal", "-shm"} {
-		if _, err := os.Stat(filepath.Join(work, "paymux.db"+side)); err == nil {
+		if _, err := os.Stat(filepath.Join(work, "xpay.db"+side)); err == nil {
 			t.Fatalf("the template database left a %s file behind", side)
 		}
 	}
-	if err := os.Rename(filepath.Join(work, "paymux.db"), final); err != nil && !os.IsExist(err) {
+	if err := os.Rename(filepath.Join(work, "xpay.db"), final); err != nil && !os.IsExist(err) {
 		if _, serr := os.Stat(final); serr != nil {
 			t.Fatal(err)
 		}
@@ -138,7 +138,7 @@ func copyFile(from, to string) error {
 // fresh schema and applies the migrations.
 func PostgresMigrated(t *testing.T) *store.DB {
 	t.Helper()
-	raw := os.Getenv("PAYMUX_TEST_POSTGRES_URL")
+	raw := os.Getenv("XPAY_TEST_POSTGRES_URL")
 	if raw == "" {
 		return Postgres(t) // skips or fails as the environment says
 	}
@@ -230,7 +230,7 @@ func cloneFromTemplate(t *testing.T, raw string) (string, bool) {
 // ensurePGTemplate makes (once per migration set, whichever test binary gets
 // there first) the migrated template database and returns its name.
 func ensurePGTemplate(ctx context.Context, raw string, admin *sql.DB) (string, error) {
-	name := "paymux_tpl_" + migrationsHash
+	name := "xpay_tpl_" + migrationsHash
 	// One advisory lock for the whole machine's test binaries.
 	if _, err := admin.ExecContext(ctx, `SELECT pg_advisory_lock(727001)`); err != nil {
 		return "", err
@@ -245,7 +245,7 @@ func ensurePGTemplate(ctx context.Context, raw string, admin *sql.DB) (string, e
 		return "", err
 	}
 	// Templates of older migration sets are of no use any more.
-	rows, err := admin.QueryContext(ctx, `SELECT datname FROM pg_database WHERE datname LIKE 'paymux\_tpl\_%' AND datname <> $1`, name)
+	rows, err := admin.QueryContext(ctx, `SELECT datname FROM pg_database WHERE datname LIKE 'xpay\_tpl\_%' AND datname <> $1`, name)
 	if err == nil {
 		var old []string
 		for rows.Next() {

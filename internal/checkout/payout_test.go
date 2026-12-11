@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/payouts"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/payouts"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type stubPayouts struct {

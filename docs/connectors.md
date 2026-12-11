@@ -1,6 +1,6 @@
-# Writing a Paymux connector
+# Writing a xPay connector
 
-A connector is a Go package that teaches Paymux to talk to one payment
+A connector is a Go package that teaches xPay to talk to one payment
 provider. It imports only the standard library and `pkg/...`. It never touches
 the database, the job queue or the HTTP server: everything it needs arrives
 through `connector.Deps`, and everything it returns is a plain value.
@@ -28,7 +28,7 @@ config and a `Deps`:
 
 | field    | use |
 |----------|-----|
-| `HTTP`   | the only way to reach the provider. Built by Paymux with timeouts, GET retries, log redaction and a per-account rate limit. Never use `http.DefaultClient`. |
+| `HTTP`   | the only way to reach the provider. Built by xPay with timeouts, GET retries, log redaction and a per-account rate limit. Never use `http.DefaultClient`. |
 | `KV`     | a small per-account key/value store with optional TTL (cached provider plans, tokens). |
 | `Clock`  | use `deps.Now()`, never `time.Now()`, so tests control time. |
 | `Logger` | structured logging; secrets are never logged by the HTTP client, do not log them yourself. |
@@ -54,21 +54,21 @@ type Connector interface {
   back to the attempt.
 * `HandleReturn` is called when the customer comes back. It verifies whatever
   the provider signs on the return, and says what it learned. It never decides
-  the final status on its own: Paymux confirms with `FetchPayment`.
+  the final status on its own: xPay confirms with `FetchPayment`.
 * `VerifyWebhook` authenticates a delivery; `ParseWebhook` turns an already
   verified one into `Notification`s. Parsing never calls the network.
-* `FetchPayment` is the source of truth. A payment id that reaches Paymux from
+* `FetchPayment` is the source of truth. A payment id that reaches xPay from
   outside (a return URL, a notification) is only a pointer: when the caller also
   names an order, checkout or reference, `FetchPayment` must return
   `ErrNotFound` for a payment that is not of that order, checkout or reference,
   and must never capture or otherwise act on a payment it has not matched.
-  Never take the first result of a list or search: check the field you searched by. Paymux fetches after every webhook and
+  Never take the first result of a list or search: check the field you searched by. xPay fetches after every webhook and
   return, so a forged or replayed webhook cannot change state by itself.
 
 Notification kinds are `payment`, `refund`, `dispute`, `mandate`,
 `subscription` and `payout` (a payout processed, failed or reversed; it carries
 a `PayoutSnapshot` with your reference or the provider's payout id). Like every
-notification a payout webhook is only a hint: Paymux finds its own payout in the
+notification a payout webhook is only a hint: xPay finds its own payout in the
 account, calls your `FetchPayout`, checks reference, amount and currency, and
 applies that. A payout is only booked as succeeded when the snapshot states the
 amount and currency that were sent (case-insensitively for the currency); a
@@ -108,10 +108,10 @@ it as the authoritative checklist when an operator uses the manual fallback.
 An existing account does not pick up a newly added event by itself. Stripe's
 `payment_intent.payment_failed` is one: a Stripe account set up before tries were
 recorded must press **Configure webhook** once more, or add the event by hand, or
-declined tries reach Paymux only when the session ends or on a sync.
+declined tries reach xPay only when the session ends or on a sync.
 
 Return a provider-generated signing secret only when the provider reveals a
-new one. Paymux immediately merges it into the encrypted account config as
+new one. xPay immediately merges it into the encrypted account config as
 `webhook_secret` and never renders it. Mark that config property with
 `"x-webhook-secret": true`; add `"x-generate": true` only when the merchant,
 rather than the provider, chooses the secret. The provider page then offers a
@@ -128,7 +128,7 @@ ticked on a new account. Read the property as a list; the form also ticks the
 values of a comma separated string stored by an older form.
 
 Razorpay's webhook API is account-scoped. Configure `account_id` (`acc_...`)
-on the provider account before using the button. Paymux lists
+on the provider account before using the button. xPay lists
 `/v2/accounts/{account_id}/webhooks`, updates an endpoint already using its URL,
 or creates one with a newly generated 256-bit secret. Although Razorpay's docs
 catalogue these endpoints under Partner/Sub-Merchant APIs, the official SDKs
@@ -136,7 +136,7 @@ expose them on the normal key/secret client; availability still depends on the
 Razorpay account.
 
 Some providers configure delivery on each payment object instead of exposing a
-global webhook-management API. Cashfree is handled this way: every order Paymux
+global webhook-management API. Cashfree is handled this way: every order xPay
 creates includes the account-specific webhook URL as `order_meta.notify_url`,
 and webhook verification uses the Cashfree client secret by default. There is
 no separate provider-side setup button for that account.
@@ -146,7 +146,7 @@ no separate provider-side setup button for that account.
 The dashboard's **Test** button asks the connector whether the account's
 credentials work. A connector that does not implement `ConnectionTester` is asked
 `FetchPayment` for a payment that cannot exist, and `ErrNotFound` counts as
-"accepted". That only works if the connector can look a payment up by Paymux's
+"accepted". That only works if the connector can look a payment up by xPay's
 reference alone and makes a request to do it. Stripe, Zoho, Whop and Paddle cannot
 (they need their own ids), so they would fail before any request and the button
 would say "Could not tell". Implement
@@ -199,7 +199,7 @@ provider account page then shows a Connect panel. The contract:
 
 `Info` is static: `Register` stores it, and the dashboard and router read it
 without building a connector. It states what the provider can do and the rules
-Paymux must respect:
+xPay must respect:
 
 * `Currencies`, `Methods`: what the account may be routed.
 * `CheckoutHosts`: the https origins (`https://host`, or `https://*.host`) that
@@ -232,18 +232,18 @@ Paymux must respect:
 * `MerchantOfRecord`: true when the provider sells to the customer (Whop, Paddle). No
   GST invoice is issued for its payments.
 * `SubscriptionModes`: `provider_managed` (the provider bills and retries) and/or
-  `merchant_triggered` (Paymux schedules each debit on a mandate).
+  `merchant_triggered` (xPay schedules each debit on a mandate).
 * `MandateLimits`: per-method caps on a single debit.
 * `PreDebitPerAttempt`: the provider needs a notice per debit, not once per mandate.
 * `SubscriptionCurrencies`: the currencies the connector can bill a subscription in, when fewer than `Currencies` (Razorpay: INR only). Routing never sends a subscription in another currency to it, so a customer is not left at a checkout that fails.
-* `PreDebitMinHours`: the least time the provider wants between a notice and its debit, when that is longer than the RBI's 24 hours (PayU: 48). Paymux never debits sooner.
+* `PreDebitMinHours`: the least time the provider wants between a notice and its debit, when that is longer than the RBI's 24 hours (PayU: 48). xPay never debits sooner.
 * `MandateSetupAmount` and `RefundsVerificationDebit`: the verification debit a
   mandate registration makes when nothing is due (default 100 minor units).
-  When the provider does not reverse it itself, Paymux refunds it
+  When the provider does not reverse it itself, xPay refunds it
   (`initiated_by=system`, `reason=mandate_verification`).
 * `RateLimit`: requests per second and burst for this provider's API.
 * `ConfigSchema`: a JSON Schema for the account config, used by the dashboard form.
-* `TestOnly`: the connector only makes sense in test mode. Paymux refuses to
+* `TestOnly`: the connector only makes sense in test mode. xPay refuses to
   create a live-mode account for it, and refuses to build one that is live.
   The simulator sets it.
 
@@ -261,13 +261,13 @@ overridden).
 How it works, which also makes it a reference for a connector that needs a
 hosted page or a webhook source:
 
-* `CreateCheckout` returns a redirect to Paymux's own page `/sim/{ref}`. The
+* `CreateCheckout` returns a redirect to xPay's own page `/sim/{ref}`. The
   page offers Succeed, Fail, Authorize only (then Capture), Pending then succeed
   after N seconds, and Late success after expiry. The choice is stored in the
   account's `KV` (`Controller.Decide`), then the browser goes back through the
   normal `/return/{account}/{ref}` path, which fetches the truth like for any
   provider.
-* It posts **signed webhooks** to Paymux's own `/hooks/{account}` (HMAC-SHA256
+* It posts **signed webhooks** to xPay's own `/hooks/{account}` (HMAC-SHA256
   over `timestamp.body`, with a secret it makes up and keeps in `KV`), so the
   real inbound pipeline, with signature check, dedupe and fetch-the-truth,
   processes every event. A delayed success is delivered by a timer; if the
@@ -335,7 +335,7 @@ as `ErrTemporary` explicitly.
   unverified, and never causes a fetch. Compare signatures with
   `hmac.Equal` or `subtle.ConstantTimeCompare`.
 * `ErrUnsigned`: only for event types the provider genuinely does not sign
-  (today PayU refund webhooks). The delivery is stored unverified and Paymux
+  (today PayU refund webhooks). The delivery is stored unverified and xPay
   enqueues a fetch-only job: the fetched API result, not the webhook body, may
   change state. Never return it just because verification is inconvenient.
 
@@ -371,10 +371,10 @@ new token); never rely on a write being visible to another process.
 
 ## 7. Registration
 
-Add a blank import of your package to `cmd/paymux/connectors.go`:
+Add a blank import of your package to `cmd/xpay/connectors.go`:
 
 ```go
-import _ "github.com/velixio/paymux/connectors/acme"
+import _ "github.com/xpopit/xpay/connectors/acme"
 ```
 
 That is the only line outside your package. `init` registers the factory and
@@ -394,7 +394,7 @@ paid. An app with its own page uses `GET` and `POST /v1/payments/{id}/crypto`
 `payments.crypto` and `payments.chooseCryptoCoin`). The payment's state still
 comes from `FetchPayment` and webhooks, so a transfer to any invoice of the
 checkout must count. A private gateway can ship as its own module and be
-linked in with `paymux build --with` (see [Extending](extending.md)).
+linked in with `xpay build --with` (see [Extending](extending.md)).
 
 ## 8. Testing
 
@@ -490,11 +490,11 @@ changes break existing connectors.
 
 ## 10. Remote connectors (Path 2)
 
-A connector does not have to be compiled into Paymux. `connectors/remote`
+A connector does not have to be compiled into xPay. `connectors/remote`
 forwards every method to an HTTP service that serves the same interfaces, so a
 connector can be written in any language, deployed and upgraded on its own.
 
-**Paymux side.** Create a provider account of connector `remote` with
+**xPay side.** Create a provider account of connector `remote` with
 
 ```json
 {"base_url": "https://connector.example.com/v1", "secret": "whsec_<base64>",
@@ -636,10 +636,10 @@ language implements the table above and the signing rule; run the conformance
 kit against it with a Go test that builds the remote connector from the service
 URL and passes provider-side fixtures through it.
 
-Limits to know: the return and webhook URLs belong to Paymux, so the remote is
-configured with them separately (the example reads `PAYMUX_BASE_URL` and
-`PAYMUX_ACCOUNT_ID`); KV and the HTTP client live in the remote service, not in
-Paymux; and each call is one HTTP round trip with the platform's usual timeout, and POSTs are not
+Limits to know: the return and webhook URLs belong to xPay, so the remote is
+configured with them separately (the example reads `XPAY_BASE_URL` and
+`XPAY_ACCOUNT_ID`); KV and the HTTP client live in the remote service, not in
+xPay; and each call is one HTTP round trip with the platform's usual timeout, and POSTs are not
 retried by the client (every mutating method is idempotent by `ProviderRef`, so the
 engine retries at its own level).
 
@@ -652,5 +652,5 @@ engine retries at its own level).
 * [ ] errors typed (`ErrTemporary` for network and 5xx)
 * [ ] no `time.Now`, no `http.DefaultClient`, no logging of secrets
 * [ ] conformance kit and fake-server tests pass
-* [ ] blank import added in `cmd/paymux/connectors.go`
+* [ ] blank import added in `cmd/xpay/connectors.go`
 * [ ] `go run ./scripts/apisnap -check` is clean if you touched `pkg/`

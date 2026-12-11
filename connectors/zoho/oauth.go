@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Zoho keeps each customer's data in one data centre, and every Zoho host name
@@ -46,7 +46,7 @@ func (c config) accountsHost() string {
 	return "accounts." + d
 }
 
-// defaultScopes are what Paymux needs: payments and refunds, the settings
+// defaultScopes are what xPay needs: payments and refunds, the settings
 // (webhook) calls, customers and the payout reads. Zoho's sandbox names the
 // same scopes with another prefix.
 var defaultScopes = []string{

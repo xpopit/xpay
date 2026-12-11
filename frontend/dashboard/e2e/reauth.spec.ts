@@ -12,7 +12,7 @@ async function login(page: Page) {
 
 // Makes every session look confirmed 16 hours ago (the limit is 12).
 function ageSessions() {
-  const database = process.env.PAYMUX_E2E_SQLITE_PATH;
+  const database = process.env.XPAY_E2E_SQLITE_PATH;
   if (!database) throw new Error("The browser test database path was not provided by global setup");
   execFileSync("python3", [
     "-I",

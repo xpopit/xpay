@@ -146,9 +146,9 @@ three days) or L (more than three days).
 ### H-4: trusted proxies default to none (S)
 
 - **Change:**
-  1. Change the default of `PAYMUX_TRUSTED_PROXIES` from "the local
+  1. Change the default of `XPAY_TRUSTED_PROXIES` from "the local
      networks" to empty.
-  2. When the hub runs behind a proxy (`PAYMUX_BASE_URL` is https and
+  2. When the hub runs behind a proxy (`XPAY_BASE_URL` is https and
      requests arrive over plain http) with an empty list, log a startup
      warning that names the variable.
   3. Update `docs/configuration.md`, and add a release-note entry in
@@ -160,7 +160,7 @@ three days) or L (more than three days).
 ### R-A6: provider account mode, part two (S)
 
 - **Change:**
-  1. Add a startup and `paymux doctor` check that runs `checkCredentialMode`
+  1. Add a startup and `xpay doctor` check that runs `checkCredentialMode`
      over the existing accounts and lists any that do not match. It warns and
      does not refuse, so a running hub is not broken.
   2. The Stripe connector refuses an event whose `livemode` does not match
@@ -211,8 +211,8 @@ three days) or L (more than three days).
 ### H-8: the internal listener stays private (S)
 
 - **Change:**
-  1. When `PAYMUX_INTERNAL_LISTEN` is not loopback and
-     `PAYMUX_INTERNAL_PUBLIC=true` is not set, refuse to start in production
+  1. When `XPAY_INTERNAL_LISTEN` is not loopback and
+     `XPAY_INTERNAL_PUBLIC=true` is not set, refuse to start in production
      and warn in development.
   2. Correct `docs/runbook.md:82` to suggest a shared network namespace or
      `127.0.0.1` port publishing.
@@ -227,8 +227,8 @@ three days) or L (more than three days).
 
 ### H-10: private webhook destinations are a development switch (S)
 
-- **Change:** refuse `PAYMUX_ALLOW_PRIVATE_WEBHOOKS` unless
-  `PAYMUX_ENV=development`, as is done for `PAYMUX_DEV_SKIP_2FA`.
+- **Change:** refuse `XPAY_ALLOW_PRIVATE_WEBHOOKS` unless
+  `XPAY_ENV=development`, as is done for `XPAY_DEV_SKIP_2FA`.
 - **Tests:** `hub.New` refuses it in production.
 - **Compatibility:** release-note entry.
 
@@ -287,7 +287,7 @@ three days) or L (more than three days).
 
 ### H-11: self-update verifies the signature by default (S)
 
-- **Change:** `paymux update` verifies the cosign signature of `SHA256SUMS`
+- **Change:** `xpay update` verifies the cosign signature of `SHA256SUMS`
   against the release workflow's identity, built into the binary, unless
   `--insecure-skip-signature` is given.
 - **Tests:** a signed fixture passes; an unsigned or wrongly signed one is
@@ -381,7 +381,7 @@ and B-9 follow, and B-8 must be done before multi-org.
 | B-7a | #56 | Stored next actions are checked too, before they are shown again. A refused subscription action returns an error instead of being recreated, so no provider subscription or mandate is orphaned. |
 | B-7b | #58 | Enforced straight away, without a report-only release first: B-7a already refuses any checkout outside the declared hosts. |
 | R-B1 | #57 | IPv6 clients are limited per /64 (`clientip.Group`). |
-| B-7c | #59 | `paymux doctor` does not exist, so the warning is printed at startup only. The checkout host also serves `/csp-report`. |
+| B-7c | #59 | `xpay doctor` does not exist, so the warning is printed at startup only. The checkout host also serves `/csp-report`. |
 | B-8 | #54 | Active domains are looked up again every hour, so a record removed after activation is noticed too. |
 | B-9 | #55 | None. |
 
@@ -468,7 +468,7 @@ The hosted-page CSP has not yet run a release without violations; see
      host and custom domains. The client address comes from `clientip.From`
      with the configured trusted proxies.
   3. Default to 60 requests a minute per IP, with a burst of 20. It is set
-     with `PAYMUX_CUSTOMER_RATE`, and `0` turns it off for operators who
+     with `XPAY_CUSTOMER_RATE`, and `0` turns it off for operators who
      limit at their proxy.
   4. Answer 429 with the themed result page and `Retry-After`.
 - **Tests:**
@@ -483,7 +483,7 @@ The hosted-page CSP has not yet run a release without violations; see
 - **Goal:** even an allowed provider script, or a future bug in a hosted
   page, shares nothing with the dashboard: no cookie, no same-origin reads.
 - **Change:**
-  1. A new setting, `PAYMUX_CHECKOUT_URL` (for example
+  1. A new setting, `XPAY_CHECKOUT_URL` (for example
      `https://pay.example.com`). When it is set, the customer routes (`/pay`,
      `/l`, `/s`, `/i`, `/return`, `/sim`, `/assets`, `/theme`) are served only
      on that host, and the base host answers them with a redirect there.
@@ -493,7 +493,7 @@ The hosted-page CSP has not yet run a release without violations; see
      (`connector.CheckoutRequest` return base), and emails.
   3. The dashboard host stops serving the customer routes, so a stale link
      redirects.
-  4. In production, `paymux doctor` warns when the setting is unset. A
+  4. In production, `xpay doctor` warns when the setting is unset. A
      startup warning says the same.
 - **Tests:**
   - With the setting, the dashboard cookie is never sent to the checkout
@@ -514,7 +514,7 @@ The hosted-page CSP has not yet run a release without violations; see
   domain already points at the hub.
 - **Change:**
   1. `AddDomain` also returns a TXT record:
-     `_paymux-challenge.<host>` with the value `paymux-verify=<token>`.
+     `_xpay-challenge.<host>` with the value `xpay-verify=<token>`.
   2. Activation (`internal/housekeeping`, the domain check) needs both:
      - the TXT record, read through the system resolver, with a 10 s timeout
        and the answer size capped;

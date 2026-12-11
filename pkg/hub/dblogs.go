@@ -10,14 +10,14 @@ import (
 	"os"
 	"time"
 
-	"github.com/velixio/paymux/internal/config"
-	"github.com/velixio/paymux/internal/dblog"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/redact"
-	"github.com/velixio/paymux/internal/server"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/config"
+	"github.com/xpopit/xpay/internal/dblog"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/redact"
+	"github.com/xpopit/xpay/internal/server"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // dbLogs is the error log kept in the database: a redactor that knows the
@@ -33,7 +33,7 @@ type dbLogs struct {
 }
 
 // openDBLogs prepares the database log and tees a.log into it. A log that
-// cannot be opened is not worth failing over: Paymux runs without it and says
+// cannot be opened is not worth failing over: xPay runs without it and says
 // so on stdout. The returned value is nil in that case; its methods are not
 // called on nil.
 func (a *App) openDBLogs(ctx context.Context, main *store.DB) *dbLogs {
@@ -59,7 +59,7 @@ func (a *App) openDBLogs(ctx context.Context, main *store.DB) *dbLogs {
 		for k, v := range a.cfg.OTLPLogsHeaders {
 			headers[k] = v.Reveal()
 		}
-		otlp = dblog.NewOTLP(dblog.OTLPOptions{Endpoint: a.cfg.OTLPLogsEndpoint, Headers: headers, Service: "paymux", Version: Version, Redact: red.Scrub, Stdout: a.log})
+		otlp = dblog.NewOTLP(dblog.OTLPOptions{Endpoint: a.cfg.OTLPLogsEndpoint, Headers: headers, Service: "xpay", Version: Version, Redact: red.Scrub, Stdout: a.log})
 		otlp.Start()
 		opts.Tee = otlp.Ship
 	}

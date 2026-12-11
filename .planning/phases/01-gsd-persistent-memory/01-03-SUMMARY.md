@@ -65,7 +65,7 @@ completed: 2026-12-06
 
 | Check | Result |
 |-------|--------|
-| `make test-memory` | PASS — `ok github.com/velixio/paymux/internal/memorycheck` |
+| `make test-memory` | PASS — `ok github.com/xpopit/xpay/internal/memorycheck` |
 | `go test … -run 'TestJSONLRecords\|TestContextPolicy\|TestIndexCoverage\|TestNoSecrets' -v -count=1` | all four `--- PASS` (JSONL has 5 subtests) |
 | `go vet ./internal/memorycheck/...` | exit 0 |
 | `gofmt -l internal/memorycheck` | empty |

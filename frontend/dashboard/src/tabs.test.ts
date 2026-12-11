@@ -311,7 +311,7 @@ describe("persistence", () => {
   const store = (v: string | null) => ({ getItem: () => v });
 
   test("storageKey", () => {
-    expect(key).toBe("paymux-tabs:u1:live");
+    expect(key).toBe("xpay-tabs:u1:live");
   });
 
   test("load ignores malformed JSON", () => {

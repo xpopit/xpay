@@ -18,19 +18,19 @@ func TestServeRestartsOntoTheNewBinary(t *testing.T) {
 	t.Cleanup(func() { reexec = old })
 
 	var errb bytes.Buffer
-	if code := finishServe(false, "/opt/paymux/paymux", &errb); code != 0 || gotExe != "" {
+	if code := finishServe(false, "/opt/xpay/xpay", &errb); code != 0 || gotExe != "" {
 		t.Errorf("a normal stop: code=%d exe=%q", code, gotExe)
 	}
-	if code := finishServe(true, "/opt/paymux/paymux", &errb); code != 0 {
+	if code := finishServe(true, "/opt/xpay/xpay", &errb); code != 0 {
 		t.Errorf("a restart: code=%d err=%q", code, errb.String())
 	}
-	if gotExe != "/opt/paymux/paymux" || strings.Join(gotArgv, " ") != strings.Join(os.Args, " ") || len(gotEnv) != len(os.Environ()) {
+	if gotExe != "/opt/xpay/xpay" || strings.Join(gotArgv, " ") != strings.Join(os.Args, " ") || len(gotEnv) != len(os.Environ()) {
 		t.Errorf("re-exec of %q %v (%d env)", gotExe, gotArgv, len(gotEnv))
 	}
 
 	reexec = func(string, []string, []string) error { return errors.New("exec format error") }
 	errb.Reset()
-	if code := finishServe(true, "/opt/paymux/paymux", &errb); code != 1 || !strings.Contains(errb.String(), "exec format error") || !strings.Contains(errb.String(), "start it again") {
+	if code := finishServe(true, "/opt/xpay/xpay", &errb); code != 1 || !strings.Contains(errb.String(), "exec format error") || !strings.Contains(errb.String(), "start it again") {
 		t.Errorf("a failed re-exec: code=%d err=%q", code, errb.String())
 	}
 }

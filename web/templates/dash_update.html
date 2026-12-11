@@ -5,7 +5,7 @@
 <h1>Update</h1>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 {{with .Update}}
-<p class="muted">Install a newer Paymux release from GitHub. xPay downloads the build for this server, checks it against the release's SHA256SUMS and the cosign signature of that file, tries the new binary, replaces its own, and restarts. Running requests finish first. Database migrations run on the next start, so take a backup first (see docs/upgrades.md).</p>
+<p class="muted">Install a newer xPay release from GitHub. xPay downloads the build for this server, checks it against the release's SHA256SUMS and the cosign signature of that file, tries the new binary, replaces its own, and restarts. Running requests finish first. Database migrations run on the next start, so take a backup first (see docs/upgrades.md).</p>
 <div class="table-scroll"><table class="grid">
 <tbody>
 <tr><th scope="row">Running version</th><td><code>{{.Info.Current}}</code>{{if .Info.Dev}} <small class="muted">(a development build)</small>{{end}}</td></tr>

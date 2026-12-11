@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // JobAlert is the job that raises the ops alert of a tax exception. Documents
@@ -73,7 +73,7 @@ func (s *Service) alertNoCountry(ctx context.Context, tx store.Tx, p store.Payme
 // alertCutoffPassed queues the alert of a refund that could not be credit-noted.
 func (s *Service) alertCutoffPassed(ctx context.Context, tx store.Tx, inv store.Invoice, refundID string) error {
 	return s.enqueueAlert(ctx, tx, AlertCutoffPassed+":"+refundID, alertPayload{Kind: AlertCutoffPassed,
-		Message: fmt.Sprintf("refund %s is after the credit-note cutoff for invoice %s: no credit note was issued. Handle it outside Paymux.", refundID, inv.Number),
+		Message: fmt.Sprintf("refund %s is after the credit-note cutoff for invoice %s: no credit note was issued. Handle it outside xPay.", refundID, inv.Number),
 		Refs:    map[string]string{"invoice": inv.ID, "payment": inv.PaymentID, "refund": refundID}})
 }
 

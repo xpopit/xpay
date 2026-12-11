@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/recon"
-	"github.com/velixio/paymux/internal/reconcile"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/recon"
+	"github.com/xpopit/xpay/internal/reconcile"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 var reconKinds = []string{recon.KindStatusMismatch, recon.KindAmountMismatch, recon.KindCurrencyMismatch, recon.KindUnknownProviderObject,

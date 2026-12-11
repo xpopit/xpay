@@ -3,8 +3,8 @@ package remote
 import (
 	"context"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/wire"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/wire"
 )
 
 // One part per optional interface. compose (combos_gen.go) embeds exactly the

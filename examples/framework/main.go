@@ -1,9 +1,9 @@
-// Command framework is an example custom Paymux binary: the standard commands
+// Command framework is an example custom xPay binary: the standard commands
 // and built-in connectors, an extra connector linked in by import, and a Go
-// hook. Build and run it like the paymux binary:
+// hook. Build and run it like the xpay binary:
 //
-//	go build -o paymux-custom ./examples/framework
-//	./paymux-custom serve
+//	go build -o xpay-custom ./examples/framework
+//	./xpay-custom serve
 //
 // See docs/extending.md.
 package main
@@ -12,11 +12,11 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/velixio/paymux/pkg/framework"
-	"github.com/velixio/paymux/pkg/hub"
+	"github.com/xpopit/xpay/pkg/framework"
+	"github.com/xpopit/xpay/pkg/hub"
 
 	// An extra connector: importing it registers it.
-	_ "github.com/velixio/paymux/examples/framework/demopay"
+	_ "github.com/xpopit/xpay/examples/framework/demopay"
 )
 
 func main() {

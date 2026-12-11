@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/tax"
+	"github.com/xpopit/xpay/internal/tax"
 )
 
 // Version1 is the first layout. Documents store the version that rendered

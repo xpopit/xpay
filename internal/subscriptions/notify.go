@@ -7,14 +7,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // ---- expiry and provider jobs -------------------------------------------
@@ -99,7 +99,7 @@ func (s *Service) handleRevokeMandate(ctx context.Context, raw json.RawMessage) 
 	}
 	if errors.Is(err, connector.ErrUnsupported) {
 		// The provider has no API to end a mandate (Zoho: the customer cancels in
-		// their UPI app). Paymux has stopped presenting debits; nothing to retry.
+		// their UPI app). xPay has stopped presenting debits; nothing to retry.
 		return nil
 	}
 	return err

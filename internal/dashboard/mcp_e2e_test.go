@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/mcp"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/mcp"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // tokenPost posts a form to /oauth/token and decodes the JSON answer.

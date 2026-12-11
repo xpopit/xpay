@@ -16,7 +16,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/bincountry"
+	"github.com/xpopit/xpay/pkg/bincountry"
 )
 
 func main() {

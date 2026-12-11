@@ -1,15 +1,15 @@
 # Connecting an AI client (MCP)
 
-A Paymux hub serves a Model Context Protocol endpoint at `https://<host>/mcp`. An AI client such as Claude Code or claude.ai connects to it over OAuth, then acts as the dashboard user who approved it, with fewer rights than that user. This page is for the operator of the hub.
+A xPay hub serves a Model Context Protocol endpoint at `https://<host>/mcp`. An AI client such as Claude Code or claude.ai connects to it over OAuth, then acts as the dashboard user who approved it, with fewer rights than that user. This page is for the operator of the hub.
 
-This replaces the old stdio `paymux-mcp` binary and agent tokens, which have been removed.
+This replaces the old stdio `xpay-mcp` binary and agent tokens, which have been removed.
 
 ## Connect
 
 For Claude Code:
 
 ```
-claude mcp add --transport http paymux https://<host>/mcp
+claude mcp add --transport http xpay https://<host>/mcp
 ```
 
 For claude.ai, add a custom connector with the same URL. The client finds the OAuth endpoints itself and registers itself. A browser window opens on the hub's consent page, where a signed-in dashboard user approves the connection.

@@ -48,8 +48,8 @@ type Recorder interface {
 // channel.
 type AlertsOptions struct {
 	Mailer     Mailer
-	Emails     []string // PAYMUX_OPS_EMAILS
-	WebhookURL string   // PAYMUX_OPS_WEBHOOK_URL, Slack-compatible
+	Emails     []string // XPAY_OPS_EMAILS
+	WebhookURL string   // XPAY_OPS_WEBHOOK_URL, Slack-compatible
 	Client     *http.Client
 	Now        func() time.Time
 	// Recorder, when set, persists every raised alert. A failure to record is
@@ -175,7 +175,7 @@ func (s *Alerts) Raise(ctx context.Context, al Alert) error {
 			body += "\n\n" + r
 		}
 		err := s.o.Mailer.Send(ctx, Message{To: s.o.Emails,
-			Subject: fmt.Sprintf("[paymux][%s] %s", al.Severity, al.Kind), Text: body + "\n"})
+			Subject: fmt.Sprintf("[xpay][%s] %s", al.Severity, al.Kind), Text: body + "\n"})
 		if err != nil {
 			failed++
 			errs = append(errs, fmt.Errorf("alert email: %w", err))

@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 // Stripe's amounts are integers in the currency's smallest unit, but its idea of
@@ -18,7 +18,7 @@ import (
 //   - three-decimal currencies (BHD JOD KWD OMR TND) are sent with three decimals
 //     but the last digit must be 0, because Stripe settles them to two.
 //
-// Paymux keeps ISO minor units everywhere; these functions are the only place
+// xPay keeps ISO minor units everywhere; these functions are the only place
 // that knows about the difference.
 //
 // INR, USD, EUR, JPY and HUF were accepted by the live Checkout. TODO(spec):

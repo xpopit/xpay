@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // "Connect": for a connector that is an OAuth client of its provider
@@ -28,10 +28,10 @@ import (
 // nobody pastes grant codes by hand.
 //
 // The flow: the operator registers this hub's callback URL in the provider's
-// OAuth client, enters the client id and secret, and presses Connect. Paymux
+// OAuth client, enters the client id and secret, and presses Connect. xPay
 // saves them, makes a random single-use state bound to the user and the
 // account, and sends the operator to the provider. The provider returns to
-// /dashboard/oauth/callback with a code and the state; Paymux checks and spends
+// /dashboard/oauth/callback with a code and the state; xPay checks and spends
 // the state, exchanges the code on the server, and seals the refresh token into
 // the account's config. Tokens and the client secret are never rendered, logged
 // or written to the audit log.

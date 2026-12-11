@@ -1,4 +1,4 @@
-// Package recon compares Paymux records with provider listings (§11) and
+// Package recon compares xPay records with provider listings (§11) and
 // classifies differences. It is pure; the job layer fetches data, applies
 // auto-fixes through the core service and stores ReconItems.
 package recon

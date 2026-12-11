@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/core"
+	"github.com/xpopit/xpay/internal/core"
 )
 
 // Anyone who holds one return URL (every customer does) can make the hub call

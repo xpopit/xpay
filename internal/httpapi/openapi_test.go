@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/httpapi"
+	"github.com/xpopit/xpay/internal/httpapi"
 )
 
 type captureMux struct{ patterns []string }

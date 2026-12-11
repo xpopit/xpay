@@ -160,10 +160,10 @@ func (m *Manager) blocked() string {
 		return "The path of the running binary is unknown. Update it with your package manager or image instead."
 	}
 	if err := CheckWritable(m.cfg.Exe); err != nil {
-		return "Paymux cannot replace its own binary here (" + err.Error() + "). Update it with your package manager or image instead."
+		return "xPay cannot replace its own binary here (" + err.Error() + "). Update it with your package manager or image instead."
 	}
 	if !m.cfg.CosignInstalled() {
-		return "The signature of a release can only be verified with cosign, which is not installed on this server (https://docs.sigstore.dev/cosign/). Install it, or update with the paymux command line."
+		return "The signature of a release can only be verified with cosign, which is not installed on this server (https://docs.sigstore.dev/cosign/). Install it, or update with the xpay command line."
 	}
 	return ""
 }

@@ -33,7 +33,7 @@ func TestSDKPageLaunchesTheZohoWidget(t *testing.T) {
 
 // Cashfree's v3 SDK defines Cashfree(); the page opens its checkout with the
 // order's payment session id, in this tab so the order's return URL brings the
-// customer back through Paymux.
+// customer back through xPay.
 func TestSDKPageLaunchesCashfreeCheckout(t *testing.T) {
 	r, err := NewRenderer(Embedded())
 	if err != nil {

@@ -10,11 +10,11 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/velixio/paymux/internal/billingform"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/web"
+	"github.com/xpopit/xpay/internal/billingform"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/web"
 )
 
 const maxBillingForm = 1 << 20
@@ -33,7 +33,7 @@ func (s *Service) billingNeed(ctx context.Context, sub store.Subscription, cust 
 // csrf binds the form to this checkout: the token in the link is its secret.
 func (s *Service) csrf(subID, token string) string {
 	m := hmac.New(sha256.New, s.csrfKey)
-	m.Write([]byte("paymux-sub-csrf|" + subID + "|" + token))
+	m.Write([]byte("xpay-sub-csrf|" + subID + "|" + token))
 	return hex.EncodeToString(m.Sum(nil))
 }
 

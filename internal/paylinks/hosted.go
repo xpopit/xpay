@@ -15,12 +15,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/domains"
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/domains"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 const (
@@ -70,7 +70,7 @@ func (h *Hosted) visitor(w http.ResponseWriter, r *http.Request) string {
 
 func (h *Hosted) csrf(slug, visitor string) string {
 	m := hmac.New(sha256.New, h.o.CSRFKey)
-	m.Write([]byte("paymux-link-csrf|" + slug + "|" + visitor))
+	m.Write([]byte("xpay-link-csrf|" + slug + "|" + visitor))
 	return hex.EncodeToString(m.Sum(nil))
 }
 

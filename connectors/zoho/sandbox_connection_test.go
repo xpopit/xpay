@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // The Test button's call against the real API, on whichever server the

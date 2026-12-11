@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Settlements are read from POST /settlement/recon, whose items nest the event,

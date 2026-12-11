@@ -3,8 +3,8 @@ package dashboard
 import (
 	"testing"
 
-	"github.com/velixio/paymux/internal/iprep"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/iprep"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func TestCheckoutProxySumsUpTheCheckoutIPs(t *testing.T) {

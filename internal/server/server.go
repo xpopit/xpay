@@ -1,4 +1,4 @@
-// Package server builds the Paymux HTTP handlers: the public mux (health,
+// Package server builds the xPay HTTP handlers: the public mux (health,
 // readiness) with its middleware chain, and the internal mux (metrics, pprof).
 package server
 
@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"net/http/pprof"
 
-	"github.com/velixio/paymux/internal/metrics"
+	"github.com/xpopit/xpay/internal/metrics"
 )
 
 // Options configures a Server.
@@ -49,7 +49,7 @@ func New(o Options) *Server {
 		onResp:   o.OnResponse,
 		clientIP: o.ClientIP,
 		mux:      http.NewServeMux(),
-		requests: o.Metrics.Counter("paymux_http_requests_total",
+		requests: o.Metrics.Counter("xpay_http_requests_total",
 			"HTTP requests by route pattern and status code.", "route", "code"),
 	}
 	s.HandleFunc("GET /healthz", s.healthz)

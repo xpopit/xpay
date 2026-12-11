@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/invoice/pades"
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/invoice/pades"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // A tax entity may hold a digital signature certificate (DSC): the PKCS#12
@@ -33,7 +33,7 @@ func dscAAD(entityID string) []byte { return secrets.AADTaxEntityDSC(entityID) }
 
 // SetTaxEntityDSC validates and stores a PKCS#12 certificate for the entity,
 // replacing any earlier one. The file is opened first: a wrong password, an
-// encryption Paymux cannot read, an unsupported key, or a certificate that is
+// encryption xPay cannot read, an unsupported key, or a certificate that is
 // expired or not yet valid, is refused (ErrInvalid) and nothing is stored.
 func (s *Service) SetTaxEntityDSC(ctx context.Context, actor audit.Actor, entityID string, file []byte, password string) (pades.Info, error) {
 	if s.box == nil {

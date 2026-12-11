@@ -1,5 +1,5 @@
 {
-  "name": "paymux-webhook-receiver-example",
+  "name": "xpay-webhook-receiver-example",
   "private": true,
   "type": "module",
   "scripts": {

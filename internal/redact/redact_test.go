@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/testenv"
+	"github.com/xpopit/xpay/internal/testenv"
 )
 
 func notContains(t *testing.T, label, got string, secrets ...string) {
@@ -208,7 +208,7 @@ func TestHeadersAreAnAllowlist(t *testing.T) {
 	h.Set("Cookie", "sid=1")
 	h.Set("X-Api-Key", "k")
 	h.Set("Content-Type", "application/json")
-	h.Set("User-Agent", "paymux/1")
+	h.Set("User-Agent", "xpay/1")
 	h.Set("X-Request-Id", "req_123")
 	h.Set("X-Razorpay-Request-Id", "rzp_req_9")
 	h.Set("Stripe-Should-Retry", "true")

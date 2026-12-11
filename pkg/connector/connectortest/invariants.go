@@ -3,7 +3,7 @@ package connectortest
 import (
 	"fmt"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // CheckNotifications reports the first way a ParseWebhook result breaks the

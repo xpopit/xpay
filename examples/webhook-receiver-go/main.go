@@ -1,8 +1,8 @@
-// Command webhook-receiver-go is a local signed Paymux webhook receiver with a
+// Command webhook-receiver-go is a local signed xPay webhook receiver with a
 // durable inbox, in Go with only the standard library. It is the Go version of
 // examples/webhook-receiver (Python) and examples/webhook-receiver-js.
 //
-//	PAYMUX_WEBHOOK_SECRET=whsec_... go run ./examples/webhook-receiver-go
+//	XPAY_WEBHOOK_SECRET=whsec_... go run ./examples/webhook-receiver-go
 //
 // It binds to loopback, stores verified events (one file per event id, so a
 // redelivery is stored once) and does not fulfil orders. Verify the signature over
@@ -101,17 +101,17 @@ func handler(secret, inbox string) http.Handler {
 			http.Error(w, "invalid event or inbox unavailable", http.StatusBadRequest)
 			return
 		}
-		w.WriteHeader(http.StatusNoContent) // any 2xx tells Paymux it was received
+		w.WriteHeader(http.StatusNoContent) // any 2xx tells xPay it was received
 	})
 }
 
 func main() {
-	secret := os.Getenv("PAYMUX_WEBHOOK_SECRET")
+	secret := os.Getenv("XPAY_WEBHOOK_SECRET")
 	if secret == "" {
-		fmt.Fprintln(os.Stderr, "set PAYMUX_WEBHOOK_SECRET to the endpoint's whsec_ secret")
+		fmt.Fprintln(os.Stderr, "set XPAY_WEBHOOK_SECRET to the endpoint's whsec_ secret")
 		os.Exit(2)
 	}
-	inbox := os.Getenv("PAYMUX_WEBHOOK_INBOX")
+	inbox := os.Getenv("XPAY_WEBHOOK_INBOX")
 	if inbox == "" {
 		inbox = "webhook-inbox"
 	}

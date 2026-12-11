@@ -1,9 +1,9 @@
 // Package reseal rewrites every sealed value in the database under the
 // current master key, which is the last step of changing the master key.
 //
-// The steps: generate a new key; start Paymux with it as PAYMUX_MASTER_KEY and
-// the old one in PAYMUX_MASTER_KEY_OLD (Paymux seals new values under the new
-// key and still opens the old ones); run "paymux secrets reseal"; when it
+// The steps: generate a new key; start xPay with it as XPAY_MASTER_KEY and
+// the old one in XPAY_MASTER_KEY_OLD (xPay seals new values under the new
+// key and still opens the old ones); run "xpay secrets reseal"; when it
 // reports that nothing is left under an old key, remove the old key.
 package reseal
 
@@ -14,8 +14,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/velixio/paymux/internal/secrets"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/secrets"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // Result counts what a run did.
@@ -61,7 +61,7 @@ func Run(ctx context.Context, db *store.DB, box *secrets.Box, dryRun bool) (Resu
 			shown = append(shown[:20:20], fmt.Sprintf("... and %d more", len(bad)-20))
 		}
 		return Result{}, fmt.Errorf("%d sealed values cannot be opened with the keys given, so nothing was changed: %s. "+
-			"Add the key they were sealed with to PAYMUX_MASTER_KEY_OLD", len(bad), strings.Join(shown, "; "))
+			"Add the key they were sealed with to XPAY_MASTER_KEY_OLD", len(bad), strings.Join(shown, "; "))
 	}
 	res.Resealed = len(changes)
 	if dryRun || len(changes) == 0 {

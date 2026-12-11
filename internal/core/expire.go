@@ -3,8 +3,8 @@ package core
 import (
 	"context"
 
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // openAttemptWindow is how long an attempt that reached a provider counts as

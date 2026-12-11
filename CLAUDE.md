@@ -31,7 +31,7 @@ by evidence.
 
 ## Languages
 
-- Go 1.27.4 - Payment hub binary (`cmd/paymux`), public website binary (`cmd/paymux-home`), provider connectors (`connectors/`), internal packages (`internal/`), public SDK packages (`pkg/`, `sdk/go/`)
+- Go 1.27.4 - Payment hub binary (`cmd/xpay`), public website binary (`cmd/xpay-home`), provider connectors (`connectors/`), internal packages (`internal/`), public SDK packages (`pkg/`, `sdk/go/`)
 - TypeScript / React 19 - Dashboard and marketing/home frontends under `frontend/`
 - JavaScript (ESM) - JS SDK build (`sdk/js/`), webhook receiver example (`examples/webhook-receiver-js/`), optional in-process JS hooks via Goja
 - YAML - OpenAPI spec (`docs/openapi.yaml`), Litestream/deploy configs
@@ -44,10 +44,10 @@ by evidence.
 - Bun 1.4.3 - Frontend package manager and build runner (`frontend/package.json` `packageManager`, CI `oven-sh/setup-bun`)
 - Browser runtime for dashboard and public site assets (compiled/static; no Node required in production)
 - Optional PostgreSQL 17 for tests/production scale-out (`Makefile` `test-pg`, CI Postgres service)
-- Go modules - `go.mod` / `go.sum` at repo root (`module github.com/velixio/paymux`)
+- Go modules - `go.mod` / `go.sum` at repo root (`module github.com/xpopit/xpay`)
 - Bun 1.4.3 for `frontend/` - Lockfile: `frontend/bun.lock` present (install with `--frozen-lockfile`)
-- Separate Go module for Go SDK: `sdk/go/go.mod` (`github.com/velixio/paymux/sdk/go`, `go 1.24.0`)
-- npm publish path for JS SDK: `sdk/js/package.json` (`@paymux-js/sdk`, Node `>=20` engines for consumers)
+- Separate Go module for Go SDK: `sdk/go/go.mod` (`github.com/xpopit/xpay/sdk/go`, `go 1.24.0`)
+- npm publish path for JS SDK: `sdk/js/package.json` (`@xpay-js/sdk`, Node `>=20` engines for consumers)
 
 ## Frameworks
 
@@ -83,15 +83,15 @@ by evidence.
 
 ## Configuration
 
-- Dotenv via `PAYMUX_ENV_FILE` (default `.env`); process env wins over file
+- Dotenv via `XPAY_ENV_FILE` (default `.env`); process env wins over file
 - Templates: `.env.example` (dev), `.env.test.example` (test fixture overrides; `.env.test` gitignored)
-- Critical vars: `PAYMUX_BASE_URL`, `PAYMUX_LISTEN`, `PAYMUX_DATA_DIR`, `PAYMUX_DATABASE_URL` (sqlite:// or postgres://), exactly one of `PAYMUX_MASTER_KEY` / `PAYMUX_MASTER_KEY_FILE`
-- Optional: SMTP (`PAYMUX_SMTP_*`), OIDC (`PAYMUX_OIDC_*`), ops webhook (`PAYMUX_OPS_WEBHOOK_URL`), OTLP logs (`PAYMUX_OTLP_LOGS_*`), JS hooks (`PAYMUX_JS_HOOKS_*`), IP/VPN lookup (`PAYMUX_VPNAPI_KEY`, `PAYMUX_IP_LOOKUP_URL`)
+- Critical vars: `XPAY_BASE_URL`, `XPAY_LISTEN`, `XPAY_DATA_DIR`, `XPAY_DATABASE_URL` (sqlite:// or postgres://), exactly one of `XPAY_MASTER_KEY` / `XPAY_MASTER_KEY_FILE`
+- Optional: SMTP (`XPAY_SMTP_*`), OIDC (`XPAY_OIDC_*`), ops webhook (`XPAY_OPS_WEBHOOK_URL`), OTLP logs (`XPAY_OTLP_LOGS_*`), JS hooks (`XPAY_JS_HOOKS_*`), IP/VPN lookup (`XPAY_VPNAPI_KEY`, `XPAY_IP_LOOKUP_URL`)
 - Authoritative bootstrap: `internal/config/config.go`; operator reference: `docs/configuration.md`
 - `go.mod` / `go.sum` - Go module graph
 - `frontend/package.json`, `frontend/bun.lock`, `frontend/*/vite.config.ts`, `frontend/tsconfig*.json`
 - `deploy/docker/Dockerfile` + `Dockerfile.dockerignore`
-- `deploy/Caddyfile`, `deploy/nginx/paymux.example.com.conf`, `deploy/paymux.service`, `deploy/litestream.yml`
+- `deploy/Caddyfile`, `deploy/nginx/xpay.example.com.conf`, `deploy/xpay.service`, `deploy/litestream.yml`
 - `docs/openapi.yaml` - Public API contract
 
 ## Platform Requirements
@@ -99,11 +99,11 @@ by evidence.
 - macOS/Linux (primary; Windows possible with Go/Bun)
 - Go 1.27.x matching `go.mod`, Bun 1.4.3+
 - Optional Docker for PostgreSQL tests (`make test-pg` spins `postgres:17`)
-- Copy `.env.example` → `.env`, set a real `PAYMUX_MASTER_KEY` (32-byte base64)
+- Copy `.env.example` → `.env`, set a real `XPAY_MASTER_KEY` (32-byte base64)
 - `make build` or `make dev` (hub + public website); frontend hot-reload via `bun run --cwd frontend dev` / `dev:home`
-- Single static Go binary (`bin/paymux`) with embedded dashboard assets; optional `bin/paymux-home` for public site
-- Deploy as Docker image (`make docker` → distroless nonroot) or systemd unit (`deploy/paymux.service`) behind Caddy/nginx TLS
-- SQLite under `PAYMUX_DATA_DIR` by default; PostgreSQL when scaling; Litestream for SQLite continuous backup to S3-compatible storage
+- Single static Go binary (`bin/xpay`) with embedded dashboard assets; optional `bin/xpay-home` for public site
+- Deploy as Docker image (`make docker` → distroless nonroot) or systemd unit (`deploy/xpay.service`) behind Caddy/nginx TLS
+- SQLite under `XPAY_DATA_DIR` by default; PostgreSQL when scaling; Litestream for SQLite continuous backup to S3-compatible storage
 - No Kubernetes/cluster requirement; sized for small-team self-hosting (see `docs/performance.md`)
 
 <!-- GSD:stack-end -->
@@ -127,7 +127,7 @@ by evidence.
 - TypeScript: `camelCase` for functions; React components `PascalCase`
 - Event/UI handlers: plain verbs (`submit`, `copy`) or descriptive test-local helpers (`login`, `openTabs`)
 - Go: short idiomatic names (`db`, `ctx`, `err`, `t`); longer names for domain clarity (`providerRef`, `mandateReqs`)
-- Constants: `PascalCase` for exported (`ValidConfig`), `camelCase`/`Mixed` for unexported package constants; env vars and CI flags are `UPPER_SNAKE` (`PAYMUX_TEST_POSTGRES_URL`, `PAYMUX_REQUIRE_PG`)
+- Constants: `PascalCase` for exported (`ValidConfig`), `camelCase`/`Mixed` for unexported package constants; env vars and CI flags are `UPPER_SNAKE` (`XPAY_TEST_POSTGRES_URL`, `XPAY_REQUIRE_PG`)
 - Money amounts: integer minor units (`int64`), never floating point in domain code
 - Go structs/interfaces: `PascalCase`, no `I` prefix (`Error`, `Router`, `ViewNode`)
 - Sentinel errors: `Err` prefix (`ErrNotFound`, `ErrRejected`, `ErrInvalidState`)
@@ -140,7 +140,7 @@ by evidence.
 - TypeScript/React: Prettier is a dependency (`frontend/package.json`) but no committed Prettier config; match surrounding file style (2-space indent, double quotes observed in Vitest/Playwright sources)
 - Line length: no hard limit; prefer readable wrapped argument lists over ultra-long lines
 - Go: `go vet ./...`, `staticcheck` (pinned in `scripts/ci.sh`), `govulncheck`
-- Architecture seams: `internal/seams` fails CI-relevant package tests when SQL leaks outside `internal/store`, connectors import non-`pkg/...`, settings bypass `internal/settings`, or `cmd/paymux/main.go` exceeds 25 code lines
+- Architecture seams: `internal/seams` fails CI-relevant package tests when SQL leaks outside `internal/store`, connectors import non-`pkg/...`, settings bypass `internal/settings`, or `cmd/xpay/main.go` exceeds 25 code lines
 - Frontend: TypeScript `strict: true` via `bun run --cwd frontend typecheck` (`tsc --noEmit` + `tsconfig.test.json`)
 - No ESLint config in-repo; quality gate is typecheck + Vitest + Playwright
 - Commit messages: `.githooks/commit-msg` and `scripts/ci.sh` reject `Co-Authored-By` / `Signed-Off-By` / `Generated-By` trailers (`AGENTS.md`)
@@ -188,7 +188,7 @@ by evidence.
 ## Function Design
 
 - Prefer focused functions; extract helpers with `t.Helper()` in tests
-- Keep `cmd/paymux/main.go` thin (≤25 code lines — seams rule)
+- Keep `cmd/xpay/main.go` thin (≤25 code lines — seams rule)
 - Lead with `context.Context` in Go APIs
 - Pass `store.DB` / `store.Tx` / `store.Queryer` explicitly; do not hide global DB handles
 - Amounts as `int64` minor units; currencies as strings
@@ -215,21 +215,21 @@ by evidence.
 
 ## Pattern Overview
 
-- Single-process payment hub binary (`cmd/paymux`) — API, dashboard, hosted pay pages, inbound/outbound webhooks, and background jobs in one process
+- Single-process payment hub binary (`cmd/xpay`) — API, dashboard, hosted pay pages, inbound/outbound webhooks, and background jobs in one process
 - Layered MVVC-style Go packages: HTTP/CLI entry → domain services → `internal/store` (sole SQL owner) → SQLite or PostgreSQL via native drivers
 - Public connector SDK in `pkg/connector`; gateway implementations live in `connectors/*` and may import only `pkg/...` (enforced by `internal/seams`)
 - Thin `main.go` (≤25 code lines); composition and wiring live in `pkg/hub`
-- Dual frontends: operational React dashboard embedded into the hub; independent marketing/docs site (`cmd/paymux-home`)
+- Dual frontends: operational React dashboard embedded into the hub; independent marketing/docs site (`cmd/xpay-home`)
 
 ## Layers
 
 - Purpose: Process startup, signal handling, command dispatch, env/config loading
-- Location: `cmd/paymux/`, `cmd/paymux-home/`, `cmd/paymux-e2eseed/`, `internal/cli/`
-- Contains: Thin mains, connector blank-imports (`cmd/paymux/connectors.go`), CLI commands (`serve`, `migrate`, `app`, `provider`, …)
+- Location: `cmd/xpay/`, `cmd/xpay-home/`, `cmd/xpay-e2eseed/`, `internal/cli/`
+- Contains: Thin mains, connector blank-imports (`cmd/xpay/connectors.go`), CLI commands (`serve`, `migrate`, `app`, `provider`, …)
 - Depends on: `pkg/hub`, `pkg/framework`, `internal/config`, `internal/store`
 - Used by: Operators, CI, custom framework binaries
 - Purpose: Construct the running application — open DB, migrate, wire services, register routes, start listeners and job workers
-- Location: `pkg/hub/` (`paymux.go`, `hooks.go`, metrics/purge helpers)
+- Location: `pkg/hub/` (`xpay.go`, `hooks.go`, metrics/purge helpers)
 - Contains: `hub.App`, `Start`, option hooks, Go event hooks, JS runtime bridge
 - Depends on: Nearly all `internal/*` packages and `pkg/connector`
 - Used by: `internal/cli` (stock binary), `pkg/framework` (custom binaries)
@@ -261,13 +261,13 @@ by evidence.
 - Purpose: Operator UI and public marketing/docs site (client-only Vite builds)
 - Location: `frontend/dashboard/`, `frontend/home/`, shared `frontend/components/`, `frontend/lib/`
 - Contains: TanStack Router/Query dashboard adapter over existing Go HTML forms; home site pages; Playwright/Vitest configs
-- Depends on: Built assets embedded into Go (`web/static/dashboard`, `cmd/paymux-home/dist`); no separate backend API for dashboard
-- Used by: Hub dashboard routes; `paymux-home` static server
+- Depends on: Built assets embedded into Go (`web/static/dashboard`, `cmd/xpay-home/dist`); no separate backend API for dashboard
+- Used by: Hub dashboard routes; `xpay-home` static server
 - Purpose: Merchant client libraries and custom binary extension points
 - Location: `sdk/go/`, `sdk/js/`, `pkg/framework/`, `pkg/jsvm/`, `examples/`
 - Contains: Go/JS API + webhook clients; `framework.Main` / `OnSetup`; JS hooks VM; sample framework/remote-connector apps
 - Depends on: Hub HTTP API contract (`docs/openapi.yaml`); for framework mode, `pkg/hub` + blank-imported connectors
-- Used by: Merchant apps and operators building custom `paymux` binaries
+- Used by: Merchant apps and operators building custom `xpay` binaries
 
 ## Data Flow
 
@@ -280,8 +280,8 @@ by evidence.
 
 ## Key Abstractions
 
-- Purpose: Runnable Paymux instance — composition root for serve mode
-- Examples: `pkg/hub/paymux.go`, hooks in `pkg/hub/hooks.go`
+- Purpose: Runnable xPay instance — composition root for serve mode
+- Examples: `pkg/hub/xpay.go`, hooks in `pkg/hub/hooks.go`
 - Pattern: Options (`WithLogger`, `WithVerifiers`, …) + `Start(ctx)` lifecycle
 - Purpose: Payment/refund domain operations; every mutation in one transactional unit
 - Examples: `internal/core/core.go`, `payments.go`, `refunds.go`, `attempts.go`
@@ -301,22 +301,22 @@ by evidence.
 - Purpose: Typed org/app policy reads/writes (sole caller of settings store helpers)
 - Examples: `internal/settings/settings.go`, `defs.go`
 - Pattern: Resolver/facade over store settings tables
-- Purpose: Build a custom binary with the same CLI as stock paymux plus hooks/extra connectors
+- Purpose: Build a custom binary with the same CLI as stock xpay plus hooks/extra connectors
 - Examples: `pkg/framework/framework.go`, `examples/framework/`
 - Pattern: Library entry that blank-imports built-ins and calls `cli.RunWith`
 
 ## Entry Points
 
-- Location: `cmd/paymux/main.go` (+ `connectors.go` blank-imports)
-- Triggers: `paymux` / `paymux serve` / other CLI subcommands
+- Location: `cmd/xpay/main.go` (+ `connectors.go` blank-imports)
+- Triggers: `xpay` / `xpay serve` / other CLI subcommands
 - Responsibilities: Signal context, delegate to `internal/cli.Run`, exit with code
-- Location: `cmd/paymux-home/main.go`
-- Triggers: `paymux-home -listen …`
+- Location: `cmd/xpay-home/main.go`
+- Triggers: `xpay-home -listen …`
 - Responsibilities: Serve embedded Vite build + docs catalog; `/healthz`; no hub DB/API
-- Location: Operator `main` calling `pkg/framework.Main`, or `paymux build --with`
-- Triggers: Same CLI surface as stock paymux
+- Location: Operator `main` calling `pkg/framework.Main`, or `xpay build --with`
+- Triggers: Same CLI surface as stock xpay
 - Responsibilities: Register hooks via setup / `OnSetup`; optionally blank-import extra connectors
-- Location: `cmd/paymux-e2eseed/`
+- Location: `cmd/xpay-e2eseed/`
 - Triggers: Test/setup tooling
 - Responsibilities: Seed data for end-to-end scenarios
 - Location: `sdk/go/`, `sdk/js/`
@@ -344,7 +344,7 @@ by evidence.
 - Dashboard: session auth, roles, 2FA (`internal/auth`, dashboard handlers); OIDC optional (`internal/oidc`)
 - Provider webhooks: per-account signature verification
 - Outbound to merchants: Standard Webhooks signing (`internal/outbound/stdwebhooks`)
-- `internal/seams` tests: SQL only in `internal/store`; connectors import only `pkg/...`; thin `cmd/paymux/main.go`; settings via resolver
+- `internal/seams` tests: SQL only in `internal/store`; connectors import only `pkg/...`; thin `cmd/xpay/main.go`; settings via resolver
 - Documented in `docs/development.md`
 - Master-key sealed secrets (`internal/secrets`); SSRF guards on outbound/connector HTTP (`pkg/connector/guard.go`, `internal/outbound/ssrf.go`)
 - Trusted-proxy aware client IP (`internal/clientip`); CSP reports on hosted pages

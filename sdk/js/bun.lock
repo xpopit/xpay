@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@paymux-js/sdk",
+      "name": "@xpay-js/sdk",
       "devDependencies": {
         "@types/bun": "^1.4.3",
         "happy-dom": "^21.0.3",

@@ -1,15 +1,15 @@
 // Package simulator is a payment provider that exists only on this machine,
 // for test mode: it lets a developer, or an app under development, exercise
-// the whole Paymux flow (checkout, return, signed webhooks, refunds,
+// the whole xPay flow (checkout, return, signed webhooks, refunds,
 // disputes, subscriptions and mandates, settlements) without any provider
 // account or key.
 //
 // The "provider" keeps its state in the account's key/value store. The
-// customer's side is a hosted page, served by Paymux at /sim/{ref}, whose
+// customer's side is a hosted page, served by xPay at /sim/{ref}, whose
 // buttons call Controller.Decide; the provider's side (webhooks) is the
-// connector POSTing signed events to Paymux's own /hooks/{account} URL, so the
+// connector POSTing signed events to xPay's own /hooks/{account} URL, so the
 // normal inbound pipeline, with signature checks and fetch-the-truth, is what
-// processes them. Nothing here is special-cased inside Paymux except that the
+// processes them. Nothing here is special-cased inside xPay except that the
 // connector is TestOnly: it cannot be linked to a live-mode account.
 //
 // It imports only the standard library and pkg/....
@@ -28,7 +28,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Name is the connector's registry name.
@@ -182,7 +182,7 @@ func (c *conn) secret(ctx context.Context) (string, error) {
 	return s, c.saveString(ctx, "secret", s)
 }
 
-// baseURL is the origin of this Paymux (from the webhook URL it gave us), and
+// baseURL is the origin of this xPay (from the webhook URL it gave us), and
 // accountID the provider account (the last element of that URL).
 func (c *conn) origin() (base, accountID string, err error) {
 	if c.deps.URLs == nil {
@@ -196,7 +196,7 @@ func (c *conn) origin() (base, accountID string, err error) {
 }
 
 // pageOrigin is the origin of the hub's /sim page: the checkout host when
-// PAYMUX_CHECKOUT_URL is set, else the base host. acc is the account id.
+// XPAY_CHECKOUT_URL is set, else the base host. acc is the account id.
 func (c *conn) pageOrigin() (origin, acc string, err error) {
 	base, acc, err := c.origin()
 	if err != nil {

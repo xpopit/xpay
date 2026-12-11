@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { APIError, Paymux, WebhookError, WebhookVerifier } from "../src/index";
+import { APIError, xPay, WebhookError, WebhookVerifier } from "../src/index";
 
 test("payment mutations require idempotency and send credentials only to the configured origin", async () => {
   let request: Request | undefined;
-  const client = new Paymux({ apiKey: "pk_test_secret", baseURL: "https://pay.example.com/base", fetch: async (input, init) => {
+  const client = new xPay({ apiKey: "pk_test_secret", baseURL: "https://pay.example.com/base", fetch: async (input, init) => {
     request = new Request(input, init);
     return Response.json({ id: "pay_1", status: "created" });
   } });
@@ -21,7 +21,7 @@ test("payment mutations require idempotency and send credentials only to the con
 
 test("resource paths, query parameters, and PDF downloads are normalized", async () => {
   const requests: Request[] = [];
-  const client = new Paymux({ apiKey: "key", baseURL: "http://localhost:8080", fetch: async (input, init) => {
+  const client = new xPay({ apiKey: "key", baseURL: "http://localhost:8080", fetch: async (input, init) => {
     const request = new Request(input, init); requests.push(request);
     if (request.headers.get("Accept") === "application/pdf") return new Response(new Uint8Array([1, 2, 3]));
     return Response.json({ object: "list", data: [], has_more: false });
@@ -36,7 +36,7 @@ test("resource paths, query parameters, and PDF downloads are normalized", async
 });
 
 test("API errors retain safe retry and request metadata", async () => {
-  const client = new Paymux({ apiKey: "key", fetch: async () => new Response(JSON.stringify({ error: { type: "rate_limited", message: "Slow down", request_id: "req_1", payment_id: "pay_1" } }), { status: 429, headers: { "Retry-After": "3", "Idempotent-Replay": "true" } }) });
+  const client = new xPay({ apiKey: "key", fetch: async () => new Response(JSON.stringify({ error: { type: "rate_limited", message: "Slow down", request_id: "req_1", payment_id: "pay_1" } }), { status: 429, headers: { "Retry-After": "3", "Idempotent-Replay": "true" } }) });
   try { await client.payments.get("pay_1"); throw new Error("expected API error"); }
   catch (error) { expect(error).toBeInstanceOf(APIError); expect(error).toMatchObject({ type: "rate_limited", requestId: "req_1", paymentId: "pay_1", temporary: true, retryAfterMs: 3000, idempotentReplay: true }); }
 });

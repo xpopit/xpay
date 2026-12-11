@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 var ist = time.FixedZone("IST", 5*3600+1800)

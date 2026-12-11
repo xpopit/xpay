@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // seedRefundable seeds a succeeded INR payment of 9900 with a captured attempt.
@@ -259,8 +259,8 @@ func TestMCPRefundNeedsScope(t *testing.T) {
 
 // Two refunds on different payments at once must not both pass the daily cap.
 func TestMCPRefundDailyCapConcurrent(t *testing.T) {
-	if os.Getenv("PAYMUX_TEST_POSTGRES_URL") == "" {
-		t.Skip("PAYMUX_TEST_POSTGRES_URL is unset: the per-org counter lock is Postgres-only")
+	if os.Getenv("XPAY_TEST_POSTGRES_URL") == "" {
+		t.Skip("XPAY_TEST_POSTGRES_URL is unset: the per-org counter lock is Postgres-only")
 	}
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		if !strings.HasSuffix(t.Name(), "/postgres") {

@@ -1,4 +1,4 @@
-module github.com/velixio/paymux
+module github.com/xpopit/xpay
 
 go 1.27.4
 

@@ -1,4 +1,4 @@
--- Ops alerts center: every alert Paymux raises (provider silent, reconciliation
+-- Ops alerts center: every alert xPay raises (provider silent, reconciliation
 -- failed, dispute deadlines, webhook endpoints failing, ...) is kept here, so
 -- that it can be seen and acknowledged in the dashboard in addition to the
 -- email and webhook it is delivered by. A repeat of a condition that is still

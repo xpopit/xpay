@@ -13,20 +13,20 @@ func TestDatabaseTLSWarning(t *testing.T) {
 		url  string
 		warn bool
 	}{
-		{"postgres://u:p@db.internal:5432/paymux", true},
-		{"postgres://u:p@db.internal:5432/paymux?sslmode=disable", true},
-		{"postgres://u:p@db.internal:5432/paymux?sslmode=allow", true},
-		{"postgres://u:p@db.internal:5432/paymux?sslmode=prefer", true},
-		{"postgres://u:p@db.internal:5432/paymux?sslmode=require", true},
-		{"postgres://u:p@db.internal/paymux?sslmode=REQUIRE", true},
-		{"postgres://u:p@10.0.0.5:5432/paymux?sslmode=require", true},
-		{"postgres://u:p@db.internal:5432/paymux?sslmode=verify-full", false},
-		{"postgres://u:p@db.internal:5432/paymux?sslmode=verify-ca", false},
-		{"postgres://u:p@localhost:5432/paymux?sslmode=disable", false},
-		{"postgres://u:p@127.0.0.1:5432/paymux", false},
-		{"postgres://u:p@[::1]:5432/paymux", false},
-		{"postgres://u:p@/paymux?host=/var/run/postgresql", false},
-		{"sqlite:///data/paymux.db", false},
+		{"postgres://u:p@db.internal:5432/xpay", true},
+		{"postgres://u:p@db.internal:5432/xpay?sslmode=disable", true},
+		{"postgres://u:p@db.internal:5432/xpay?sslmode=allow", true},
+		{"postgres://u:p@db.internal:5432/xpay?sslmode=prefer", true},
+		{"postgres://u:p@db.internal:5432/xpay?sslmode=require", true},
+		{"postgres://u:p@db.internal/xpay?sslmode=REQUIRE", true},
+		{"postgres://u:p@10.0.0.5:5432/xpay?sslmode=require", true},
+		{"postgres://u:p@db.internal:5432/xpay?sslmode=verify-full", false},
+		{"postgres://u:p@db.internal:5432/xpay?sslmode=verify-ca", false},
+		{"postgres://u:p@localhost:5432/xpay?sslmode=disable", false},
+		{"postgres://u:p@127.0.0.1:5432/xpay", false},
+		{"postgres://u:p@[::1]:5432/xpay", false},
+		{"postgres://u:p@/xpay?host=/var/run/postgresql", false},
+		{"sqlite:///data/xpay.db", false},
 		{"", false},
 	}
 	for _, c := range cases {
@@ -45,10 +45,10 @@ func TestDatabaseTLSWarning(t *testing.T) {
 		}
 		return ""
 	}
-	if got := DatabaseTLSWarning("postgres://u:p@db.internal/paymux", env); got != "" {
+	if got := DatabaseTLSWarning("postgres://u:p@db.internal/xpay", env); got != "" {
 		t.Errorf("PGSSLMODE=verify-full: %q", got)
 	}
-	if got := DatabaseTLSWarning("postgres://u:p@db.internal/paymux?sslmode=require", env); got == "" {
+	if got := DatabaseTLSWarning("postgres://u:p@db.internal/xpay?sslmode=require", env); got == "" {
 		t.Error("an explicit sslmode wins over PGSSLMODE")
 	}
 }

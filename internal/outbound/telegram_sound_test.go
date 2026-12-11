@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/events"
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/events"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 func (h *telegramHarness) setSound(retentionHours int, sound ...string) {

@@ -26,7 +26,7 @@ function manifest(name: string): string {
   });
 }
 const css = () =>
-  document.querySelector("style#paymux-dashboard-theme")?.textContent ?? "";
+  document.querySelector("style#xpay-dashboard-theme")?.textContent ?? "";
 
 beforeEach(() => {
   resetHost();
@@ -58,7 +58,7 @@ test("a page that carries a theme paints it; switching pages switches --primary"
   await screen.findByText("Payments body");
   await waitFor(() => expect(css()).toContain("--primary:#635bff"));
   expect(
-    document.querySelectorAll("style#paymux-dashboard-theme"),
+    document.querySelectorAll("style#xpay-dashboard-theme"),
   ).toHaveLength(1);
 });
 
@@ -89,7 +89,7 @@ test("a dark scheme is the default until the user toggles", async () => {
 });
 
 test("the user's saved toggle beats the theme's scheme", async () => {
-  localStorage.setItem("paymux-theme", "light");
+  localStorage.setItem("xpay-theme", "light");
   handlers["/dashboard/overview"] = () =>
     pageHtml("Overview", "<p>Overview body</p>", {
       dashboardTheme: "midnight",

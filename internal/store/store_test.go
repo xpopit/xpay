@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var ctx = context.Background()
@@ -93,7 +93,7 @@ func TestOpenPostgresErrorRedactsPassword(t *testing.T) {
 		t.Fatal("expected error")
 	}
 	msg := err.Error()
-	if !strings.Contains(msg, "PAYMUX_DATABASE_URL") || !strings.Contains(msg, "127.0.0.1:1") {
+	if !strings.Contains(msg, "XPAY_DATABASE_URL") || !strings.Contains(msg, "127.0.0.1:1") {
 		t.Errorf("error should name var and host: %v", msg)
 	}
 	if strings.Contains(msg, "s3cret") {
@@ -103,7 +103,7 @@ func TestOpenPostgresErrorRedactsPassword(t *testing.T) {
 
 func TestOpenRejectsUnknownScheme(t *testing.T) {
 	_, err := store.Open(ctx, "mysql://x", t.TempDir(), slog.New(slog.DiscardHandler))
-	if err == nil || !strings.Contains(err.Error(), "PAYMUX_DATABASE_URL") {
+	if err == nil || !strings.Contains(err.Error(), "XPAY_DATABASE_URL") {
 		t.Fatalf("got %v", err)
 	}
 }

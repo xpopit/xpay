@@ -8,8 +8,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/pkg/jsvm"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/pkg/jsvm"
 )
 
 // jsFetchTimeout is the longest a single fetch() from a script may take.

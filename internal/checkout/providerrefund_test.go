@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func (e *env) providerRefund(key string, snap connector.RefundSnapshot) {
@@ -59,7 +59,7 @@ func TestARefundMadeAtTheProviderIsBookedFromTheFetchedTruth(t *testing.T) {
 		}
 		e.fake.Locked(func() {
 			if len(e.fake.RefundCalls) != 0 {
-				t.Errorf("Paymux asked the provider to refund again: %+v", e.fake.RefundCalls)
+				t.Errorf("xPay asked the provider to refund again: %+v", e.fake.RefundCalls)
 			}
 		})
 

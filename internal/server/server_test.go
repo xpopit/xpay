@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/logging"
-	"github.com/velixio/paymux/internal/metrics"
+	"github.com/xpopit/xpay/internal/logging"
+	"github.com/xpopit/xpay/internal/metrics"
 )
 
 func newServer(t *testing.T, checks ...Check) (*Server, *metrics.Registry, *bytes.Buffer) {
@@ -121,8 +121,8 @@ func TestRequestMetricsAndAccessLog(t *testing.T) {
 	rec := get(s.InternalHandler(), "/metrics")
 	out := rec.Body.String()
 	for _, want := range []string{
-		`paymux_http_requests_total{route="GET /healthz",code="200"} 1`,
-		`paymux_http_requests_total{route="unmatched",code="404"} 1`,
+		`xpay_http_requests_total{route="GET /healthz",code="200"} 1`,
+		`xpay_http_requests_total{route="unmatched",code="404"} 1`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %s in\n%s", want, out)
@@ -152,7 +152,7 @@ func TestSuccessfulStaticRequestsDoNotFloodAccessLog(t *testing.T) {
 		t.Fatalf("response hook calls = %d, want 2", responses)
 	}
 	rec := get(s.InternalHandler(), "/metrics")
-	if !strings.Contains(rec.Body.String(), `paymux_http_requests_total{route="GET /assets/",code="200"} 1`) {
+	if !strings.Contains(rec.Body.String(), `xpay_http_requests_total{route="GET /assets/",code="200"} 1`) {
 		t.Fatalf("asset request missing from metrics:\n%s", rec.Body.String())
 	}
 }

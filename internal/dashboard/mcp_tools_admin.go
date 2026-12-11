@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/authz"
-	"github.com/velixio/paymux/internal/mcp"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/authz"
+	"github.com/xpopit/xpay/internal/mcp"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // The logs and audit tools answer what the dashboard's Logs and Audit pages

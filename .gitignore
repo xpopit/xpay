@@ -12,8 +12,8 @@ xpay-platform/.env.staging
 /node_modules/
 /frontend/node_modules/
 /sdk/js/node_modules/
-/cmd/paymux-home/dist/*
-!/cmd/paymux-home/dist/.keep
+/cmd/xpay-home/dist/*
+!/cmd/xpay-home/dist/.keep
 /web/static/dashboard/
 test-results/
 playwright-report/

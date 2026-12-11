@@ -46,13 +46,13 @@ func TestReleaseScriptBuildsChecksumsAndStampsTheVersion(t *testing.T) {
 	}
 	out := t.TempDir()
 	// A shim PATH entry without cosign: signing must be skipped, not fail.
-	text, err := runRelease(t, []string{"TARGETS=" + target, "OUT=" + out, "PAYMUX_NO_COSIGN=1"}, "v9.8.7-test")
+	text, err := runRelease(t, []string{"TARGETS=" + target, "OUT=" + out, "XPAY_NO_COSIGN=1"}, "v9.8.7-test")
 	if err != nil {
 		t.Fatalf("release.sh: %v\n%s", err, text)
 	}
 	osName, arch, _ := strings.Cut(target, "/")
-	// Archive names drop the tag's "v" so they match what `paymux update` looks for.
-	tarball := filepath.Join(out, "paymux_9.8.7-test_"+osName+"_"+arch+".tar.gz")
+	// Archive names drop the tag's "v" so they match what `xpay update` looks for.
+	tarball := filepath.Join(out, "xpay_9.8.7-test_"+osName+"_"+arch+".tar.gz")
 	raw, err := os.ReadFile(tarball)
 	if err != nil {
 		t.Fatalf("expected %s: %v\n%s", tarball, err, text)
@@ -83,7 +83,7 @@ func TestReleaseScriptBuildsChecksumsAndStampsTheVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	tr := tar.NewReader(gz)
-	bin := filepath.Join(t.TempDir(), "paymux")
+	bin := filepath.Join(t.TempDir(), "xpay")
 	names := []string{}
 	for {
 		hdr, err := tr.Next()
@@ -94,7 +94,7 @@ func TestReleaseScriptBuildsChecksumsAndStampsTheVersion(t *testing.T) {
 			t.Fatal(err)
 		}
 		names = append(names, hdr.Name)
-		if hdr.Name == "paymux" {
+		if hdr.Name == "xpay" {
 			f, err := os.OpenFile(bin, os.O_CREATE|os.O_WRONLY, 0o755)
 			if err != nil {
 				t.Fatal(err)
@@ -106,11 +106,11 @@ func TestReleaseScriptBuildsChecksumsAndStampsTheVersion(t *testing.T) {
 		}
 	}
 	if _, err := os.Stat(bin); err != nil {
-		t.Fatalf("archive entries %v lack the paymux binary", names)
+		t.Fatalf("archive entries %v lack the xpay binary", names)
 	}
 	got, err := exec.Command(bin, "version").CombinedOutput()
 	if err != nil || !strings.Contains(string(got), "v9.8.7-test") {
-		t.Fatalf("paymux version = %q (%v)", got, err)
+		t.Fatalf("xpay version = %q (%v)", got, err)
 	}
 	if !strings.Contains(text, "cosign") {
 		t.Errorf("the script should say what it did about signing:\n%s", text)
@@ -123,7 +123,7 @@ func TestReleaseScriptBuildsChecksumsAndStampsTheVersion(t *testing.T) {
 }
 
 // Every archive is also published under a name without the version, so that
-// .../releases/latest/download/paymux_linux_amd64.tar.gz always works. The copy
+// .../releases/latest/download/xpay_linux_amd64.tar.gz always works. The copy
 // is listed in SHA256SUMS, hence covered by the signature and the attestation.
 func TestReleaseScriptAlsoWritesVersionlessArchives(t *testing.T) {
 	if testing.Short() {
@@ -134,15 +134,15 @@ func TestReleaseScriptAlsoWritesVersionlessArchives(t *testing.T) {
 		t.Skip("release.sh does not build for this platform")
 	}
 	out := t.TempDir()
-	if text, err := runRelease(t, []string{"TARGETS=" + target, "OUT=" + out, "PAYMUX_NO_COSIGN=1"}, "v9.8.7-test"); err != nil {
+	if text, err := runRelease(t, []string{"TARGETS=" + target, "OUT=" + out, "XPAY_NO_COSIGN=1"}, "v9.8.7-test"); err != nil {
 		t.Fatalf("release.sh: %v\n%s", err, text)
 	}
 	osName, arch, _ := strings.Cut(target, "/")
-	versioned, err := os.ReadFile(filepath.Join(out, "paymux_9.8.7-test_"+osName+"_"+arch+".tar.gz"))
+	versioned, err := os.ReadFile(filepath.Join(out, "xpay_9.8.7-test_"+osName+"_"+arch+".tar.gz"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	stableName := "paymux_" + osName + "_" + arch + ".tar.gz"
+	stableName := "xpay_" + osName + "_" + arch + ".tar.gz"
 	stable, err := os.ReadFile(filepath.Join(out, stableName))
 	if err != nil {
 		t.Fatalf("no version-less archive: %v", err)

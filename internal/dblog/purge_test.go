@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/dblog"
-	"github.com/velixio/paymux/internal/migrations"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/dblog"
+	"github.com/xpopit/xpay/internal/migrations"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var now = time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC)
@@ -122,7 +122,7 @@ func TestPurgeAuditRespectsRetentionAndNeverBelowAYear(t *testing.T) {
 		l := logsDB(t, db)
 		ctx := context.Background()
 		if err := db.Write(ctx, func(tx store.Tx) error {
-			if err := store.SeedOrg(ctx, tx, "Paymux", now); err != nil {
+			if err := store.SeedOrg(ctx, tx, "xPay", now); err != nil {
 				return err
 			}
 			for id, age := range map[string]int{"aud_ancient": 800, "aud_old": 401, "aud_edge": 399, "aud_recent": 10} {

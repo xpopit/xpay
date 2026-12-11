@@ -1,48 +1,48 @@
 <div align="center">
 
-# Paymux
+# xPay
 
 ### Self-hosted payment orchestration for small teams
 
 **One webhook endpoint. One ledger. Every payment gateway.**<br>
 Razorpay · Stripe · Cashfree · PayU · Zoho Payments · Whop · Paddle, **or any gateway you add**, in a single Go binary with GST invoicing built in.
 
-[![Release](https://img.shields.io/github/v/release/velixio/paymux?sort=semver)](https://github.com/velixio/paymux/releases/latest)
-[![CI](https://github.com/velixio/paymux/actions/workflows/ci.yml/badge.svg)](https://github.com/velixio/paymux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/xpopit/xpay?sort=semver)](https://github.com/xpopit/xpay/releases/latest)
+[![CI](https://github.com/xpopit/xpay/actions/workflows/ci.yml/badge.svg)](https://github.com/xpopit/xpay/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.27.3-00ADD8?logo=go&logoColor=white)](go.mod)
 [![SQLite or PostgreSQL](https://img.shields.io/badge/database-SQLite%20%7C%20PostgreSQL-4479A1)](#-faq)
 [![Status: beta](https://img.shields.io/badge/status-beta-orange.svg)](docs/provider-verification.md)
-[![views](https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=paymux&style=stats)](https://supermetry.com)
+[![views](https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=xpay&style=stats)](https://supermetry.com)
 
-[**Quick start**](#-quick-start-in-5-minutes) · [Why Paymux](#-why-paymux) · [Gateways](#-supported-payment-gateways) · [GST for India](#-built-for-india) · [Docs](docs/README.md) · [FAQ](#-faq)
+[**Quick start**](#-quick-start-in-5-minutes) · [Why xPay](#-why-xpay) · [Gateways](#-supported-payment-gateways) · [GST for India](#-built-for-india) · [Docs](docs/README.md) · [FAQ](#-faq)
 
-<img src="docs/design/paymux/implemented/payments-desktop.png" alt="Paymux dashboard: payments from every app and gateway in one list" width="900">
+<img src="docs/design/xpay/implemented/payments-desktop.png" alt="xPay dashboard: payments from every app and gateway in one list" width="900">
 
 </div>
 
 ---
 
-## 😩 Why Paymux
+## 😩 Why xPay
 
 Payment gateways give your company **one account and one webhook URL**. The moment you run
 two or three products on it, every product receives every payment notification, and each
 app grows its own copy of the same refund screen, dispute tracking and reconciliation code.
 Your accountant still wants GST invoices.
 
-Paymux sits between your apps and your gateways and does that work once.
+xPay sits between your apps and your gateways and does that work once.
 
-| Without Paymux | With Paymux |
+| Without xPay | With xPay |
 |---|---|
 | Every app integrates every gateway | Each app integrates **once**, with a small JSON API |
-| One gateway webhook URL shared by all your sites | Paymux receives, **verifies** and forwards a signed event to the right app only |
+| One gateway webhook URL shared by all your sites | xPay receives, **verifies** and forwards a signed event to the right app only |
 | Payments, refunds and disputes spread over five dashboards | **One ledger**, one dashboard |
 | Changing gateway means rewriting checkout code | **Routing rules** pick the gateway by currency, app or amount |
 | GST invoices typed by hand | Tax invoices and credit notes **issued automatically** |
 
 ```
  app A ─┐                                    ┌─ Razorpay
- app B ─┼── /v1 API ──►   Paymux   ◄─ webhooks ─┼─ Stripe · Cashfree
+ app B ─┼── /v1 API ──►   xPay   ◄─ webhooks ─┼─ Stripe · Cashfree
  app C ─┘ ◄── signed webhooks ──┘            ├─ PayU India · Zoho Payments
                                              ├─ Whop · Paddle
                                              └─ your own gateway (Go package or HTTP service)
@@ -51,9 +51,9 @@ Paymux sits between your apps and your gateways and does that work once.
 ## ✨ What you get
 
 - 🔀 **Smart routing.** Rules by app, currency, country and amount, daily/weekly/monthly sales or amount limits, and a circuit breaker that skips a gateway that keeps failing.
-- 📒 **One trustworthy ledger.** Payments, refunds, disputes, subscriptions and payouts. A gateway webhook is only a hint: Paymux re-fetches the truth before it changes anything.
+- 📒 **One trustworthy ledger.** Payments, refunds, disputes, subscriptions and payouts. A gateway webhook is only a hint: xPay re-fetches the truth before it changes anything.
 - 🧾 **GST invoices out of the box.** CGST/SGST or IGST, LUT exports, credit notes, e-invoice JSON, digitally signed PDFs.
-- 🔁 **Subscriptions.** Gateway-managed (Razorpay, Stripe, Whop) and Paymux-managed on UPI AutoPay, card and e-mandates, with dunning and RBI pre-debit rules.
+- 🔁 **Subscriptions.** Gateway-managed (Razorpay, Stripe, Whop) and xPay-managed on UPI AutoPay, card and e-mandates, with dunning and RBI pre-debit rules.
 - 🔔 **Signed webhooks to your apps** in the [Standard Webhooks](https://www.standardwebhooks.com) format, with retries, exact attempt history and replay; optional email or Telegram operator notifications cover important payment and dispute events.
 - 🔗 **Hosted pay pages and payment links.** Themed, translated (English, Thai, Lao), mobile-friendly, on your own domains.
 - 🖥️ **A real dashboard.** Payments, disputes, reconciliation, invoices, reports, alerts, audit log, roles, 2FA, and an error log you can search by request id.
@@ -77,10 +77,10 @@ The complete list is in [docs/features.md](docs/features.md).
 
 ✅ working and tested · 🟡 built, one external step still open. What each gateway can do, exactly: [docs/capabilities.md](docs/capabilities.md).
 
-**Any other gateway can be added.** Paymux is not limited to the list above. A connector can be:
+**Any other gateway can be added.** xPay is not limited to the list above. A connector can be:
 
 - **A Go package** compiled into your binary, written against a small public SDK.
-- **A small HTTP service in any language** (TypeScript, Python, PHP…) that Paymux calls over signed requests. You deploy and upgrade it on its own, with no fork of Paymux.
+- **A small HTTP service in any language** (TypeScript, Python, PHP…) that xPay calls over signed requests. You deploy and upgrade it on its own, with no fork of xPay.
 
 Either way, the same conformance kit the built-in gateways pass tells you when your connector is right. Once added, it works like any other gateway: routing, refunds, subscriptions, disputes, reconciliation and the dashboard. See [docs/connectors.md](docs/connectors.md).
 
@@ -94,46 +94,46 @@ Prebuilt binaries of the latest release. Each link always points at the newest v
 
 | Platform | Download |
 |---|---|
-| Linux, x86-64 | [paymux_linux_amd64.tar.gz](https://github.com/velixio/paymux/releases/latest/download/paymux_linux_amd64.tar.gz) |
-| Linux, ARM64 | [paymux_linux_arm64.tar.gz](https://github.com/velixio/paymux/releases/latest/download/paymux_linux_arm64.tar.gz) |
-| macOS, Intel | [paymux_darwin_amd64.tar.gz](https://github.com/velixio/paymux/releases/latest/download/paymux_darwin_amd64.tar.gz) |
-| macOS, Apple silicon | [paymux_darwin_arm64.tar.gz](https://github.com/velixio/paymux/releases/latest/download/paymux_darwin_arm64.tar.gz) |
+| Linux, x86-64 | [xpay_linux_amd64.tar.gz](https://github.com/xpopit/xpay/releases/latest/download/xpay_linux_amd64.tar.gz) |
+| Linux, ARM64 | [xpay_linux_arm64.tar.gz](https://github.com/xpopit/xpay/releases/latest/download/xpay_linux_arm64.tar.gz) |
+| macOS, Intel | [xpay_darwin_amd64.tar.gz](https://github.com/xpopit/xpay/releases/latest/download/xpay_darwin_amd64.tar.gz) |
+| macOS, Apple silicon | [xpay_darwin_arm64.tar.gz](https://github.com/xpopit/xpay/releases/latest/download/xpay_darwin_arm64.tar.gz) |
 
 **Install it with one command.** The script picks the right binary, checks its checksum and, when `cosign` is installed, its signature, then installs it ([options](docs/installation.md#use-a-release-binary)):
 
 ```bash
-curl -fsSL https://github.com/velixio/paymux/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/xpopit/xpay/releases/latest/download/install.sh | sh
 ```
 
 **Or verify a download by hand.** `SHA256SUMS` is signed with [cosign](https://docs.sigstore.dev/cosign/) by the release workflow itself:
 
 ```bash
-f=paymux_linux_amd64.tar.gz; base=https://github.com/velixio/paymux/releases/latest/download
+f=xpay_linux_amd64.tar.gz; base=https://github.com/xpopit/xpay/releases/latest/download
 curl -LO $base/$f -LO $base/SHA256SUMS -LO $base/SHA256SUMS.sigstore.json
 cosign verify-blob --bundle SHA256SUMS.sigstore.json --new-bundle-format \
-  --certificate-identity-regexp '^https://github\.com/velixio/paymux/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github\.com/xpopit/xpay/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS && tar xzf $f
 ```
 
 The signature is a Sigstore bundle, so use cosign v3 (v2.6 also works with `--new-bundle-format`). v0.1.0 was signed before the bundle: for it, download `SHA256SUMS.sig` and `SHA256SUMS.pem` and verify with `--signature SHA256SUMS.sig --certificate SHA256SUMS.pem` instead.
 
-Later, `paymux update` installs a newer release and checks the same signature.
+Later, `xpay update` installs a newer release and checks the same signature.
 
 ### Build from source
 
 You need [Go](https://go.dev/dl/) and [Bun](https://bun.sh). Go fetches the pinned toolchain by itself.
 
 ```bash
-git clone https://github.com/velixio/paymux.git && cd paymux
+git clone https://github.com/xpopit/xpay.git && cd xpay
 make build               # the hub and the website, into bin/
 ```
 
 **Then run it.**
 
 ```bash
-cp .env.example .env     # then set PAYMUX_MASTER_KEY:  head -c32 /dev/urandom | base64
-./bin/paymux             # starts on :8080 and prints a one-time setup code
+cp .env.example .env     # then set XPAY_MASTER_KEY:  head -c32 /dev/urandom | base64
+./bin/xpay             # starts on :8080 and prints a one-time setup code
 ```
 
 Open <http://localhost:8080/setup>: the first-run **setup wizard** asks for the code, creates your admin account (with 2FA) and a first app. Then take a payment:
@@ -153,20 +153,20 @@ Send your customer to `checkout_url`. Your app learns the result from a **signed
 Install the published SDK in your application:
 
 ```bash
-npm install @paymux-js/sdk
+npm install @xpay-js/sdk
 ```
 
 Create payments only on your backend, where the API key stays private:
 
 ```ts
-import { Paymux } from "@paymux-js/sdk";
+import { xPay } from "@xpay-js/sdk";
 
-const paymux = new Paymux({
-  apiKey: process.env.PAYMUX_API_KEY!,
+const xpay = new xPay({
+  apiKey: process.env.XPAY_API_KEY!,
   baseURL: "https://payments.example.com",
 });
 
-const payment = await paymux.payments.create(
+const payment = await xpay.payments.create(
   {
     amount: 49900,
     currency: "INR",
@@ -183,7 +183,7 @@ the authenticated order page and let the browser entry point open the selected
 provider:
 
 ```ts
-import { checkout } from "@paymux-js/sdk/checkout";
+import { checkout } from "@xpay-js/sdk/checkout";
 
 const { checkout_url } = await fetch("/api/orders/order-123/payment", {
   method: "POST",
@@ -192,13 +192,13 @@ const { checkout_url } = await fetch("/api/orders/order-123/payment", {
 await checkout({ checkoutUrl: checkout_url });
 ```
 
-To keep the Paymux URL out of the browser entirely, select
+To keep the xPay URL out of the browser entirely, select
 `provider_action` under **Apps → your app → Settings → checkout_mode**. Payment
 creation immediately creates the provider order and returns its executable
 action, so the merchant backend returns only `payment.checkout`:
 
 ```ts
-const payment = await paymux.payments.create(
+const payment = await xpay.payments.create(
   {
     amount: 49900,
     currency: "INR",
@@ -212,7 +212,7 @@ return payment.checkout;
 ```
 
 ```ts
-import { executeCheckout } from "@paymux-js/sdk/checkout";
+import { executeCheckout } from "@xpay-js/sdk/checkout";
 
 await executeCheckout(await merchantBackend.startCheckout("order-123"));
 ```
@@ -220,7 +220,7 @@ await executeCheckout(await merchantBackend.startCheckout("order-123"));
 Use `payments.checkoutAction` only to recover a failed provider launch or to
 request an intentionally fresh attempt.
 
-The browser entry point never receives the Paymux API key. Fulfill the order
+The browser entry point never receives the xPay API key. Fulfill the order
 only after a verified webhook or authenticated backend lookup. See the complete
 [JavaScript SDK guide](docs/javascript-sdk.md) for refunds, subscriptions,
 invoices, payouts, webhook verification, CSP, and provider checkout behavior.
@@ -249,9 +249,9 @@ Tip: `make dev` builds everything and runs the hub and the public website togeth
 
 ## 🔒 Security
 
-- A gateway webhook is **verified first and only used as a hint**: Paymux fetches the payment from the gateway before it changes your ledger.
-- **No card data ever touches Paymux.** Customers pay on the gateway's own page.
-- Secrets are **encrypted at rest** (AES-256-GCM) under a master key you hold, with a `paymux secrets reseal` command to rotate it.
+- A gateway webhook is **verified first and only used as a hint**: xPay fetches the payment from the gateway before it changes your ledger.
+- **No card data ever touches xPay.** Customers pay on the gateway's own page.
+- Secrets are **encrypted at rest** (AES-256-GCM) under a master key you hold, with a `xpay secrets reseal` command to rotate it.
 - Dashboard: **2FA (TOTP)**, optional single sign-on, roles and custom roles, scoped API keys, login lockout, "remember me" sessions that ask for your password again before sensitive changes.
 - Outbound webhooks are **SSRF-guarded** and signed. The error log removes secrets and customer details before it stores anything.
 - **Money paths that hold up under retries and races.** An Idempotency-Key is stored on the payout or refund itself. One provider payment settles one payment. Payouts with an unknown outcome go to review instead of being sent twice. Ledger rules are enforced by the database, and the ledger is append-only.
@@ -269,28 +269,28 @@ Tip: `make dev` builds everything and runs the hub and the public website togeth
 ## 📦 Run it for real
 
 - **Deploy kit** in [`deploy/`](deploy): Docker image, hardened systemd unit, Caddy (automatic HTTPS for custom domains) or nginx, Litestream for continuous SQLite backups.
-- **Operate it:** `/healthz`, `/readyz`, Prometheus `/metrics`, daily reconciliation against each gateway, an alerts center, `paymux update` with signature checks (see [upgrades](docs/runbook.md#upgrades)), `scripts/release.sh` builds checksummed release archives for Linux and macOS (amd64, arm64).
+- **Operate it:** `/healthz`, `/readyz`, Prometheus `/metrics`, daily reconciliation against each gateway, an alerts center, `xpay update` with signature checks (see [upgrades](docs/runbook.md#upgrades)), `scripts/release.sh` builds checksummed release archives for Linux and macOS (amd64, arm64).
 - **Configure it** with environment variables or a `.env` file: [docs/configuration.md](docs/configuration.md). The runbook covers install, backups, restore and "the hub is down": [docs/runbook.md](docs/runbook.md).
 
 ## ❓ FAQ
 
-**What is Paymux?**
-A self-hosted payment orchestration and webhook-routing hub. Your apps call one API; Paymux talks to the gateways, keeps the ledger, sends you signed events and issues invoices.
+**What is xPay?**
+A self-hosted payment orchestration and webhook-routing hub. Your apps call one API; xPay talks to the gateways, keeps the ledger, sends you signed events and issues invoices.
 
 **Is it a Hyperswitch alternative?**
-For small teams, yes. [Hyperswitch](https://github.com/juspay/hyperswitch) is built for payment companies at large scale. Paymux keeps the useful ideas (routing, one API, a ledger, a dashboard, extensibility) in a single binary you can run on one small server.
+For small teams, yes. [Hyperswitch](https://github.com/juspay/hyperswitch) is built for payment companies at large scale. xPay keeps the useful ideas (routing, one API, a ledger, a dashboard, extensibility) in a single binary you can run on one small server.
 
 **Can I use several gateways at once, for example Razorpay for rupees and Stripe for dollars?**
 Yes. Routing rules choose the gateway by app, currency, country and amount, and fall through to the next one when a gateway is down.
 
-**Does Paymux handle GST?**
-Yes: tax invoices, credit notes, place-of-supply rules, exports, e-invoice JSON and signed PDFs. Whop is a merchant of record, so Paymux issues no invoice for its payments.
+**Does xPay handle GST?**
+Yes: tax invoices, credit notes, place-of-supply rules, exports, e-invoice JSON and signed PDFs. Whop is a merchant of record, so xPay issues no invoice for its payments.
 
 **Which databases does it support?**
 SQLite (default) and PostgreSQL, with the same code and the same tests on both.
 
-**Is Paymux production-ready?**
-It is **beta**: [v0.1.0](https://github.com/velixio/paymux/releases/tag/v0.1.0) is the first signed release. Razorpay, Stripe, Cashfree, PayU and Whop have been run end to end against their real sandboxes, and Zoho Payments has had its payments checked there. The October 2026 audit's findings are fixed. Before you take live money, run your own test payments and read [docs/provider-verification.md](docs/provider-verification.md): the checklist of what still needs a live account, per gateway.
+**Is xPay production-ready?**
+It is **beta**: [v0.1.0](https://github.com/xpopit/xpay/releases/tag/v0.1.0) is the first signed release. Razorpay, Stripe, Cashfree, PayU and Whop have been run end to end against their real sandboxes, and Zoho Payments has had its payments checked there. The October 2026 audit's findings are fixed. Before you take live money, run your own test payments and read [docs/provider-verification.md](docs/provider-verification.md): the checklist of what still needs a live account, per gateway.
 
 **How do I add a gateway that is not listed?**
 Write a connector (a Go package or a small HTTP service). The SDK, the conformance kit and a worked example are in [docs/connectors.md](docs/connectors.md).
@@ -300,7 +300,7 @@ Write a connector (a Go package or a small HTTP service). The SDK, the conforman
 The hub serves an MCP endpoint at `/mcp`, so Claude Code or claude.ai can read payments and, with your say-so, approve payments or refund within caps you set:
 
 ```bash
-claude mcp add --transport http paymux https://<host>/mcp
+claude mcp add --transport http xpay https://<host>/mcp
 ```
 
 A dashboard user approves the connection in the browser. Scopes, refund caps, the IP allowlist and revoking are in [docs/mcp.md](docs/mcp.md).

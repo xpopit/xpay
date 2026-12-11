@@ -151,7 +151,7 @@ Remote SSH tips:
        env:       $ROOT/.env
   4. Typical split:
        frontend window  → cd $PARENT/xPay-frontend && (cd frontend && bun dev)
-       backend window   → cd $PARENT/xPay-backend && make build && ./bin/paymux
+       backend window   → cd $PARENT/xPay-backend && make build && ./bin/xpay
        connectors       → edit under $PARENT/xPay-connectors/connectors
        modules          → edit internal/ + sdk/ under $PARENT/xPay-modules
   5. Re-link after clone on a new machine:

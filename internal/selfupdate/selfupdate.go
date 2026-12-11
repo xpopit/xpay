@@ -1,7 +1,7 @@
-// Package selfupdate installs a newer release of paymux from GitHub: it finds
+// Package selfupdate installs a newer release of xpay from GitHub: it finds
 // the release, downloads the build for this platform, checks it against the
 // release's SHA256SUMS and the cosign signature of that file, tries the new
-// binary and replaces the running one atomically. The CLI ("paymux update") and
+// binary and replaces the running one atomically. The CLI ("xpay update") and
 // the dashboard share it.
 package selfupdate
 
@@ -31,7 +31,7 @@ import (
 
 // Defaults of the release source.
 const (
-	DefaultRepo = "velixio/paymux"
+	DefaultRepo = "xpopit/xpay"
 	DefaultAPI  = "https://api.github.com"
 )
 
@@ -165,7 +165,7 @@ func (c *Client) get(ctx context.Context, rawURL string) (*http.Response, error)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "paymux-update")
+	req.Header.Set("User-Agent", "xpay-update")
 	req.Header.Set("Accept", "application/vnd.github+json, application/octet-stream")
 	if pu, err := url.Parse(rawURL); err == nil {
 		if au, err := url.Parse(c.API); err == nil && pu.Host == au.Host && c.Token != "" {
@@ -321,7 +321,7 @@ func SelfTest(ctx context.Context, bin, tag string) error {
 		return fmt.Errorf("running it: %w", err)
 	}
 	fields := strings.Fields(string(out))
-	if len(fields) < 2 || fields[0] != "paymux" {
+	if len(fields) < 2 || fields[0] != "xpay" {
 		return fmt.Errorf("unexpected output %q", strings.TrimSpace(string(out)))
 	}
 	if strings.TrimPrefix(fields[1], "v") != strings.TrimPrefix(tag, "v") {
@@ -356,7 +356,7 @@ func (c *Client) verifySignature(ctx context.Context, rel Release, sums []byte, 
 	if err != nil {
 		return "", errors.New("the signature of the release cannot be verified because cosign is not installed (https://docs.sigstore.dev/cosign/); refusing to install" + skipHint)
 	}
-	dir, err := os.MkdirTemp("", "paymux-cosign-")
+	dir, err := os.MkdirTemp("", "xpay-cosign-")
 	if err != nil {
 		return "", err
 	}
@@ -479,7 +479,7 @@ func (c *Client) Install(ctx context.Context, rel Release, o InstallOptions) (In
 	dir := filepath.Dir(exe)
 
 	ver := strings.TrimPrefix(rel.Tag, "v")
-	archiveName := fmt.Sprintf("paymux_%s_%s_%s.tar.gz", ver, runtime.GOOS, runtime.GOARCH)
+	archiveName := fmt.Sprintf("xpay_%s_%s_%s.tar.gz", ver, runtime.GOOS, runtime.GOARCH)
 	archive, ok := rel.Asset(archiveName)
 	if !ok {
 		var names []string
@@ -503,7 +503,7 @@ func (c *Client) Install(ctx context.Context, rel Release, o InstallOptions) (In
 		return Installed{}, fmt.Errorf("SHA256SUMS has no entry for %s; refusing to install it", archiveName)
 	}
 
-	tmpArchive, err := os.CreateTemp(dir, ".paymux-update-*")
+	tmpArchive, err := os.CreateTemp(dir, ".xpay-update-*")
 	if err != nil {
 		return Installed{}, fmt.Errorf("cannot write to %s: %v (run as a user who can, or install elsewhere with --dest)", dir, err)
 	}
@@ -534,12 +534,12 @@ func (c *Client) Install(ctx context.Context, rel Release, o InstallOptions) (In
 		logf("%s", msg)
 	}
 
-	tmpBin, err := os.CreateTemp(dir, ".paymux-update-*")
+	tmpBin, err := os.CreateTemp(dir, ".xpay-update-*")
 	if err != nil {
 		return Installed{}, fmt.Errorf("cannot write to %s: %v", dir, err)
 	}
 	defer os.Remove(tmpBin.Name())
-	if err := ExtractBinary(tmpArchive.Name(), "paymux", tmpBin); err != nil {
+	if err := ExtractBinary(tmpArchive.Name(), "xpay", tmpBin); err != nil {
 		tmpBin.Close()
 		return Installed{}, fmt.Errorf("%s: %v", archiveName, err)
 	}
@@ -580,7 +580,7 @@ func ExecutablePath() (string, error) {
 // writes next to it and renames over it, so its directory must take a new file.
 func CheckWritable(exe string) error {
 	dir := filepath.Dir(exe)
-	f, err := os.CreateTemp(dir, ".paymux-writable-*")
+	f, err := os.CreateTemp(dir, ".xpay-writable-*")
 	if err != nil {
 		return fmt.Errorf("the directory of the binary (%s) is not writable: %v", dir, err)
 	}

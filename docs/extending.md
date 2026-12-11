@@ -1,20 +1,20 @@
-# Extending Paymux
+# Extending xPay
 
-Paymux runs as a single binary. When you need more than configuration, there
+xPay runs as a single binary. When you need more than configuration, there
 are two ways to add your own Go code, and both give you a binary that works
-exactly like `paymux` (same commands, same config, same database).
+exactly like `xpay` (same commands, same config, same database).
 
 | You want | Use |
 |---|---|
 | React to payments, refunds, disputes, renewals or invoices; steer which provider account a payment uses | **Hooks**, in a small `main` package you own (framework mode) |
-| A provider Paymux does not ship with | A **connector** module (see `docs/connectors.md`), linked in with an import |
-| Add modules to the stock binary without writing a `main` | **`paymux build --with`** |
+| A provider xPay does not ship with | A **connector** module (see `docs/connectors.md`), linked in with an import |
+| Add modules to the stock binary without writing a `main` | **`xpay build --with`** |
 
 ## Framework mode
 
 A custom binary is a `main` package that calls `framework.Main`. The
 `framework` package links the built-in connectors and runs the same command
-line as `paymux`; the function you pass receives the `*hub.App` before
+line as `xpay`; the function you pass receives the `*hub.App` before
 `serve` starts it.
 
 ```go
@@ -23,8 +23,8 @@ package main
 import (
 	"context"
 
-	"github.com/velixio/paymux/pkg/framework"
-	"github.com/velixio/paymux/pkg/hub"
+	"github.com/xpopit/xpay/pkg/framework"
+	"github.com/xpopit/xpay/pkg/hub"
 
 	_ "example.com/acmepay" // an extra connector: importing it registers it
 )
@@ -41,16 +41,16 @@ func main() {
 A complete example, with an extra connector, is in `examples/framework`:
 
 ```sh
-go build -o paymux-custom ./examples/framework
-./paymux-custom migrate
-./paymux-custom serve
+go build -o xpay-custom ./examples/framework
+./xpay-custom migrate
+./xpay-custom serve
 ```
 
 `migrate`, `app`, `provider`, `user` and the other commands work in the custom
 binary too, which matters on SQLite where only one process can hold the
 database.
 
-A module that exists only to extend Paymux (a bundle of hooks, say) cannot be
+A module that exists only to extend xPay (a bundle of hooks, say) cannot be
 handed the `App` by a `main` it does not control, so it registers a setup
 function in `init()` instead:
 
@@ -92,11 +92,11 @@ fields the snapshot does not model.
 - **Money cannot be affected.** A hook returning an error, panicking or hanging
   changes nothing: the payment, refund or invoice is already committed. The
   failure is logged and raised as an ops alert (`hook.failed`, sent to
-  `PAYMUX_OPS_EMAILS` and `PAYMUX_OPS_WEBHOOK_URL`, rate limited like other
+  `XPAY_OPS_EMAILS` and `XPAY_OPS_WEBHOOK_URL`, rate limited like other
   alerts). The event is not retried and the other hooks still run.
 - **Read only.** Hooks get plain values, copied for each hook; they hold no
-  reference to Paymux. There is no API in a hook to create a refund or move
-  money. A hook that needs to call the Paymux API does it over HTTP with an API
+  reference to xPay. There is no API in a hook to create a refund or move
+  money. A hook that needs to call the xPay API does it over HTTP with an API
   key, like any other app.
 - **At least once.** If the process stops while a hook runs, the job runs
   again after a restart. Make hooks idempotent, keyed on `e.Event.ObjectID`
@@ -137,12 +137,12 @@ free of I/O: the customer is waiting.
 ## JavaScript hooks
 
 For small automations (post to Slack, call a webhook, pick a provider) you can
-skip Go: put `.js` files in a folder and Paymux runs them. They are backed by
+skip Go: put `.js` files in a folder and xPay runs them. They are backed by
 the Go hooks above, so they run after commit, get read-only JSON copies of the
 event and cannot move money.
 
 Turn them on by creating the folder. By default it is `<data dir>/hooks`;
-`PAYMUX_JS_HOOKS_DIR` points elsewhere. If the folder does not exist, JavaScript
+`XPAY_JS_HOOKS_DIR` points elsewhere. If the folder does not exist, JavaScript
 hooks are off and cost nothing. Files are loaded in name order.
 
 ```js
@@ -181,13 +181,13 @@ ids or connector names, with the same rules as `OnRoute` in Go.
 
 - **No ambient access.** There is no `require`, `import`, `process`,
   filesystem, `setTimeout` or any other host API. A script can compute, call
-  `console.log` (written to the Paymux log), and call `fetch`.
+  `console.log` (written to the xPay log), and call `fetch`.
 - **`fetch(url, {method, headers, body})`** works only for hosts listed in
-  `PAYMUX_JS_HOOKS_ALLOWED_HOSTS` (comma separated; `hooks.slack.com` matches
+  `XPAY_JS_HOOKS_ALLOWED_HOSTS` (comma separated; `hooks.slack.com` matches
   that host only, `*.example.com` matches its subdomains but not
   `example.com`). Everything else throws. It uses the same SSRF guard as
   outbound webhooks: loopback, private and link-local addresses are refused
-  even for an allowed host (unless `PAYMUX_ALLOW_PRIVATE_WEBHOOKS` is on),
+  even for an allowed host (unless `XPAY_ALLOW_PRIVATE_WEBHOOKS` is on),
   redirects are not followed, and credentials in the URL are refused. Each
   request has a 5 second timeout, request and response bodies are limited to
   1 MB, only `GET`, `HEAD`, `POST`, `PUT`, `PATCH` and `DELETE` are allowed,
@@ -226,24 +226,24 @@ ids or connector names, with the same rules as `OnRoute` in Go.
 
 ### Reloading
 
-Edit the files and they are picked up: Paymux checks the folder every 10
+Edit the files and they are picked up: xPay checks the folder every 10
 seconds, and `kill -HUP` reloads at once. A file that no longer parses keeps
 its last working version running and raises an alert. Removing a file removes
 its handlers.
 
 ## Building a custom binary without writing a main
 
-`paymux build` produces a custom binary the way `xcaddy` does: it writes a
+`xpay build` produces a custom binary the way `xcaddy` does: it writes a
 temporary `main` package that imports `framework` and each extra module, lets
 the `go` tool resolve the dependencies, and builds a static binary
 (`CGO_ENABLED=0`). It needs the Go toolchain on `PATH`.
 
 ```sh
-paymux build \
-  --with github.com/acme/paymux-acmepay@v1.2.0 \
-  --with github.com/acme/paymux-crm-hooks \
-  --out ./paymux-custom
-./paymux-custom serve
+xpay build \
+  --with github.com/acme/xpay-acmepay@v1.2.0 \
+  --with github.com/acme/xpay-crm-hooks \
+  --out ./xpay-custom
+./xpay-custom serve
 ```
 
 - `--with module[@version][=local/dir]` links a module in (version defaults to
@@ -253,13 +253,13 @@ paymux build \
 - `=local/dir` uses a directory instead of downloading the module, which is
   also how to build offline or against unpublished code. `--replace
   module=local/dir` does the same for any other module in the build.
-- `--paymux-version` picks the Paymux version to build on. The default is the
+- `--xpay-version` picks the xPay version to build on. The default is the
   running binary's own version when it is a release, else `latest`.
-- `--out` is the file to write (default `./paymux-custom`). The command prints
+- `--out` is the file to write (default `./xpay-custom`). The command prints
   its absolute path.
 
 Treat a `--with` module like any code you run in production: it executes
-inside the Paymux process, which can read the database and every connector
+inside the xPay process, which can read the database and every connector
 secret. Pin versions and read the code.
 
 ## Public API

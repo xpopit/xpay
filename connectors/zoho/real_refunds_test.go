@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 const realPaymentID = "28000000000181002"
@@ -17,7 +17,7 @@ func refundReq(ref string, amount int64, reason string) connector.RefundRequest 
 
 // The API wants type (initiated_by_merchant) and a reason from a fixed list
 // ("Please ensure that the type is valid." / "...the reason is valid."); the
-// Paymux reference rides in meta_data, since reference_number is not a request field.
+// xPay reference rides in meta_data, since reference_number is not a request field.
 func TestRealRefundBody(t *testing.T) {
 	f := newRFake()
 	f.on("GET /api/v1/payments/"+realPaymentID, 200, raw(t, "real_payment")) // one refund, rf_ref_01
@@ -35,7 +35,7 @@ func TestRealRefundBody(t *testing.T) {
 			Meta   []metaItem  `json:"meta_data"`
 		}
 		_ = json.Unmarshal(f.bodies["POST /api/v1/payments/"+realPaymentID+"/refunds"], &body)
-		if body.Reason != want || body.Type != "initiated_by_merchant" || body.Amount.String() != "5.00" || len(body.Meta) != 1 || body.Meta[0].Key != "paymux_ref" || body.Meta[0].Value != "rf_new_"+want {
+		if body.Reason != want || body.Type != "initiated_by_merchant" || body.Amount.String() != "5.00" || len(body.Meta) != 1 || body.Meta[0].Key != "xpay_ref" || body.Meta[0].Value != "rf_new_"+want {
 			t.Errorf("reason %q: %s", reason, f.bodies["POST /api/v1/payments/"+realPaymentID+"/refunds"])
 		}
 		if reason != "" && body.Desc != reason {

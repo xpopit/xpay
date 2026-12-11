@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/invoice"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/invoice"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 func TestInvoiceViewCarriesTheRecordedEInvoice(t *testing.T) {

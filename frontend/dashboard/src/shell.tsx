@@ -252,8 +252,8 @@ function useChrome(page: DashboardPage | null) {
   const [dark, setDark] = useState(() => {
     try {
       return (
-        localStorage.getItem("paymux-theme") === "dark" ||
-        (!localStorage.getItem("paymux-theme") &&
+        localStorage.getItem("xpay-theme") === "dark" ||
+        (!localStorage.getItem("xpay-theme") &&
           matchMedia("(prefers-color-scheme:dark)").matches)
       );
     } catch {
@@ -264,13 +264,13 @@ function useChrome(page: DashboardPage | null) {
   useEffect(() => {
     if (title === undefined) return;
     document.title = title + " - xPay";
-    const source = document.getElementById("paymux-server-page");
+    const source = document.getElementById("xpay-server-page");
     if (source) {
       source.textContent = "";
       source.remove();
     }
     document
-      .getElementById("paymux-react-root")
+      .getElementById("xpay-react-root")
       ?.setAttribute("data-ready", "true");
   }, [title, page?.href]);
   useEffect(() => {
@@ -301,7 +301,7 @@ function useChrome(page: DashboardPage | null) {
       (applied) => {
         if (!live || !applied) return;
         try {
-          if (localStorage.getItem("paymux-theme")) return;
+          if (localStorage.getItem("xpay-theme")) return;
           setDark(
             applied.scheme === "dark" ||
               (applied.scheme !== "light" &&
@@ -333,7 +333,7 @@ function AuthLayout({ page }: { page: DashboardPage }) {
   }, [signinWait]);
   return (
     <RuntimeProvider page={page}>
-      <div data-mode={modeOf(page)} className="paymux-react auth-workspace">
+      <div data-mode={modeOf(page)} className="xpay-react auth-workspace">
         <a href="#react-workspace" className="react-skip">
           Skip to workspace
         </a>
@@ -377,12 +377,12 @@ function TabsShell({
   const toggleTheme = () => {
     setDark(!dark);
     try {
-      localStorage.setItem("paymux-theme", !dark ? "dark" : "light");
+      localStorage.setItem("xpay-theme", !dark ? "dark" : "light");
     } catch {}
   };
   const [collapsed, setCollapsed] = useState(() => {
     try {
-      return localStorage.getItem("paymux-sidebar-collapsed") === "true";
+      return localStorage.getItem("xpay-sidebar-collapsed") === "true";
     } catch {
       return false;
     }
@@ -677,7 +677,7 @@ function TabsShell({
       <div
         data-mode={modeOf(page)}
         className={
-          "paymux-react app-shell " + (collapsed ? "sidebar-collapsed" : "")
+          "xpay-react app-shell " + (collapsed ? "sidebar-collapsed" : "")
         }
       >
         <a href="#react-workspace" className="react-skip">
@@ -716,7 +716,7 @@ function TabsShell({
                   setCollapsed(!collapsed);
                   try {
                     localStorage.setItem(
-                      "paymux-sidebar-collapsed",
+                      "xpay-sidebar-collapsed",
                       String(!collapsed),
                     );
                   } catch {}

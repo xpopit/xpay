@@ -1,5 +1,5 @@
 /* Homepage design tokens: ink, cobalt, paper, line, slate, mint. */
-.paymux-home {
+.xpay-home {
   --home-ink: #172c35;
   --home-paper: #fbfcfa;
   --home-panel: #f0f4f1;
@@ -9,7 +9,7 @@
   color: var(--home-ink);
   background: var(--home-paper);
 }
-html.dark .paymux-home {
+html.dark .xpay-home {
   --home-ink: #e6eeea;
   --home-paper: #101c20;
   --home-panel: #19292d;
@@ -17,20 +17,20 @@ html.dark .paymux-home {
   --home-muted: #acbeb7;
   --home-accent: #99b7ff;
 }
-.paymux-home h1,
-.paymux-home h2,
-.paymux-home h3 {
+.xpay-home h1,
+.xpay-home h2,
+.xpay-home h3 {
   color: var(--home-ink);
   font-weight: 600;
   text-wrap: balance;
 }
-.paymux-home p {
+.xpay-home p {
   color: var(--home-muted);
 }
-.paymux-home a {
+.xpay-home a {
   text-decoration: none;
 }
-.paymux-home svg {
+.xpay-home svg {
   flex-shrink: 0;
 }
 .home-hero {
@@ -58,7 +58,7 @@ html.dark .paymux-home {
   border: 1px solid var(--home-line);
   border-radius: 50%;
 }
-.paymux-home h1 {
+.xpay-home h1 {
   font-size: clamp(44px, 4.7vw, 69px);
   line-height: 1.05;
   letter-spacing: -3.4px;
@@ -331,7 +331,7 @@ html.dark .paymux-home {
   grid-template-columns: 1.2fr 1fr;
   gap: 95px;
 }
-.paymux-home h2 {
+.xpay-home h2 {
   font-size: clamp(32px, 3.5vw, 47px);
   letter-spacing: -1.8px;
   line-height: 1.14;
@@ -480,7 +480,7 @@ html.dark .paymux-home {
 .retry-delivery[data-slot="button"]:hover {
   background: #d4f2dc;
 }
-.paymux-home .demo-disclaimer {
+.xpay-home .demo-disclaimer {
   font-size: 11px;
   line-height: 1.7;
   color: #aec5b9;
@@ -611,13 +611,13 @@ html.dark .paymux-home {
   padding: 24px 0;
   color: #bce7c7;
 }
-.paymux-home .demo-inspector h3 {
+.xpay-home .demo-inspector h3 {
   color: #edf5ef;
   font-size: 20px;
   letter-spacing: -0.4px;
   margin: 14px 0 8px;
 }
-.paymux-home .demo-inspector p {
+.xpay-home .demo-inspector p {
   color: #b5c9bf;
   font-size: 13px;
   margin: 0 0 15px;
@@ -862,7 +862,7 @@ html.dark .paymux-home {
 .home-closing .section-note {
   margin-bottom: 17px;
 }
-.paymux-home .home-closing h2 {
+.xpay-home .home-closing h2 {
   font-size: clamp(38px, 4.6vw, 62px);
   letter-spacing: -2.5px;
 }
@@ -874,7 +874,7 @@ html.dark .paymux-home {
   justify-content: center;
 }
 @media (min-width: 1600px) {
-  .paymux-home h1 {
+  .xpay-home h1 {
     font-size: 72px;
   }
 }
@@ -883,7 +883,7 @@ html.dark .paymux-home {
     gap: 30px;
     padding-top: 65px;
   }
-  .paymux-home h1 {
+  .xpay-home h1 {
     font-size: 53px;
     letter-spacing: -2.5px;
   }
@@ -937,7 +937,7 @@ html.dark .paymux-home {
     padding: 45px 22px 45px;
     gap: 40px;
   }
-  .paymux-home h1 {
+  .xpay-home h1 {
     font-size: clamp(42px, 8vw, 60px);
     letter-spacing: -2px;
   }
@@ -1010,7 +1010,7 @@ html.dark .paymux-home {
   .reason-copy p:first-child {
     font-size: 18px;
   }
-  .paymux-home h2 {
+  .xpay-home h2 {
     font-size: 34px;
     letter-spacing: -1.3px;
   }
@@ -1097,7 +1097,7 @@ html.dark .paymux-home {
   .home-closing {
     padding: 50px 22px 60px;
   }
-  .paymux-home .home-closing h2 {
+  .xpay-home .home-closing h2 {
     font-size: 43px;
     letter-spacing: -1.7px;
   }
@@ -1111,19 +1111,19 @@ html.dark .paymux-home {
     animation: none;
   }
 }
-.paymux-home button,
-.paymux-home a,
-.paymux-home select {
+.xpay-home button,
+.xpay-home a,
+.xpay-home select {
   touch-action: manipulation;
 }
-.paymux-home button:focus-visible,
-.paymux-home a:focus-visible {
+.xpay-home button:focus-visible,
+.xpay-home a:focus-visible {
   outline: 3px solid var(--home-accent);
   outline-offset: 4px;
 }
-.paymux-home .journey-console button:focus-visible,
-.paymux-home .journey-console a:focus-visible,
-.paymux-home .journey-console select:focus-visible {
+.xpay-home .journey-console button:focus-visible,
+.xpay-home .journey-console a:focus-visible,
+.xpay-home .journey-console select:focus-visible {
   outline: 3px solid #bce7c7;
   outline-offset: 4px;
 }

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/outbound"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/outbound"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 var tlStart = time.Date(2026, 11, 6, 16, 0, 0, 0, time.UTC)

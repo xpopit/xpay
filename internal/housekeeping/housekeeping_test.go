@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/housekeeping"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/notify"
-	"github.com/velixio/paymux/internal/settings"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/housekeeping"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/notify"
+	"github.com/xpopit/xpay/internal/settings"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 var (
@@ -126,7 +126,7 @@ func TestDomainActivation(t *testing.T) {
 		if got.Status != "active" || got.LastError != "" || got.LastCheckAt.IsZero() {
 			t.Fatalf("domain %+v", got)
 		}
-		if want := "https://pay.shop.example.org/.well-known/paymux/" + d.Token; len(f.urls) != 1 || f.urls[0] != want {
+		if want := "https://pay.shop.example.org/.well-known/xpay/" + d.Token; len(f.urls) != 1 || f.urls[0] != want {
 			t.Errorf("fetched %v, want %s", f.urls, want)
 		}
 		// Active domains are not checked again.

@@ -56,9 +56,9 @@ test("a default currency converts Overview revenue and the setting can be turned
       page.getByText(/converted to USD at the stored daily rate/).first(),
     ).toBeVisible();
 
-    if (process.env.PAYMUX_E2E_SCREENSHOT) {
+    if (process.env.XPAY_E2E_SCREENSHOT) {
       await page.screenshot({
-        path: process.env.PAYMUX_E2E_SCREENSHOT,
+        path: process.env.XPAY_E2E_SCREENSHOT,
         fullPage: true,
       });
     }

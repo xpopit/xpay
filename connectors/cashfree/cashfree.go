@@ -6,7 +6,7 @@
 // everything is matched on that id: payments are fetched under the order and
 // each must name the same order_id. Nothing is searched for.
 //
-// Cashfree's refunds belong to an order, but Paymux's refund request carries
+// Cashfree's refunds belong to an order, but xPay's refund request carries
 // only the payment id; the connector therefore reports a payment's id as
 // "<order_id>:<cf_payment_id>" so the order is always at hand.
 //
@@ -32,8 +32,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/money"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/money"
 )
 
 const (

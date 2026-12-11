@@ -10,14 +10,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/disputes"
-	"github.com/velixio/paymux/internal/logctx"
-	"github.com/velixio/paymux/internal/routing"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/disputes"
+	"github.com/xpopit/xpay/internal/logctx"
+	"github.com/xpopit/xpay/internal/routing"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // ErrCheckoutFailed means every routed account failed to create a checkout.
@@ -63,7 +63,7 @@ type Options struct {
 }
 
 // ErrUnknownObject is wrapped by a SubscriptionSink when a notification names
-// a provider object Paymux does not know; the event is then recorded as
+// a provider object xPay does not know; the event is then recorded as
 // unknown instead of being retried.
 var ErrUnknownObject = errors.New("checkout: unknown provider object")
 
@@ -372,8 +372,8 @@ func ToSnapshot(s connector.PaymentSnapshot) core.Snapshot {
 	return out
 }
 
-// MerchantBrowserAction removes a hosted Paymux callback from provider SDK
-// options returned to merchant JavaScript. Hosted Paymux pages keep the
+// MerchantBrowserAction removes a hosted xPay callback from provider SDK
+// options returned to merchant JavaScript. Hosted xPay pages keep the
 // original action and callback flow.
 func MerchantBrowserAction(action connector.NextAction) connector.NextAction {
 	if action.Kind != connector.ActionSDK || action.Options == nil {
@@ -412,7 +412,7 @@ func (s *Service) SyncAttemptLatest(ctx context.Context, attemptID string) (core
 		return core.ApplyResult{}, err
 	}
 	noteAttempt(ctx, a)
-	// Preserve the payment currently attached to the Paymux attempt before an
+	// Preserve the payment currently attached to the xPay attempt before an
 	// order-level lookup can replace it with a later provider retry.
 	s.recordStoredProviderPaymentAttempt(ctx, a)
 	ref := connector.PaymentRef{ProviderRef: a.ProviderRef, ProviderOrderID: a.ProviderOrderID}
@@ -515,7 +515,7 @@ func (s *Service) syncAttempt(ctx context.Context, attemptID string, hint connec
 }
 
 // recordStoredProviderPaymentAttempt preserves the provider payment already
-// known by Paymux, when no try of it has been recorded yet (an attempt from
+// known by xPay, when no try of it has been recorded yet (an attempt from
 // before tries were recorded). History is observational: failure to write it
 // must never prevent a payment from being reconciled or booked.
 func (s *Service) recordStoredProviderPaymentAttempt(ctx context.Context, a store.Attempt) {

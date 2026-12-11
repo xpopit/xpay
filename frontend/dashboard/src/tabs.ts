@@ -257,7 +257,7 @@ export const navigate = (
 ): TabState => patch(s, id, { href, title });
 
 export const storageKey = (user: string, mode: string): string =>
-  `paymux-tabs:${user}:${mode}`;
+  `xpay-tabs:${user}:${mode}`;
 
 const underDashboard = (href: string) =>
   href === "/dashboard" || /^\/dashboard[/?#]/.test(href);

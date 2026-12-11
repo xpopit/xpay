@@ -12,7 +12,7 @@ import (
 // operator can chmod 600 it. Files the hub creates itself are 0600.
 func TestLooseFilesReportsReadableDatabaseFiles(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "paymux.db")
+	path := filepath.Join(dir, "xpay.db")
 	db, err := openSQLite(context.Background(), path)
 	if err != nil {
 		t.Fatal(err)

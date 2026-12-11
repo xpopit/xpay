@@ -1,6 +1,6 @@
 # Provider verification
 
-Most of Paymux is tested against fakes that are written from each provider's
+Most of xPay is tested against fakes that are written from each provider's
 documentation. Real APIs differ from their documentation (Whop's list filter,
 which the real API ignores silently, is the example that taught this), so
 everything below was **written from documentation or knowledge and has not been
@@ -20,7 +20,7 @@ run its `sandbox_test.go` (skipped without credentials; see
   a payment of another order, checkout or reference, and a lookup by reference
   must verify the reference of what the provider returned (`internal/checkout`
   also checks the answer, but the connector is the first line). Try it with the
-  id of a payment made outside Paymux in the same account.
+  id of a payment made outside xPay in the same account.
 - [ ] **Idempotency of refunds and payouts.** Send the same refund twice with the
   same reference and confirm one refund is made (Razorpay `X-Refund-Idempotency`,
   Whop `Idempotency-Key`, PayU request token, Stripe `Idempotency-Key`; Zoho has
@@ -29,7 +29,7 @@ run its `sandbox_test.go` (skipped without credentials; see
   confirm the webhook (or the daily reconciliation) books it as
   `initiated_by=provider` once, with the credit note.
 - [ ] **Amounts and currency.** The smallest unit and currency of every amount
-  returned (payments, refunds, disputes, settlements) match what Paymux stored.
+  returned (payments, refunds, disputes, settlements) match what xPay stored.
 
 ## Sandbox run of 25 October 2026 (audit item V-1)
 
@@ -77,7 +77,7 @@ development hub at its public address, the same test-mode accounts):
 Live-run notes (sandbox, through the public hub URL, 2026-10): the test card for
 a subscription is `4718 6091 0820 4366`, any future expiry, any CVV, any OTP. A
 subscription paid by card or UPI keeps its plan: `PATCH /subscriptions/{id}` for
-a new amount is refused, so Paymux says so up front (`the provider cannot change
+a new amount is refused, so xPay says so up front (`the provider cannot change
 the plan of a card subscription; cancel it and start a new one`, 422
 `unsupported`) and the dashboard hides the amount form for it. A provider
 refusal that does come back is a 422 `provider_rejected` with the provider's
@@ -87,13 +87,13 @@ message, on the API and on the dashboard page.
   and the order's `receipt` are the fields used to prove a payment is ours.
   Confirm both are always present on authorized and captured payments.
 - [ ] **Order lookup by receipt** (`GET /v1/orders?receipt=`): confirm the filter
-  is honoured. Paymux checks each order's `receipt` anyway.
+  is honoured. xPay checks each order's `receipt` anyway.
 - [ ] **Webhook replay window** (`webhook.go`): subscription events are refused
   when their signed `created_at` is more than 48 hours from receipt (Razorpay
   retries for about a day; the exact schedule was read, not observed), and the
   event id is the body hash, not the unsigned `X-Razorpay-Event-Id`. Confirm a
   late retry still arrives within the window.
-- [x] **Subscriptions, run live in test mode** (through a Paymux hub; 2026-10): an INR
+- [x] **Subscriptions, run live in test mode** (through a xPay hub; 2026-10): an INR
   subscription paid with the test card **4718 6091 0820 4366** works end to end: the first
   charge booked as a `renewal` payment linked to the subscription, an invoice issued,
   `payment.authorized`, `payment.captured`, `order.paid`, `subscription.charged` and
@@ -133,7 +133,7 @@ message, on the API and on the dashboard page.
 Live-run notes (sandbox, 2026-10): to see a renewal without waiting a month, move
 the subscription's `billing_cycle_anchor` to now (`billing_cycle_anchor=now`, API
 version 2024-06-20 and later): Stripe finalises and pays the next invoice at
-once, sends `invoice.paid`, and Paymux books it as a renewal (a `renewal`
+once, sends `invoice.paid`, and xPay books it as a renewal (a `renewal`
 payment, the invoice and the `subscription.renewed` event), not as a first
 payment. A USD subscription of a buyer with no billing details taught the GST
 rule: the hosted subscription page now asks for the country (and the State for
@@ -211,7 +211,7 @@ exist. Fixed on the way:
 
 An unknown txnid is answered with HTTP 200, `status: 0` and the txnid echoed back
 with `status: "Not Found"`. PayU cannot tell it from a checkout the customer has
-not submitted, and Paymux only asks about txnids it issued, so the connector
+not submitted, and xPay only asks about txnids it issued, so the connector
 reports it as a payment still waiting for the customer (`requires_action`), not
 `ErrNotFound`.
 
@@ -230,9 +230,9 @@ reports it as a payment still waiting for the customer (`requires_action`), not
   captured body.
 - [ ] **Webhooks.** What PayU sends for a refund made in the dashboard, and its
   field names. Set up in the PayU Dashboard (Webhooks, under Settings): the URL
-  is the account's Paymux URL, `<public base>/hooks/<provider account id>`
+  is the account's xPay URL, `<public base>/hooks/<provider account id>`
   (shown on the account page), for the events payment success, payment failure,
-  and refund (initiated and completed); dispute events are not used. Paymux
+  and refund (initiated and completed); dispute events are not used. xPay
   verifies payment events by the reverse hash and treats refund events as an
   unsigned hint that it confirms with `check_action_status`. Not exercised: the
   dashboard screens and a live delivery.
@@ -279,7 +279,7 @@ reports it as a payment still waiting for the customer (`requires_action`), not
   - not built, by design: **modify** (cards need a new `_payment` with `si=3` and
     the customer's additional authentication; UPI `upi_mandate_modify` needs the
     customer's approval in the UPI app and works for collect registrations only;
-    the guide's alternative is to revoke and register again, which is what Paymux
+    the guide's alternative is to revoke and register again, which is what xPay
     does) and pause or unpause (the customer does these in the UPI app; the
     webhook is parsed but changes nothing in the engine).
 
@@ -317,10 +317,10 @@ reports it as a payment still waiting for the customer (`requires_action`), not
   reads the mandate back with `NB_mandate_status` and reports that (in the background job: the inbound request names the event from the body alone, with no PayU call) PayU's
   integration team switches these on (UPI form, cards JSON, e-NACH through the
   merchant parameter `notifyMandateRevoke`); the UPI webhook has no retries. A
-  debit's result is an ordinary payment notice keyed by the txnid Paymux sent.
-  Posting notices signed with the test salt to the Paymux URL
+  debit's result is an ordinary payment notice keyed by the txnid xPay sent.
+  Posting notices signed with the test salt to the xPay URL
   (`/hooks/pa_01m565tk8xfevv09tzde145ve6`) showed that the build deployed at
-  paymux.example.com predates this change: the card notice (bad hash too) was
+  xpay.example.com predates this change: the card notice (bad hash too) was
   accepted unverified, the UPI form was refused as "invalid signature". After a
   redeploy a signed notice must answer 200 and a bad hash 401. The hash formulas
   are from the documentation only: no real notice has arrived (the test
@@ -335,7 +335,7 @@ reports it as a payment still waiting for the customer (`requires_action`), not
   fakes; no chargeback token was available, so nothing ran live.
 - [ ] **Settlements.** `get_settlement_details` timed out on the test environment;
   PayU is not a `Settler`.
-- [x] **Refund listing.** PayU has no listing API Paymux uses (`ListRefunds` is
+- [x] **Refund listing.** PayU has no listing API xPay uses (`ListRefunds` is
   unsupported); a refund made in the dashboard is found among the payment's
   actions (`check_action_status`, `var2=payuid`) when its webhook arrives.
 
@@ -370,7 +370,7 @@ Fixed on the way:
   must match.
 - A refund needs `type` ("initiated_by_merchant") and a `reason` from a fixed
   list ("Please ensure that the type / reason is valid."); every refund was
-  refused. The Paymux reference is stored in `meta_data`, and a retried refund is
+  refused. The xPay reference is stored in `meta_data`, and a retried refund is
   found in the payment's `refunds` before another is made (Zoho documents no
   idempotency).
 - The webhook envelope is `event_object` with a numeric `event_id` and a
@@ -384,7 +384,7 @@ Fixed on the way:
   read from the script and Zoho's docs.
 - [ ] **The OAuth Connect flow** (dashboard, *Connect with Zoho Payments*; written from Zoho's OAuth documentation and tested against a fake accounts
   server, not against Zoho): the authorize URL parameters (`response_type=code`, `access_type=offline`, `prompt=consent`, comma-separated `scope`), that
-  a Server-based client accepts `<PAYMUX_BASE_URL>/dashboard/oauth/callback` as registered, the callback's `location` / `accounts-server` parameters and
+  a Server-based client accepts `<XPAY_BASE_URL>/dashboard/oauth/callback` as registered, the callback's `location` / `accounts-server` parameters and
   their values (`us`, `in`, `eu`, `au`, `jp`, `ca`, `sa`, `cn` are assumed), the token response (`refresh_token`, `scope` as comma- or space-separated),
   that the Self Client grant code exchanges without `redirect_uri`, that the default scopes (including `ZohoPay.payouts.READ` and the
   `ZohoPaySandbox.*` set) are all accepted, and the `accounts.zohocloud.ca` host of the Canadian data centre.
@@ -398,7 +398,7 @@ Fixed on the way:
   `is_test_mode` was observed: it asks the **sandbox** host (it said
   `invalid_payment_session` for a session made on the live host). So the likely
   cause of the failure on a sandbox account is the environment mix: sandbox
-  needs all of `sandbox: true` on the Paymux account (sandbox host for the
+  needs all of `sandbox: true` on the xPay account (sandbox host for the
   sessions, `is_test_mode` for the widget), the **sandbox** API key from the
   sandbox portal's Developer Space, and a token with `ZohoPaySandbox.*` scopes.
   Re-check on the sandbox account once it is connected. Zoho's test values: UPI
@@ -440,7 +440,7 @@ Fixed on the way:
   answer.
 - [x] **Verification debit** (help pages, read 2026-10-18): the Rs 1 charged to
   authorise a future-dated mandate "will be settled in your next payout", so Zoho
-  does **not** reverse it. `RefundsVerificationDebit` is now false: Paymux
+  does **not** reverse it. `RefundsVerificationDebit` is now false: xPay
   refunds it through the refund API (to be confirmed on the sandbox that a Rs 1
   mandate payment can be refunded). A same-day mandate debits its first amount,
   minimum Rs 6; enrollment accepts exactly Rs 1 or at
@@ -448,13 +448,13 @@ Fixed on the way:
 - [x] **What Zoho's mandate help pages settle**
   (`/help/mandates/`, `/help/mandates/view/`, and the API reference): UPI
   AutoPay only (no eNACH or card mandates); frequency `as_presented` (what
-  Paymux uses), `weekly` ... `yearly`; `amount_rule` variable or fixed, a
+  xPay uses), `weekly` ... `yearly`; `amount_rule` variable or fixed, a
   variable mandate needs `max_amount`; end date defaults to 30 years; unattended
   debits above Rs 15,000 need the customer's UPI PIN (Info cap stays Rs 15,000);
-  executions are **not automated** (Paymux triggers each one) and only run
+  executions are **not automated** (xPay triggers each one) and only run
   outside NPCI's closed windows (10:00-13:00, 17:00-21:30 IST); the customer
   pauses or cancels in their UPI app, and there is no cancel API, so
-  `RevokeMandate` = `ErrUnsupported` is safe: Paymux simply never executes a
+  `RevokeMandate` = `ErrUnsupported` is safe: xPay simply never executes a
   revoked mandate, and a debit on an inactive one is refused client-side.
   Mandate statuses in the dashboard: Active, Inactive (revoked, paused or
   expired), Processing, Paused. Pre-debit notice: the customer must be told at
@@ -463,7 +463,7 @@ Fixed on the way:
   is therefore optional, but keep `predebit_lead` at most 72h (default 48h) so
   the notice is accepted. Failed debits: an execution session lives 3 days and
   takes up to 3 attempts at least 1h apart; a notice is bound to its session,
-  so Paymux (one session per attempt, `max_retry_count` 1) sends a new notice
+  so xPay (one session per attempt, `max_retry_count` 1) sends a new notice
   per retry (`PreDebitPerAttempt`). Not stated anywhere: per-debit minimum for a
   later debit, what `inactive` hides (paused vs expired is only visible in the
   dashboard's separate Paused tab; the API status for a paused mandate is
@@ -501,9 +501,9 @@ adjustment and notification-setting permissions.
 - [ ] **Refunds**: a full and a partial refund of a taxed sale (the connector
   sends the line item and the amount tax-inclusive), the `pending_approval` to
   `approved` step (the sandbox approves every ten minutes), and that the
-  `paymux:<ref>` marker in the adjustment's reason survives.
+  `xpay:<ref>` marker in the adjustment's reason survives.
 - [ ] **Amounts** in currencies whose minor unit Paddle may not share with
-  ISO 4217 (HUF, TWD, COP): Paymux sends the ISO minor unit.
+  ISO 4217 (HUF, TWD, COP): xPay sends the ISO minor unit.
 - [ ] **Webhooks**: `Paddle-Signature` on a real delivery, and whether a retry
   is signed again with a fresh `ts` (the connector allows five minutes).
 - [ ] **Configure webhook**: creating and updating a notification destination
@@ -535,7 +535,7 @@ adjustment and notification-setting permissions.
   a payment that is not ours.
 - [ ] **Refunds.** Whop has no refund object: `FetchRefund` is synthesized from
   the payment's cumulative `refunded_amount`. With two partial refunds in flight
-  the amounts can be reported together; Paymux then refuses the mismatch and the
+  the amounts can be reported together; xPay then refuses the mismatch and the
   refund stays pending. Check what the Resolution Center sends.
 - [x] **Subscriptions** (`subscriptions.go`), run on the sandbox (2026-10-18):
   the inline renewal checkout works, but **`initial_price` on a non-trial renewal
@@ -561,7 +561,7 @@ adjustment and notification-setting permissions.
   for evidence) to the Whop key to verify.
 - [ ] **Holding payments** (`hold.go`): written from Whop's OpenAPI spec
   (x-api-version-date 2026-11-25), fakes only. To verify on the sandbox: a
-  `review` rule (`SetHold`, one rule marked `metadata.paymux=hold`, condition
+  `review` rule (`SetHold`, one rule marked `metadata.xpay=hold`, condition
   `amount_in_usd gte 0`) authorizes a card payment without capture
   (`status authorized`, `substatus requires_capture`, `auto_capture_at` 48 hours
   on); `Capture` and `Void` (`POST /payments/{id}/capture` answers a
@@ -618,7 +618,7 @@ Written entirely from documentation (`cashfree.go`).
   the portal's own schema file, and upload one invoice and one credit note
   (`CRN`, with `RefDtls.PrecDocDtls`) to the sandbox portal.
 - [ ] **Signed QR code** (`internal/invoice/irp`, `einvoice.go`): with the portal's
-  public key(s) in the org setting `einvoice_irp_keys`, Paymux verifies the
+  public key(s) in the org setting `einvoice_irp_keys`, xPay verifies the
   RS256 signature strictly (alg exactly RS256; the token's `kid` / `x5t` /
   `x5t#S256` must name a configured key; no embedded keys). **No key is shipped:**
   the NIC sandbox and production keys are published by the portal, and a key

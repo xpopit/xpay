@@ -3,9 +3,9 @@ package core
 import (
 	"context"
 
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/jobs"
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/jobs"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // JobCheckoutClose closes the provider checkouts of a payment that takes no

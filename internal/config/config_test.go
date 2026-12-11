@@ -25,7 +25,7 @@ func env(kv ...string) func(string) (string, bool) {
 
 // base returns a lookup with a valid base URL and master key, plus overrides.
 func base(kv ...string) func(string) (string, bool) {
-	all := []string{"PAYMUX_BASE_URL", "https://pay.example.com", "PAYMUX_MASTER_KEY", goodKey}
+	all := []string{"XPAY_BASE_URL", "https://pay.example.com", "XPAY_MASTER_KEY", goodKey}
 	return env(append(all, kv...)...) // later pairs override earlier ones
 }
 
@@ -42,58 +42,58 @@ func TestDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	if c.Env != "production" || c.Listen != ":8080" || c.InternalListen != "127.0.0.1:9100" ||
-		c.DataDir != "./data" || c.DatabaseURL != "sqlite://data/paymux.db" ||
+		c.DataDir != "./data" || c.DatabaseURL != "sqlite://data/xpay.db" ||
 		c.Location.String() != "Asia/Kolkata" || len(c.MasterKey) != 32 || c.DevSkip2FA {
 		t.Fatalf("%+v", c)
 	}
 }
 
 func TestMissingBaseURL(t *testing.T) {
-	_, err := Load(env("PAYMUX_MASTER_KEY", goodKey))
-	wantErr(t, err, "PAYMUX_BASE_URL is required")
+	_, err := Load(env("XPAY_MASTER_KEY", goodKey))
+	wantErr(t, err, "XPAY_BASE_URL is required")
 }
 
 func TestBaseURLRules(t *testing.T) {
 	ok := []string{"http://localhost:8080", "http://127.0.0.1", "http://a.localhost", "http://shop.test", "https://pay.example.com"}
 	for _, u := range ok {
-		if _, err := Load(base("PAYMUX_BASE_URL", u)); err != nil {
+		if _, err := Load(base("XPAY_BASE_URL", u)); err != nil {
 			t.Errorf("%s: %v", u, err)
 		}
 	}
 	for _, u := range []string{"http://pay.example.com", "ftp://x", "pay.example.com"} {
-		_, err := Load(base("PAYMUX_BASE_URL", u))
-		wantErr(t, err, "PAYMUX_BASE_URL")
+		_, err := Load(base("XPAY_BASE_URL", u))
+		wantErr(t, err, "XPAY_BASE_URL")
 	}
 }
 
 func TestMasterKeyBothSet(t *testing.T) {
-	_, err := Load(base("PAYMUX_MASTER_KEY_FILE", "/x"))
-	wantErr(t, err, "exactly one of PAYMUX_MASTER_KEY or PAYMUX_MASTER_KEY_FILE")
+	_, err := Load(base("XPAY_MASTER_KEY_FILE", "/x"))
+	wantErr(t, err, "exactly one of XPAY_MASTER_KEY or XPAY_MASTER_KEY_FILE")
 }
 
 func TestMasterKeyNoneSet(t *testing.T) {
-	_, err := Load(env("PAYMUX_BASE_URL", "https://pay.example.com"))
-	wantErr(t, err, "exactly one of PAYMUX_MASTER_KEY or PAYMUX_MASTER_KEY_FILE")
+	_, err := Load(env("XPAY_BASE_URL", "https://pay.example.com"))
+	wantErr(t, err, "exactly one of XPAY_MASTER_KEY or XPAY_MASTER_KEY_FILE")
 }
 
 func TestMasterKeyWrongLength(t *testing.T) {
-	_, err := Load(base("PAYMUX_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 16))))
-	wantErr(t, err, "PAYMUX_MASTER_KEY must decode to 32 bytes, got 16")
+	_, err := Load(base("XPAY_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 16))))
+	wantErr(t, err, "XPAY_MASTER_KEY must decode to 32 bytes, got 16")
 }
 
 func TestMasterKeyHexRejected(t *testing.T) {
-	_, err := Load(base("PAYMUX_MASTER_KEY", goodHex))
+	_, err := Load(base("XPAY_MASTER_KEY", goodHex))
 	wantErr(t, err, "must decode to 32 bytes, got 48")
 }
 
 func TestMasterKeyBase64AndInvalid(t *testing.T) {
 	b64 := base64.RawStdEncoding.EncodeToString(make([]byte, 32))
-	c, err := Load(base("PAYMUX_MASTER_KEY", b64))
+	c, err := Load(base("XPAY_MASTER_KEY", b64))
 	if err != nil || len(c.MasterKey) != 32 {
 		t.Fatalf("%v %v", c.MasterKey, err)
 	}
-	_, err = Load(base("PAYMUX_MASTER_KEY", "not a key!"))
-	wantErr(t, err, "PAYMUX_MASTER_KEY")
+	_, err = Load(base("XPAY_MASTER_KEY", "not a key!"))
+	wantErr(t, err, "XPAY_MASTER_KEY")
 	if strings.Contains(err.Error(), "not a key") {
 		t.Error("error leaks key material")
 	}
@@ -104,33 +104,33 @@ func TestMasterKeyFileTrimmed(t *testing.T) {
 	if err := os.WriteFile(p, []byte(goodKey+"\r\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c, err := Load(env("PAYMUX_BASE_URL", "https://pay.example.com", "PAYMUX_MASTER_KEY_FILE", p))
+	c, err := Load(env("XPAY_BASE_URL", "https://pay.example.com", "XPAY_MASTER_KEY_FILE", p))
 	if err != nil || len(c.MasterKey) != 32 {
 		t.Fatalf("%v %v", c.MasterKey, err)
 	}
-	_, err = Load(env("PAYMUX_BASE_URL", "https://pay.example.com", "PAYMUX_MASTER_KEY_FILE", p+".missing"))
-	wantErr(t, err, "PAYMUX_MASTER_KEY_FILE")
+	_, err = Load(env("XPAY_BASE_URL", "https://pay.example.com", "XPAY_MASTER_KEY_FILE", p+".missing"))
+	wantErr(t, err, "XPAY_MASTER_KEY_FILE")
 }
 
 func TestBadTZ(t *testing.T) {
-	_, err := Load(base("PAYMUX_TZ", "Mars/Base"))
-	wantErr(t, err, "PAYMUX_TZ")
+	_, err := Load(base("XPAY_TZ", "Mars/Base"))
+	wantErr(t, err, "XPAY_TZ")
 }
 
 func TestBadEnv(t *testing.T) {
-	_, err := Load(base("PAYMUX_ENV", "staging"))
-	wantErr(t, err, "PAYMUX_ENV must be production or development")
+	_, err := Load(base("XPAY_ENV", "staging"))
+	wantErr(t, err, "XPAY_ENV must be production or development")
 }
 
 func TestDatabaseURLForms(t *testing.T) {
-	for _, u := range []string{"sqlite:///var/lib/paymux/p.db", "postgres://u:p@h:5432/db?sslmode=disable"} {
-		c, err := Load(base("PAYMUX_DATABASE_URL", u))
+	for _, u := range []string{"sqlite:///var/lib/xpay/p.db", "postgres://u:p@h:5432/db?sslmode=disable"} {
+		c, err := Load(base("XPAY_DATABASE_URL", u))
 		if err != nil || c.DatabaseURL != u {
 			t.Errorf("%s: %q %v", u, c.DatabaseURL, err)
 		}
 	}
-	_, err := Load(base("PAYMUX_DATABASE_URL", "mysql://x"))
-	wantErr(t, err, "PAYMUX_DATABASE_URL must start with sqlite:// or postgres://")
+	_, err := Load(base("XPAY_DATABASE_URL", "mysql://x"))
+	wantErr(t, err, "XPAY_DATABASE_URL must start with sqlite:// or postgres://")
 }
 
 func TestRedactedDatabaseURL(t *testing.T) {
@@ -138,15 +138,15 @@ func TestRedactedDatabaseURL(t *testing.T) {
 	if got := c.RedactedDatabaseURL(); got != "postgres://u:xxxxx@h/db" {
 		t.Fatal(got)
 	}
-	c = Config{DatabaseURL: "sqlite://data/paymux.db"}
-	if got := c.RedactedDatabaseURL(); got != "sqlite://data/paymux.db" {
+	c = Config{DatabaseURL: "sqlite://data/xpay.db"}
+	if got := c.RedactedDatabaseURL(); got != "sqlite://data/xpay.db" {
 		t.Fatal(got)
 	}
 }
 
 func TestDevSkip2FAGuard(t *testing.T) {
-	const msg = "PAYMUX_DEV_SKIP_2FA is only allowed in development (PAYMUX_ENV=development)"
-	const bad = "PAYMUX_DEV_SKIP_2FA must be true or false"
+	const msg = "XPAY_DEV_SKIP_2FA is only allowed in development (XPAY_ENV=development)"
+	const bad = "XPAY_DEV_SKIP_2FA must be true or false"
 	cases := []struct {
 		env, url, skip, err string
 		want                bool
@@ -160,9 +160,9 @@ func TestDevSkip2FAGuard(t *testing.T) {
 		{"production", "https://pay.example.com", "maybe", bad, false},
 	}
 	for _, tc := range cases {
-		kv := []string{"PAYMUX_ENV", tc.env, "PAYMUX_BASE_URL", tc.url}
+		kv := []string{"XPAY_ENV", tc.env, "XPAY_BASE_URL", tc.url}
 		if tc.skip != "" {
-			kv = append(kv, "PAYMUX_DEV_SKIP_2FA", tc.skip)
+			kv = append(kv, "XPAY_DEV_SKIP_2FA", tc.skip)
 		}
 		c, err := Load(base(kv...))
 		if tc.err != "" {
@@ -182,15 +182,15 @@ func TestAllowPrivateWebhooks(t *testing.T) {
 	}{{"", false}, {"true", true}, {"false", false}} {
 		kv := []string{}
 		if tc.val != "" {
-			kv = append(kv, "PAYMUX_ALLOW_PRIVATE_WEBHOOKS", tc.val)
+			kv = append(kv, "XPAY_ALLOW_PRIVATE_WEBHOOKS", tc.val)
 		}
 		c, err := Load(base(kv...))
 		if err != nil || c.AllowPrivateWebhooks != tc.want {
 			t.Errorf("%q: err=%v got=%v", tc.val, err, c.AllowPrivateWebhooks)
 		}
 	}
-	_, err := Load(base("PAYMUX_ALLOW_PRIVATE_WEBHOOKS", "yes"))
-	wantErr(t, err, "PAYMUX_ALLOW_PRIVATE_WEBHOOKS must be true or false")
+	_, err := Load(base("XPAY_ALLOW_PRIVATE_WEBHOOKS", "yes"))
+	wantErr(t, err, "XPAY_ALLOW_PRIVATE_WEBHOOKS must be true or false")
 }
 
 func TestSMTPAndOpsDefaults(t *testing.T) {
@@ -204,16 +204,16 @@ func TestSMTPAndOpsDefaults(t *testing.T) {
 }
 
 func TestSMTPAndOpsParsed(t *testing.T) {
-	c, err := Load(base("PAYMUX_SMTP_HOST", "smtp.example.com", "PAYMUX_SMTP_PORT", "2525",
-		"PAYMUX_SMTP_USERNAME", "mailer", "PAYMUX_SMTP_PASSWORD", "hunter2-secret",
-		"PAYMUX_SMTP_FROM", "Paymux <billing@example.com>",
-		"PAYMUX_OPS_EMAILS", "ops@example.com, Oncall <oncall@example.com>",
-		"PAYMUX_OPS_WEBHOOK_URL", "https://hooks.example.com/T/B/x"))
+	c, err := Load(base("XPAY_SMTP_HOST", "smtp.example.com", "XPAY_SMTP_PORT", "2525",
+		"XPAY_SMTP_USERNAME", "mailer", "XPAY_SMTP_PASSWORD", "hunter2-secret",
+		"XPAY_SMTP_FROM", "xPay <billing@example.com>",
+		"XPAY_OPS_EMAILS", "ops@example.com, Oncall <oncall@example.com>",
+		"XPAY_OPS_WEBHOOK_URL", "https://hooks.example.com/T/B/x"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c.SMTPHost != "smtp.example.com" || c.SMTPPort != 2525 || c.SMTPUsername != "mailer" ||
-		c.SMTPPassword.Reveal() != "hunter2-secret" || c.SMTPFrom != "Paymux <billing@example.com>" ||
+		c.SMTPPassword.Reveal() != "hunter2-secret" || c.SMTPFrom != "xPay <billing@example.com>" ||
 		len(c.OpsEmails) != 2 || c.OpsEmails[0] != "ops@example.com" || c.OpsEmails[1] != "oncall@example.com" ||
 		c.OpsWebhookURL != "https://hooks.example.com/T/B/x" {
 		t.Fatalf("%+v", c)
@@ -221,7 +221,7 @@ func TestSMTPAndOpsParsed(t *testing.T) {
 }
 
 func TestSMTPPasswordIsRedacted(t *testing.T) {
-	c, err := Load(base("PAYMUX_SMTP_HOST", "smtp.example.com", "PAYMUX_SMTP_FROM", "b@example.com", "PAYMUX_SMTP_PASSWORD", "hunter2-secret"))
+	c, err := Load(base("XPAY_SMTP_HOST", "smtp.example.com", "XPAY_SMTP_FROM", "b@example.com", "XPAY_SMTP_PASSWORD", "hunter2-secret"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,12 +242,12 @@ func TestSMTPAndOpsValidation(t *testing.T) {
 		kv  []string
 		msg string
 	}{
-		{[]string{"PAYMUX_SMTP_PORT", "abc"}, "PAYMUX_SMTP_PORT must be a port number"},
-		{[]string{"PAYMUX_SMTP_PORT", "70000"}, "PAYMUX_SMTP_PORT must be a port number"},
-		{[]string{"PAYMUX_SMTP_HOST", "smtp.example.com"}, "PAYMUX_SMTP_FROM is required when PAYMUX_SMTP_HOST is set"},
-		{[]string{"PAYMUX_SMTP_HOST", "smtp.example.com", "PAYMUX_SMTP_FROM", "not an address"}, "PAYMUX_SMTP_FROM"},
-		{[]string{"PAYMUX_OPS_EMAILS", "ok@example.com,nope"}, "PAYMUX_OPS_EMAILS"},
-		{[]string{"PAYMUX_OPS_WEBHOOK_URL", "ftp://example.com"}, "PAYMUX_OPS_WEBHOOK_URL must be an absolute http(s) URL"},
+		{[]string{"XPAY_SMTP_PORT", "abc"}, "XPAY_SMTP_PORT must be a port number"},
+		{[]string{"XPAY_SMTP_PORT", "70000"}, "XPAY_SMTP_PORT must be a port number"},
+		{[]string{"XPAY_SMTP_HOST", "smtp.example.com"}, "XPAY_SMTP_FROM is required when XPAY_SMTP_HOST is set"},
+		{[]string{"XPAY_SMTP_HOST", "smtp.example.com", "XPAY_SMTP_FROM", "not an address"}, "XPAY_SMTP_FROM"},
+		{[]string{"XPAY_OPS_EMAILS", "ok@example.com,nope"}, "XPAY_OPS_EMAILS"},
+		{[]string{"XPAY_OPS_WEBHOOK_URL", "ftp://example.com"}, "XPAY_OPS_WEBHOOK_URL must be an absolute http(s) URL"},
 	}
 	for _, tc := range cases {
 		_, err := Load(base(tc.kv...))
@@ -270,11 +270,11 @@ func TestTrustedProxies(t *testing.T) {
 		t.Fatalf("default: %v", def)
 	}
 	// "none" trusts no proxy.
-	c, err = Load(base("PAYMUX_TRUSTED_PROXIES", "none"))
+	c, err = Load(base("XPAY_TRUSTED_PROXIES", "none"))
 	if err != nil || len(c.TrustedProxies) != 0 {
 		t.Fatalf("none: %v %v", err, c.TrustedProxies)
 	}
-	c, err = Load(base("PAYMUX_TRUSTED_PROXIES", "10.0.0.0/8, 192.168.1.5 ,2001:db8::/32"))
+	c, err = Load(base("XPAY_TRUSTED_PROXIES", "10.0.0.0/8, 192.168.1.5 ,2001:db8::/32"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,29 +286,29 @@ func TestTrustedProxies(t *testing.T) {
 		t.Fatalf("parsed %v", got)
 	}
 	for _, bad := range []string{"10.0.0.0/33", "proxy.example.com", "10.0.0.0/8,,nope", "0.0.0.0/0"} {
-		_, err := Load(base("PAYMUX_TRUSTED_PROXIES", bad))
+		_, err := Load(base("XPAY_TRUSTED_PROXIES", bad))
 		if bad == "0.0.0.0/0" {
-			wantErr(t, err, "PAYMUX_TRUSTED_PROXIES")
+			wantErr(t, err, "XPAY_TRUSTED_PROXIES")
 			continue
 		}
-		wantErr(t, err, "PAYMUX_TRUSTED_PROXIES")
+		wantErr(t, err, "XPAY_TRUSTED_PROXIES")
 	}
 }
 
 func TestAllProblemsReported(t *testing.T) {
-	_, err := Load(env("PAYMUX_TZ", "Mars/Base", "PAYMUX_ENV", "staging"))
-	for _, s := range []string{"PAYMUX_TZ", "PAYMUX_ENV", "PAYMUX_BASE_URL is required", "PAYMUX_MASTER_KEY"} {
+	_, err := Load(env("XPAY_TZ", "Mars/Base", "XPAY_ENV", "staging"))
+	for _, s := range []string{"XPAY_TZ", "XPAY_ENV", "XPAY_BASE_URL is required", "XPAY_MASTER_KEY"} {
 		wantErr(t, err, s)
 	}
 }
 
 func TestJSHooksConfig(t *testing.T) {
-	c, err := Load(base("PAYMUX_DATA_DIR", "/var/lib/paymux"))
-	if err != nil || c.JSHooksDir != "/var/lib/paymux/hooks" || len(c.JSHooksAllowedHosts) != 0 {
+	c, err := Load(base("XPAY_DATA_DIR", "/var/lib/xpay"))
+	if err != nil || c.JSHooksDir != "/var/lib/xpay/hooks" || len(c.JSHooksAllowedHosts) != 0 {
 		t.Fatalf("defaults: %v %q %v", err, c.JSHooksDir, c.JSHooksAllowedHosts)
 	}
-	c, err = Load(base("PAYMUX_JS_HOOKS_DIR", "/etc/paymux/hooks", "PAYMUX_JS_HOOKS_ALLOWED_HOSTS", " Hooks.Slack.com, *.example.com ,api.example.org "))
-	if err != nil || c.JSHooksDir != "/etc/paymux/hooks" {
+	c, err = Load(base("XPAY_JS_HOOKS_DIR", "/etc/xpay/hooks", "XPAY_JS_HOOKS_ALLOWED_HOSTS", " Hooks.Slack.com, *.example.com ,api.example.org "))
+	if err != nil || c.JSHooksDir != "/etc/xpay/hooks" {
 		t.Fatalf("explicit: %v %q", err, c.JSHooksDir)
 	}
 	want := []string{"hooks.slack.com", "*.example.com", "api.example.org"}
@@ -316,8 +316,8 @@ func TestJSHooksConfig(t *testing.T) {
 		t.Errorf("allowed hosts %v", c.JSHooksAllowedHosts)
 	}
 	for _, bad := range []string{"https://hooks.slack.com", "hooks.slack.com/path", "a b", "*", "host:8443"} {
-		_, err := Load(base("PAYMUX_JS_HOOKS_ALLOWED_HOSTS", bad))
-		wantErr(t, err, "PAYMUX_JS_HOOKS_ALLOWED_HOSTS")
+		_, err := Load(base("XPAY_JS_HOOKS_ALLOWED_HOSTS", bad))
+		wantErr(t, err, "XPAY_JS_HOOKS_ALLOWED_HOSTS")
 	}
 }
 
@@ -326,27 +326,27 @@ func TestCustomerRate(t *testing.T) {
 	if err != nil || c.CustomerRate != 60 {
 		t.Fatalf("default = %d, %v; want 60", c.CustomerRate, err)
 	}
-	c, err = Load(base("PAYMUX_CUSTOMER_RATE", "0"))
+	c, err = Load(base("XPAY_CUSTOMER_RATE", "0"))
 	if err != nil || c.CustomerRate != 0 {
 		t.Fatalf("0 = %d, %v; want 0 (disabled)", c.CustomerRate, err)
 	}
-	c, err = Load(base("PAYMUX_CUSTOMER_RATE", "120"))
+	c, err = Load(base("XPAY_CUSTOMER_RATE", "120"))
 	if err != nil || c.CustomerRate != 120 {
 		t.Fatalf("120 = %d, %v", c.CustomerRate, err)
 	}
 	for _, bad := range []string{"-1", "abc", "1.5", "1000001"} {
-		_, err := Load(base("PAYMUX_CUSTOMER_RATE", bad))
-		wantErr(t, err, "PAYMUX_CUSTOMER_RATE")
+		_, err := Load(base("XPAY_CUSTOMER_RATE", bad))
+		wantErr(t, err, "XPAY_CUSTOMER_RATE")
 	}
 }
 
 func TestIPLookupSettings(t *testing.T) {
-	c, err := Load(base("PAYMUX_IP_LOOKUP_URL", "https://ip.example.com/", "PAYMUX_VPNAPI_KEY", " k1 "))
+	c, err := Load(base("XPAY_IP_LOOKUP_URL", "https://ip.example.com/", "XPAY_VPNAPI_KEY", " k1 "))
 	if err != nil || c.IPLookupURL != "https://ip.example.com" || c.VPNAPIKey != "k1" {
 		t.Fatalf("%q %q %v", c.IPLookupURL, c.VPNAPIKey, err)
 	}
 	for _, u := range []string{"ip.example.com", "ftp://ip.example.com", "https://ip.example.com/?x=1", "https://u:p@ip.example.com"} {
-		_, err := Load(base("PAYMUX_IP_LOOKUP_URL", u))
-		wantErr(t, err, "PAYMUX_IP_LOOKUP_URL")
+		_, err := Load(base("XPAY_IP_LOOKUP_URL", u))
+		wantErr(t, err, "XPAY_IP_LOOKUP_URL")
 	}
 }

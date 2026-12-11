@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test of the real binary: builds bin/paymux, starts it on a fresh data
+# Smoke test of the real binary: builds bin/xpay, starts it on a fresh data
 # directory, completes first-run setup over HTTP, adds a simulator provider
 # account, and drives a payment to success, a signed webhook to a local
 # receiver, an invoice PDF and a refund (scripts/smoke, a Go program, does the driving).
@@ -7,18 +7,18 @@
 #   bash scripts/smoke.sh
 #
 # It runs against SQLite, and against PostgreSQL as well when
-# PAYMUX_TEST_POSTGRES_URL is set (it needs psql then, to make a scratch
+# XPAY_TEST_POSTGRES_URL is set (it needs psql then, to make a scratch
 # schema). It exits non-zero, with the server log, on the first failing step.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "==> building bin/paymux and bin/smoke"
-make build-paymux >/dev/null
+echo "==> building bin/xpay and bin/smoke"
+make build-xpay >/dev/null
 go build -o bin/smoke ./scripts/smoke
 
 free_port() { bin/smoke -free-port; }
 
-psql_cmd="${PAYMUX_SMOKE_PSQL:-psql}"
+psql_cmd="${XPAY_SMOKE_PSQL:-psql}"
 pid=""
 tmp=""
 schema=""
@@ -28,7 +28,7 @@ cleanup() {
 		wait "$pid" 2>/dev/null || true
 	fi
 	if [ -n "$schema" ]; then
-		"$psql_cmd" "$PAYMUX_TEST_POSTGRES_URL" -q -c "DROP SCHEMA IF EXISTS \"$schema\" CASCADE" >/dev/null 2>&1 || true
+		"$psql_cmd" "$XPAY_TEST_POSTGRES_URL" -q -c "DROP SCHEMA IF EXISTS \"$schema\" CASCADE" >/dev/null 2>&1 || true
 	fi
 	[ -n "$tmp" ] && rm -rf "$tmp"
 	return 0
@@ -46,27 +46,27 @@ run_one() {
 	key="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
 	if [ "$db" = postgres ]; then
 		schema="smoke_$(date +%s)_$$"
-		"$psql_cmd" "$PAYMUX_TEST_POSTGRES_URL" -q -c "CREATE SCHEMA \"$schema\"" >/dev/null
-		case "$PAYMUX_TEST_POSTGRES_URL" in
-		*\?*) url="${PAYMUX_TEST_POSTGRES_URL}&search_path=$schema" ;;
-		*) url="${PAYMUX_TEST_POSTGRES_URL}?search_path=$schema" ;;
+		"$psql_cmd" "$XPAY_TEST_POSTGRES_URL" -q -c "CREATE SCHEMA \"$schema\"" >/dev/null
+		case "$XPAY_TEST_POSTGRES_URL" in
+		*\?*) url="${XPAY_TEST_POSTGRES_URL}&search_path=$schema" ;;
+		*) url="${XPAY_TEST_POSTGRES_URL}?search_path=$schema" ;;
 		esac
 		database_url="$url"
 	else
-		database_url="sqlite://$tmp/data/paymux.db"
+		database_url="sqlite://$tmp/data/xpay.db"
 	fi
 
 	env -i PATH="$PATH" HOME="$tmp" \
-		PAYMUX_ENV=development \
-		PAYMUX_BASE_URL="http://127.0.0.1:$port" \
-		PAYMUX_LISTEN="127.0.0.1:$port" \
-		PAYMUX_INTERNAL_LISTEN="127.0.0.1:$iport" \
-		PAYMUX_DATA_DIR="$tmp/data" \
-		PAYMUX_DATABASE_URL="$database_url" \
-		PAYMUX_MASTER_KEY="$key" \
-		PAYMUX_DEV_SKIP_2FA=true \
-		PAYMUX_ALLOW_PRIVATE_WEBHOOKS=true \
-		bin/paymux serve >"$tmp/server.log" 2>&1 &
+		XPAY_ENV=development \
+		XPAY_BASE_URL="http://127.0.0.1:$port" \
+		XPAY_LISTEN="127.0.0.1:$port" \
+		XPAY_INTERNAL_LISTEN="127.0.0.1:$iport" \
+		XPAY_DATA_DIR="$tmp/data" \
+		XPAY_DATABASE_URL="$database_url" \
+		XPAY_MASTER_KEY="$key" \
+		XPAY_DEV_SKIP_2FA=true \
+		XPAY_ALLOW_PRIVATE_WEBHOOKS=true \
+		bin/xpay serve >"$tmp/server.log" 2>&1 &
 	pid=$!
 
 	local i
@@ -100,19 +100,19 @@ run_one() {
 	wait "$pid" 2>/dev/null || true
 	pid=""
 	if [ -n "$schema" ]; then
-		"$psql_cmd" "$PAYMUX_TEST_POSTGRES_URL" -q -c "DROP SCHEMA IF EXISTS \"$schema\" CASCADE" >/dev/null 2>&1 || true
+		"$psql_cmd" "$XPAY_TEST_POSTGRES_URL" -q -c "DROP SCHEMA IF EXISTS \"$schema\" CASCADE" >/dev/null 2>&1 || true
 		schema=""
 	fi
 	rm -rf "$tmp"
 	tmp=""
 }
 
-if [ "${PAYMUX_SMOKE_POSTGRES_ONLY:-}" = 1 ]; then
-	: "${PAYMUX_TEST_POSTGRES_URL:?Set the PostgreSQL test URL}"
+if [ "${XPAY_SMOKE_POSTGRES_ONLY:-}" = 1 ]; then
+	: "${XPAY_TEST_POSTGRES_URL:?Set the PostgreSQL test URL}"
 else
 	run_one sqlite
 fi
-if [ -n "${PAYMUX_TEST_POSTGRES_URL:-}" ] && [ "${PAYMUX_SMOKE_SQLITE_ONLY:-}" != 1 ]; then
+if [ -n "${XPAY_TEST_POSTGRES_URL:-}" ] && [ "${XPAY_SMOKE_SQLITE_ONLY:-}" != 1 ]; then
 	if command -v "$psql_cmd" >/dev/null; then
 		run_one postgres
 	else

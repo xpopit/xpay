@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 func triedPayment(t *testing.T, f *fixture) string {

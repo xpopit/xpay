@@ -6,17 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/velixio/paymux/connectors/simulator"
-	"github.com/velixio/paymux/internal/audit"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/core"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/connectors/simulator"
+	"github.com/xpopit/xpay/internal/audit"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/core"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // simPayment makes a captured payment on a test-mode simulator account, as
-// the simulator knows it and as Paymux stores it.
+// the simulator knows it and as xPay stores it.
 func (e *env) simPayment() (store.Payment, store.Attempt, simulator.Controller) {
 	e.t.Helper()
 	app := e.seedTestApp("sim")
@@ -211,7 +211,7 @@ func TestSimulateAProviderDashboardRefund(t *testing.T) {
 		if len(aud) != 1 || aud[0].Target != p.ID {
 			t.Errorf("audit %+v", aud)
 		}
-		// Nothing was booked in Paymux by the click itself: that comes from the webhook.
+		// Nothing was booked in xPay by the click itself: that comes from the webhook.
 		if e.count("SELECT COUNT(*) FROM refunds") != 0 {
 			t.Error("the click booked a refund directly")
 		}

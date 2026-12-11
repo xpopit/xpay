@@ -6,18 +6,18 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"github.com/velixio/paymux/internal/billingform"
-	"github.com/velixio/paymux/internal/connectors"
-	"github.com/velixio/paymux/internal/domains"
+	"github.com/xpopit/xpay/internal/billingform"
+	"github.com/xpopit/xpay/internal/connectors"
+	"github.com/xpopit/xpay/internal/domains"
 	"net/http"
 	"sort"
 
-	"github.com/velixio/paymux/internal/core/state"
-	"github.com/velixio/paymux/internal/ids"
-	"github.com/velixio/paymux/internal/look"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/web"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/core/state"
+	"github.com/xpopit/xpay/internal/ids"
+	"github.com/xpopit/xpay/internal/look"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // CheckoutKind says what the hosted page must do.

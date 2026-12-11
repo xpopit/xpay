@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	webassets "github.com/velixio/paymux/web"
+	webassets "github.com/xpopit/xpay/web"
 )
 
 // A theme is a directory <data>/themes/<name>/ (or a bundled one) holding:
@@ -405,7 +405,7 @@ func (t *Themes) List() []ThemeInfo {
 // overrides, then css/*.css in name order.
 func (th *Theme) CSS() []byte {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "/* paymux theme %s %s */\n:root{", th.Name, th.Version)
+	fmt.Fprintf(&b, "/* xpay theme %s %s */\n:root{", th.Name, th.Version)
 	keys := make([]string, 0, len(th.Tokens))
 	for k := range th.Tokens {
 		keys = append(keys, k)

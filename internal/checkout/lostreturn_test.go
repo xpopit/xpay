@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/checkout"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/internal/checkout"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // The customer pays at the provider, but the provider's own response handler
 // fails: the customer never comes back to our return URL and no webhook is sent.
-// Nothing in Paymux hears of the payment unless Paymux asks, so asking starts
+// Nothing in xPay hears of the payment unless xPay asks, so asking starts
 // when the checkout starts (a form_post to a provider whose txnid is our
 // reference has no provider order id to go by) and goes on until a grace period
 // after the checkout expires.

@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/selfupdate"
-	"github.com/velixio/paymux/internal/selfupdate/selfupdatetest"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/selfupdate"
+	"github.com/xpopit/xpay/internal/selfupdate/selfupdatetest"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 // The Update page installs a newer release from GitHub: admin only, behind a

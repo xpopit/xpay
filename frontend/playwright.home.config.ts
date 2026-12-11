@@ -15,7 +15,7 @@ export default defineConfig({
       : {},
   },
   webServer: {
-    command: `bun run build:home && cd .. && go run ./cmd/paymux-home -listen 127.0.0.1:${port}`,
+    command: `bun run build:home && cd .. && go run ./cmd/xpay-home -listen 127.0.0.1:${port}`,
     url: `http://127.0.0.1:${port}/healthz`,
     timeout: 60_000,
   },

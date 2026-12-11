@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/internal/dblog"
-	"github.com/velixio/paymux/internal/store"
-	"github.com/velixio/paymux/internal/store/storetest"
+	"github.com/xpopit/xpay/internal/dblog"
+	"github.com/xpopit/xpay/internal/store"
+	"github.com/xpopit/xpay/internal/store/storetest"
 )
 
 type otlpSink struct {
@@ -95,7 +95,7 @@ func TestOTLPShipsRedactedRowsAsOTLPHTTPJSON(t *testing.T) {
 	srv := httptest.NewServer(sink)
 	defer srv.Close()
 	o := dblog.NewOTLP(dblog.OTLPOptions{Endpoint: srv.URL + "/v1/logs", Headers: map[string]string{"Authorization": "Bearer collector-token", "X-Tenant": "t1"},
-		Service: "paymux", Version: "1.2.3", FlushEvery: 5 * time.Millisecond, Stdout: slog.New(slog.DiscardHandler)})
+		Service: "xpay", Version: "1.2.3", FlushEvery: 5 * time.Millisecond, Stdout: slog.New(slog.DiscardHandler)})
 	o.Start()
 	defer o.Close()
 	at := time.Date(2026, 10, 19, 12, 0, 0, 123_000_000, time.UTC)
@@ -118,7 +118,7 @@ func TestOTLPShipsRedactedRowsAsOTLPHTTPJSON(t *testing.T) {
 	if len(doc.ResourceLogs) != 1 || len(doc.ResourceLogs[0].ScopeLogs) != 1 {
 		t.Fatalf("%s", body)
 	}
-	if v, _ := attrOf(doc.ResourceLogs[0].Resource.Attributes, "service.name"); v.StringValue != "paymux" {
+	if v, _ := attrOf(doc.ResourceLogs[0].Resource.Attributes, "service.name"); v.StringValue != "xpay" {
 		t.Errorf("service.name: %s", body)
 	}
 	if v, _ := attrOf(doc.ResourceLogs[0].Resource.Attributes, "service.version"); v.StringValue != "1.2.3" {

@@ -7,7 +7,7 @@
 
 *Last updated: 2026-12-07 — Phase 01 closed, Phase 02 built.*
 
-## Track A — Legacy PayMux (maintenance)
+## Track A — Legacy xPay (maintenance)
 
 - **Scope:** keep the Go monolith payment hub healthy — bug fixes, security patches, dependency and CI upkeep. Entry points: repo-root `go.mod`, `cmd/`, `internal/`, `connectors/`, `frontend/`.
 - **This cycle:** untouched — no legacy work is planned or executed in this cycle (see [STATE.md](STATE.md)).

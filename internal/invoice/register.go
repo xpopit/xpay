@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/internal/store"
+	"github.com/xpopit/xpay/internal/store"
 )
 
 // registerColumns are the columns of accountant_register.csv, in order.
@@ -64,7 +64,7 @@ type regTotal struct {
 
 // feeSupplier names who charged a fee: Whop is a foreign company, so the
 // supplier says so (the operator owes GST on its services by reverse charge,
-// which Paymux does not compute); other providers are named by connector.
+// which xPay does not compute); other providers are named by connector.
 func feeSupplier(connector string) string {
 	if strings.HasPrefix(connector, "whop") {
 		return "Whop (foreign)"

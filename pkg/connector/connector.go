@@ -107,9 +107,9 @@ type Payouter interface {
 // ConnectionTester is optional. The dashboard's "Test" button asks it whether
 // the account's credentials work, with a real, authenticated, read-only call
 // that changes nothing and needs only the permissions the connector already
-// uses. Without it Paymux asks FetchPayment about a payment that cannot exist
+// uses. Without it xPay asks FetchPayment about a payment that cannot exist
 // and takes ErrNotFound as "the credentials were accepted", which only works
-// for a connector that can look a payment up by Paymux's reference alone;
+// for a connector that can look a payment up by xPay's reference alone;
 // Stripe, Zoho and Whop cannot (they would fail before any request is made), so
 // they implement this.
 //
@@ -123,7 +123,7 @@ type ConnectionTester interface {
 	TestConnection(ctx context.Context) error
 }
 
-// ProviderWebhookConfig describes the inbound endpoint Paymux wants a
+// ProviderWebhookConfig describes the inbound endpoint xPay wants a
 // provider to call. Event selection and provider API details belong to the
 // connector.
 type ProviderWebhookConfig struct {
@@ -206,7 +206,7 @@ func (d Deps) Now() time.Time {
 type Factory func(cfg json.RawMessage, deps Deps) (Connector, error)
 
 // Capturer is optional (CapCapture): the connector's payments can be held as a
-// card authorization and then captured or voided on Paymux's word. A held
+// card authorization and then captured or voided on xPay's word. A held
 // payment reports PaymentAuthorized, with PaymentSnapshot.CaptureBy set when
 // the provider captures (or drops) the hold on its own at a known time.
 //
@@ -230,7 +230,7 @@ type CheckoutCloser interface {
 }
 
 // HoldState is whether a provider account holds every new payment for
-// Paymux's decision (HoldManager).
+// xPay's decision (HoldManager).
 type HoldState struct {
 	// On is true when new payments are authorized without capture.
 	On bool `json:"on"`
@@ -241,7 +241,7 @@ type HoldState struct {
 
 // HoldManager is optional, for a Capturer whose provider decides per account
 // whether payments are held (Whop's payment rules). SetHold turns holding of
-// every new payment on or off; HoldState reads it back so Paymux can tell when
+// every new payment on or off; HoldState reads it back so xPay can tell when
 // someone changed it at the provider.
 type HoldManager interface {
 	SetHold(ctx context.Context, on bool) (HoldState, error)

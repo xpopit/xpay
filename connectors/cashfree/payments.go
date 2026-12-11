@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 type paymentWire struct {
@@ -30,7 +30,7 @@ type errorDetails struct {
 	Description string `json:"error_description"`
 }
 
-// paymentID is the id Paymux stores for a payment: the order is part of it, so
+// paymentID is the id xPay stores for a payment: the order is part of it, so
 // a refund (which Cashfree makes against the order) can always find it.
 func paymentID(orderID string, cf json.Number) string {
 	if cf == "" {
@@ -225,7 +225,7 @@ func (r refundWire) snapshot() connector.RefundSnapshot {
 		Status: mapRefundStatus(r.Status), RawStatus: r.Status, Amount: amt, Currency: cur, CreatedAt: parseTime(r.CreatedAt)}
 }
 
-// Refund refunds part or all of an order's payment. The Paymux refund
+// Refund refunds part or all of an order's payment. The xPay refund
 // provider_ref is the refund_id (at most 40 characters) and the
 // x-idempotency-key, so a retried job returns the same refund.
 func (c *cashfree) Refund(ctx context.Context, req connector.RefundRequest) (connector.RefundSnapshot, error) {
@@ -280,7 +280,7 @@ func (c *cashfree) Refund(ctx context.Context, req connector.RefundRequest) (con
 	return snap, nil
 }
 
-// FetchRefund reads a refund by its refund_id (the Paymux provider_ref) under
+// FetchRefund reads a refund by its refund_id (the xPay provider_ref) under
 // the order of the payment; the refund returned must carry that refund_id.
 func (c *cashfree) FetchRefund(ctx context.Context, ref connector.RefundRef) (connector.RefundSnapshot, error) {
 	refundID := firstNonEmpty(ref.ProviderRef, ref.ProviderRefundID)

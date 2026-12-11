@@ -19,11 +19,11 @@
    does not flash the classic layout. Without JavaScript a <noscript> style in
    _dash.html shows it at once; if the script is blocked or slow it shows after
    2 s; ?classic=1 removes the React root, so this rule no longer matches. */
-#paymux-react-root + #paymux-server-page {
+#xpay-react-root + #xpay-server-page {
   visibility: hidden;
-  animation: paymux-server-reveal 0s 2s forwards;
+  animation: xpay-server-reveal 0s 2s forwards;
 }
-@keyframes paymux-server-reveal {
+@keyframes xpay-server-reveal {
   to {
     visibility: visible;
   }
@@ -565,7 +565,7 @@ body {
   }
 }
 
-/* Paymux operational workspace. Tokens remain compatible with bundled themes. */
+/* xPay operational workspace. Tokens remain compatible with bundled themes. */
 :root {
   --color-bg: #ffffff;
   --color-fg: #1a1f36;

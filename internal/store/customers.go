@@ -113,10 +113,10 @@ type ProviderAccount struct {
 	// account, as its live connector reported when the account was created.
 	MerchantOfRecord bool
 	// HoldAll is the operator's wish that the provider holds every new payment
-	// for Paymux's decision (connector.HoldManager).
+	// for xPay's decision (connector.HoldManager).
 	HoldAll bool
 	// NotMerchantOfRecord is the operator's override: the provider is not
-	// merchant of record on this account, so Paymux issues the GST invoices.
+	// merchant of record on this account, so xPay issues the GST invoices.
 	NotMerchantOfRecord bool
 	CreatedAt           time.Time
 }
@@ -247,7 +247,7 @@ func UpdateCustomer(ctx context.Context, tx Tx, c Customer, now time.Time) error
 }
 
 // SetProviderAccountHold records whether the provider account should hold
-// every new payment for Paymux's decision.
+// every new payment for xPay's decision.
 func SetProviderAccountHold(ctx context.Context, tx Tx, id string, on bool, now time.Time) error {
 	res, err := tx.ExecContext(ctx, `UPDATE provider_accounts SET hold_all = ?, updated_at = ? WHERE id = ?`, boolInt(on), ms(now), id)
 	if err != nil {
@@ -260,7 +260,7 @@ func SetProviderAccountHold(ctx context.Context, tx Tx, id string, on bool, now 
 }
 
 // SetProviderAccountNotMoR records whether the provider is not merchant of
-// record on the account, so Paymux issues GST invoices for its payments.
+// record on the account, so xPay issues GST invoices for its payments.
 func SetProviderAccountNotMoR(ctx context.Context, tx Tx, id string, on bool, now time.Time) error {
 	res, err := tx.ExecContext(ctx, `UPDATE provider_accounts SET not_merchant_of_record = ?, updated_at = ? WHERE id = ?`, boolInt(on), ms(now), id)
 	if err != nil {

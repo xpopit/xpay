@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Run with: go test -tags sandbox ./connectors/cashfree -run Sandbox -v
@@ -46,7 +46,7 @@ func sandboxRef(prefix string) string {
 func sandboxCheckout(t *testing.T, c *cashfree, ref string, amount int64) connector.CheckoutResult {
 	t.Helper()
 	res, err := c.CreateCheckout(context.Background(), connector.CheckoutRequest{PaymentID: "pay_sbx", AttemptID: "att_sbx", AppID: "app_sbx", ProviderRef: ref,
-		Amount: amount, Currency: "INR", Description: "Paymux sandbox check", Customer: connector.Customer{Email: "sbx@example.com", Phone: "9876543210"}})
+		Amount: amount, Currency: "INR", Description: "xPay sandbox check", Customer: connector.Customer{Email: "sbx@example.com", Phone: "9876543210"}})
 	if err != nil {
 		t.Fatalf("CreateCheckout: %v", err)
 	}

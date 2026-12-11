@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/velixio/paymux/pkg/connector"
-	"github.com/velixio/paymux/pkg/connector/connectortest"
+	"github.com/xpopit/xpay/pkg/connector"
+	"github.com/xpopit/xpay/pkg/connector/connectortest"
 )
 
 // Whop looks a payment up by its own id or by a checkout configuration id, never
-// by Paymux's reference alone, so the generic "fetch a payment that cannot exist"
+// by xPay's reference alone, so the generic "fetch a payment that cannot exist"
 // probe would fail before any request. It lists one payment instead.
 func TestConnectionTester(t *testing.T) {
 	f := newFake("")
