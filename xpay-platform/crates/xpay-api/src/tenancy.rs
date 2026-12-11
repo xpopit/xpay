@@ -57,34 +57,12 @@ pub fn tenancy_routes() -> Router<AppState> {
 
 // ---------------------------------------------------------------------------
 // Invites (plan 05) — invite-link pattern: raw token returned once to the
-// inviter; DB keeps only the SHA-256 hash; system delivery (e-mail/SMS) is
-// the owner-decided channel that plugs into InviteNotifier.
+// inviter; DB keeps only the SHA-256 hash; delivery goes through the
+// AppState mailer (owner-decided channel: e-mail, plan 05 + slice 3).
 // ---------------------------------------------------------------------------
 
 /// Invite token lifetime (7 days).
 pub const INVITE_TTL_SECONDS: i64 = 7 * 24 * 3600;
-
-/// Delivery seam for system-sent invites (owner decision 2026-12-11:
-/// e-mail). Implementations receive the raw token exactly once; the dev
-/// implementation never logs it.
-#[async_trait]
-pub trait InviteNotifier: Send + Sync {
-    async fn invite_created(&self, email: &str, tenant_id: &str, token: &str);
-}
-
-/// Dev/no-op notifier: observability only, no provider wired, no secret.
-pub struct DevNotifier;
-
-#[async_trait]
-impl InviteNotifier for DevNotifier {
-    async fn invite_created(&self, email: &str, tenant_id: &str, _token: &str) {
-        tracing::info!(
-            email,
-            tenant_id,
-            "invite created — token returned once to the inviter (dev notifier sends nothing)"
-        );
-    }
-}
 
 /// Plain-text body for an invite e-mail. Pure so tests can lock it down
 /// without a network or env vars.
@@ -103,83 +81,6 @@ pub fn invite_email_body(tenant_id: &str, token: &str, base_url: Option<&str>) -
              POST /invites/accept with {{\"token\": \"{token}\"}}\n\n\
              The token expires in 7 days. Tenant: {tenant_id}.\n"
         ),
-    }
-}
-
-/// E-mail notifier: sends through the SMTP relay configured by
-/// `XPAY_SMTP_HOST` (+ optional `XPAY_SMTP_PORT`, `XPAY_SMTP_USERNAME`,
-/// `XPAY_SMTP_PASSWORD`, `XPAY_EMAIL_FROM`, `XPAY_APP_BASE_URL`).
-/// Absent configuration → [`EmailNotifier::from_env`] returns `None` and
-/// the app falls back to [`DevNotifier`].
-pub struct EmailNotifier {
-    from: String,
-    transport: lettre::AsyncSmtpTransport<lettre::Tokio1Executor>,
-}
-
-impl EmailNotifier {
-    pub fn from_env() -> Option<Self> {
-        let host = std::env::var("XPAY_SMTP_HOST")
-            .ok()
-            .filter(|h| !h.is_empty())?;
-        let port: u16 = std::env::var("XPAY_SMTP_PORT")
-            .ok()
-            .and_then(|p| p.parse().ok())
-            .unwrap_or(587);
-        let from = std::env::var("XPAY_EMAIL_FROM")
-            .unwrap_or_else(|_| "xPay <noreply@xpay.local>".to_string());
-        let mut builder =
-            lettre::AsyncSmtpTransport::<lettre::Tokio1Executor>::starttls_relay(&host)
-                .ok()?
-                .port(port);
-        if let (Ok(user), Ok(pass)) = (
-            std::env::var("XPAY_SMTP_USERNAME"),
-            std::env::var("XPAY_SMTP_PASSWORD"),
-        ) {
-            if !user.is_empty() {
-                builder = builder.credentials(
-                    lettre::transport::smtp::authentication::Credentials::new(user, pass),
-                );
-            }
-        }
-        Some(Self {
-            from,
-            transport: builder.build(),
-        })
-    }
-}
-
-#[async_trait]
-impl InviteNotifier for EmailNotifier {
-    async fn invite_created(&self, email: &str, tenant_id: &str, token: &str) {
-        let base = std::env::var("XPAY_APP_BASE_URL").ok();
-        let body = invite_email_body(tenant_id, token, base.as_deref());
-        let to: Result<lettre::message::Mailbox, _> = format!("<{email}>").parse();
-        let from: Result<lettre::message::Mailbox, _> = self.from.parse();
-        let (Ok(to), Ok(from)) = (to, from) else {
-            tracing::warn!(email, "invite e-mail address or sender failed to parse");
-            return;
-        };
-        let message = match lettre::Message::builder()
-            .from(from)
-            .to(to)
-            .subject("You have been invited to xPay")
-            .header(lettre::message::header::ContentType::TEXT_PLAIN)
-            .body(body)
-        {
-            Ok(m) => m,
-            Err(err) => {
-                tracing::warn!(error = %err, "invite e-mail build failed");
-                return;
-            }
-        };
-        // Delivery failure must never undo the invite (the token was
-        // already returned to the inviter) — log and move on.
-        use lettre::AsyncTransport;
-        if let Err(err) = self.transport.send(message).await {
-            tracing::warn!(error = %err, "invite e-mail send failed");
-        } else {
-            tracing::info!(email, tenant_id, "invite e-mail sent");
-        }
     }
 }
 
@@ -256,10 +157,24 @@ async fn create_invite_route(
         .await
     {
         Ok(invite) => {
-            state
-                .notifier
-                .invite_created(&email, &tenant_id, &raw)
-                .await;
+            // Deliver through the mail seam; a send failure never undoes
+            // the invite (the token was already returned to the inviter).
+            let tenant_label = state
+                .db
+                .get_tenant(&tenant_id)
+                .await
+                .ok()
+                .flatten()
+                .map(|t| t.name)
+                .unwrap_or_else(|| tenant_id.clone());
+            let body = invite_email_body(&tenant_label, &raw, None);
+            if let Err(err) = state
+                .mail
+                .send(&email, "You have been invited to xPay", &body)
+                .await
+            {
+                tracing::warn!(error = %err, "invite e-mail delivery failed");
+            }
             (
                 StatusCode::CREATED,
                 Json(json!({
@@ -973,16 +888,5 @@ mod tests {
             body.contains("https://app.example.com/invites/accept?token=tok-42"),
             "{body}"
         );
-    }
-
-    #[test]
-    fn email_notifier_without_env_is_none() {
-        // The test process never sets XPAY_SMTP_HOST (contract tests run in
-        // other processes; this crate's unit tests do not set it either).
-        // Guard against a developer environment leaking in: only assert the
-        // happy property when the variable is genuinely absent.
-        if std::env::var("XPAY_SMTP_HOST").is_err() {
-            assert!(EmailNotifier::from_env().is_none());
-        }
     }
 }

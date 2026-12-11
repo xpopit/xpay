@@ -412,6 +412,8 @@ fn openapi_declared_paths_exist() {
             assert!(openapi.contains("/auth/mfa/confirm:"));
             assert!(openapi.contains("/auth/mfa/disable:"));
             assert!(openapi.contains("/auth/mfa/verify:"));
+            assert!(openapi.contains("/auth/password-reset/request:"));
+            assert!(openapi.contains("/auth/password-reset/confirm:"));
             assert!(openapi.contains("/tenants:"));
             assert!(openapi.contains("/tenants/{tenant_id}/members:"));
             assert!(openapi.contains("/tenants/{tenant_id}:"));
@@ -460,6 +462,8 @@ fn openapi_declared_paths_exist() {
                 ("POST", "/auth/mfa/confirm"),
                 ("POST", "/auth/mfa/disable"),
                 ("POST", "/auth/mfa/verify"),
+                ("POST", "/auth/password-reset/request"),
+                ("POST", "/auth/password-reset/confirm"),
             ];
             for (m, uri) in probes {
                 let (s, _, text) = call(&app, m, uri, None, None).await;
@@ -1907,5 +1911,206 @@ fn mfa_lifecycle_end_to_end() {
             )
             .await;
             assert_eq!(s, StatusCode::CONFLICT, "confirm without setup: {text}");
+        });
+}
+
+// ---------------------------------------------------------------------------
+// Phase 03 slice 3: password reset delivered by e-mail (owner channel)
+// ---------------------------------------------------------------------------
+
+/// Pull the token out of the delivered reset body
+/// (`{"token": "<raw>", ...}` as rendered by password_reset_email_body).
+fn extract_reset_token(body: &str) -> String {
+    let marker = "\"token\": \"";
+    let i = body.find(marker).expect("token marker in mail body");
+    let rest = &body[i + marker.len()..];
+    let end = rest.find('"').expect("token terminator");
+    rest[..end].to_string()
+}
+
+/// Full reset lifecycle against the recording dev mailer: anti-enumeration,
+/// single-use token, weak-password non-consumption, refresh revocation,
+/// expiry.
+#[test]
+fn password_reset_email_flow() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let url = format!("sqlite://{}/reset.db?mode=rwc", dir.path().display());
+            let db = xpay_db::connect(&url).await.expect("connect");
+            db.run_migrations().await.expect("migrate");
+            let seed_db = db.clone();
+            let stub = StubTxt::default();
+            let mailer = xpay_api::mailer::DevMailer::default();
+            let app = xpay_api::app_with_mailer(db, Arc::new(stub), Arc::new(mailer.clone()));
+
+            let (access, _tenant) = provision_tenant(&app, "reset-a@example.com").await;
+
+            // Grab a refresh token issued BEFORE the reset (must die after).
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "reset-a@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "login: {text}");
+            let stale_refresh = b["refresh_token"].as_str().unwrap().to_string();
+
+            // Unknown address → 202 with the same body, no mail sent.
+            let (s, b_unknown, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/request",
+                None,
+                Some(json!({ "email": "ghost-reset@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::ACCEPTED, "unknown: {text}");
+            assert_eq!(mailer.sent().len(), 0, "no mail for unknown address");
+
+            // Known address → 202, identical body (no enumeration), one mail.
+            let (s, b_known, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/request",
+                None,
+                Some(json!({ "email": "reset-a@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::ACCEPTED, "known: {text}");
+            assert_eq!(
+                b_known, b_unknown,
+                "response must be identical for known/unknown addresses"
+            );
+            assert!(
+                !text.contains("token"),
+                "response must not leak the token: {text}"
+            );
+            let sent = mailer.sent();
+            assert_eq!(sent.len(), 1, "exactly one mail");
+            assert_eq!(sent[0].to, "reset-a@example.com");
+            assert_eq!(sent[0].subject, "Reset your xPay password");
+            let token = extract_reset_token(&sent[0].body);
+            assert!(!token.is_empty(), "mail carries the token");
+            assert!(
+                sent[0].body.contains("password-reset/confirm"),
+                "{body}",
+                body = sent[0].body
+            );
+
+            // Weak password → 422 and the token is NOT consumed.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token, "new_password": "short" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "weak: {text}");
+
+            // Garbage token → 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": "not-a-token", "new_password": "brandnewpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "garbage: {text}");
+
+            // Real token (still un-consumed after the 422) → 200.
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token, "new_password": "brandnewpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "confirm: {text}");
+            assert_eq!(b["status"], "password_updated");
+
+            // Old password dead, new password works.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "reset-a@example.com", "password": "password1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "old password: {text}");
+            let (s, b, text) = call(
+                &app,
+                "POST",
+                "/auth/login",
+                None,
+                Some(json!({ "email": "reset-a@example.com", "password": "brandnewpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "new password: {text}");
+            let _fresh_access = b["access_token"].as_str().unwrap().to_string();
+
+            // The pre-reset refresh token is revoked.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/refresh",
+                None,
+                Some(json!({ "refresh_token": stale_refresh })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "stale refresh: {text}");
+
+            // Token replay → 401.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token, "new_password": "anotherpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "replay: {text}");
+
+            // Expiry: second request, then age the token past its TTL.
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/request",
+                None,
+                Some(json!({ "email": "reset-a@example.com" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::ACCEPTED, "second request: {text}");
+            let sent = mailer.sent();
+            assert_eq!(sent.len(), 2, "second mail");
+            let token2 = extract_reset_token(&sent[1].body);
+            let hash2 = xpay_db::hash_token(&token2);
+            sqlx::query(
+                "UPDATE auth_tokens SET expires_at = '2000-01-01T00:00:00Z' WHERE token_hash = ?",
+            )
+            .bind(&hash2)
+            .execute(seed_db.as_sqlite().expect("sqlite"))
+            .await
+            .expect("age token");
+            let (s, _b, text) = call(
+                &app,
+                "POST",
+                "/auth/password-reset/confirm",
+                None,
+                Some(json!({ "token": &token2, "new_password": "expiredpass1" })),
+            )
+            .await;
+            assert_eq!(s, StatusCode::UNAUTHORIZED, "expired: {text}");
+
+            let _ = access;
         });
 }

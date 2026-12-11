@@ -412,6 +412,78 @@ paths:
         "403":
           description: Account is not active.
 
+  /auth/password-reset/request:
+    post:
+      tags: [auth]
+      operationId: passwordResetRequest
+      summary: Request a password-reset e-mail (no account enumeration).
+      description: |
+        Always answers 202 with an identical body whether or not the
+        account exists. When it does, a single-use token (1 h TTL, hashed
+        at rest) is minted and delivered through the e-mail channel the
+        owner selected (Phase 03 slice 3). Delivery failures never change
+        the response.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "202":
+          description: Accepted — identical for existing and unknown addresses.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    description: '"sent"'
+                  note:
+                    type: string
+        "422":
+          description: Malformed body.
+
+  /auth/password-reset/confirm:
+    post:
+      tags: [auth]
+      operationId: passwordResetConfirm
+      summary: Consume the reset token and set a new password.
+      description: |
+        One transaction: guarded single-use consume → password update →
+        revoke every refresh-token family (old sessions cannot refresh
+        again). Already-issued access tokens stay valid until their
+        15-minute expiry — recorded here, not hidden. Password policy:
+        minimum 8 characters.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, new_password]
+              properties:
+                token:
+                  type: string
+                new_password:
+                  type: string
+                  minLength: 8
+      responses:
+        "200":
+          description: Password updated, refresh families revoked.
+        "401":
+          description: Token invalid, expired, or already used.
+        "422":
+          description: New password below the minimum length (token NOT consumed).
+
   /deposits:
     post:
       tags: [deposits]
