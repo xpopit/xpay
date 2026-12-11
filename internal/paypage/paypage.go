@@ -81,6 +81,9 @@ func (h *Handler) Register(m Mux) {
 // page renders a template with hardened headers. Pay URLs carry a secret, so
 // they must never leak through Referer or caches.
 func (h *Handler) page(w http.ResponseWriter, status int, name string, data web.PayPage) {
+	if lw, ok := w.(*lookWriter); ok && lw.r != nil {
+		data.RawQuery = lw.r.URL.RawQuery
+	}
 	hdr := w.Header()
 	hdr.Set("Content-Type", "text/html; charset=utf-8")
 	hdr.Set("Referrer-Policy", "no-referrer")

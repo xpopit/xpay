@@ -16,3 +16,7 @@
 | ADM-01 | Deliver authorized operator workflows and maker-checker controls. | 11 |
 | QA-01 | Execute G01–G18 and browser E2E-001–030 with evidence. | 00–12 |
 | UAT-01 | Deliver deployable UAT and reconcile results before readiness review. | 13 |
+| SAAS-01 | Scope every tenant-owned row by `tenant_id` in a shared schema and prove no cross-tenant read or write. | 14 |
+| SAAS-02 | Let owners create tenants, invite members and manage tenant-scoped roles. | 14 |
+| SAAS-03 | Track a billing plan per tenant with usage metering and invoicing inputs. | 14 |
+| SAAS-04 | Serve per-tenant white-label settings and custom domains. | 14 |

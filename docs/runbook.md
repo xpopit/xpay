@@ -310,7 +310,7 @@ themes/acme/
 - A new or edited theme is live within a second: no restart. A theme that is invalid (bad `theme.json`, a template that does not parse, missing directory) is skipped, its pages use the standard look, and ops get a `theme.unusable` alert (logged, e-mailed and posted like other alerts, once per problem). *Appearance* lists such themes with the reason.
 - A theme in the data directory with the same name as a bundled one replaces it.
 
-**Languages.** Customer pages and the pre-debit e-mail are available in English (`en`) and Hindi (`hi`). Set the language per app under *Appearance* (the `customer_language` setting; the org value is the default). A link may also carry `?lang=hi` to choose an installed language for that visit; anything else is ignored. A message that is missing in a language shows in English.
+**Languages.** Customer pages and the pre-debit e-mail are available in English (`en`), Thai (`th`) and Lao (`la`). Set the language per app under *Appearance* (the `customer_language` setting; the org value is the default). A link may also carry `?lang=th` to choose an installed language for that visit; anything else is ignored. A message that is missing in a language shows in English.
 
 To change wording or add a language, put `i18n/<code>.json` in the `custom/` directory (flat `"key": "text"` pairs; copy `web/i18n/en.json` for the keys, and keep `%s` placeholders). Entries are merged over the shipped catalog of the same language, so a file with one key rewords just that message. The code is two or three lower-case letters. Catalogs are read at start: restart after editing them. The pre-debit e-mail text itself is `templates/email_predebit.txt` (override it in `custom/templates/`).
 

@@ -566,7 +566,7 @@ func (a *App) Start(ctx context.Context) error {
 	// First-run setup: open only while there are no users (the token is in the log).
 	srv.HandleFunc("/setup", dash.SetupHandler().ServeHTTP)
 	// The API reference, rendered from docs/openapi.yaml: base host only.
-	apiDocs, err := apidocs.NewHandler(apidocs.Options{Spec: docs.OpenAPI, Renderer: renderer, Settings: set, Logger: a.log})
+	apiDocs, err := apidocs.NewHandler(apidocs.Options{Spec: docs.OpenAPI, Overlay: docs.OverlayFS, Renderer: renderer, Settings: set, Logger: a.log})
 	if err != nil {
 		return err
 	}

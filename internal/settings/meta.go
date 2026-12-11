@@ -114,7 +114,7 @@ var metas = map[string]Meta{
 	"theme": {Kind: KindString, Pattern: `^[a-z0-9][a-z0-9-]{0,39}$`,
 		Help: "Look of the pages. On the org it themes the dashboard (and is the default for customer pages); on an app it themes that app's pay, subscription and invoice pages. Pick from the Appearance section."},
 	"customer_language": {Kind: KindString, Pattern: `^[a-z]{2,3}$`,
-		Help: "Language of customer pages and the pre-debit email: a two-letter code such as en or hi. Unknown languages fall back to English."},
+		Help: "Language of customer pages and the pre-debit email: a two-letter code such as en or th. Unknown languages fall back to English."},
 	"predebit_email": {Kind: KindBool, Help: "Also email the customer a pre-debit notice before each automatic charge."},
 	"predebit_lead": {Kind: KindInt, Unit: "hours", Min: 25, Max: 7 * 24,
 		Help: "How long before a mandate debit the customer is notified (at least 25 hours)."},

@@ -1,0 +1,1 @@
+{{define "lang_switch"}}<nav class="lang-switch" aria-label="{{t "switcher.label"}}">{{range langs}}<a href="{{switchHref $.RawQuery .}}"{{if eq . (lang)}} aria-current="true"{{end}}>{{langName .}}</a>{{end}}</nav>{{end}}

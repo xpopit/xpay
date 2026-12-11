@@ -1,5 +1,6 @@
 {{define "title"}}{{t "billing.title"}}{{end}}
 {{define "content"}}
+{{template "lang_switch" .}}
 <form method="post" action="{{.FormURL}}">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 {{with .Error}}<p class="error">{{.}}</p>{{end}}

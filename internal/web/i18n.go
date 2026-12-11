@@ -104,6 +104,24 @@ func (g *registry) translate(lang, key string, args ...any) string {
 	return msg
 }
 
+// currency renders the label of a currency code in lang: the catalog's
+// currency.<CODE> message, falling back to English and then to the code
+// itself, so a raw key is never shown.
+func (g *registry) currency(lang, code string) string {
+	if code == "" {
+		return ""
+	}
+	key := "currency." + strings.ToUpper(code)
+	msg, ok := g.messages(lang)[key]
+	if !ok && lang != defaultLang {
+		msg, ok = g.messages(defaultLang)[key]
+	}
+	if !ok {
+		return code
+	}
+	return msg
+}
+
 // HasLang reports whether a catalog for lang is installed. It is the
 // allow-list for ?lang=.
 func (r *Renderer) HasLang(lang string) bool {
@@ -127,4 +145,13 @@ func (r *Renderer) T(lang, key string, args ...any) string {
 		lang = defaultLang
 	}
 	return r.reg.translate(lang, key, args...)
+}
+
+// Currency renders the label of a currency code for lang; a language that is
+// not installed falls back to English.
+func (r *Renderer) Currency(lang, code string) string {
+	if !r.HasLang(lang) {
+		lang = defaultLang
+	}
+	return r.reg.currency(lang, code)
 }

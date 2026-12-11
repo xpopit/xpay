@@ -18,7 +18,7 @@ func i18nBase() fstest.MapFS {
 		"templates/layout.html": {Data: []byte(`{{define "layout"}}<html lang="{{lang}}">{{template "content" .}}</html>{{end}}`)},
 		"templates/hello.html":  {Data: []byte(`{{define "content"}}{{t "greet" .Name}}|{{t "only_en"}}|{{t "nowhere"}}|{{t "markup"}}|{{t "plain"}}{{end}}`)},
 		"i18n/en.json":          {Data: []byte(`{"greet":"Hello %s","only_en":"English only","markup":"<b>bold</b>","plain":"plain"}`)},
-		"i18n/hi.json":          {Data: []byte(`{"greet":"नमस्ते %s","plain":"सादा"}`)},
+		"i18n/th.json":          {Data: []byte(`{"greet":"नमस्ते %s","plain":"सादा"}`)},
 	}
 }
 
@@ -39,9 +39,9 @@ func TestTemplateHelperTranslatesFallsBackToEnglishAndToTheKey(t *testing.T) {
 	if got := renderHello(t, r); !strings.Contains(got, `lang="en"`) || !strings.Contains(got, "Hello Asha|English only|nowhere|") {
 		t.Fatalf("default language is English: %s", got)
 	}
-	got := renderHello(t, r.With("", "hi"))
-	if !strings.Contains(got, `lang="hi"`) || !strings.Contains(got, "नमस्ते Asha|English only|nowhere|") || !strings.Contains(got, "|सादा") {
-		t.Fatalf("hi: %s", got)
+	got := renderHello(t, r.With("", "th"))
+	if !strings.Contains(got, `lang="th"`) || !strings.Contains(got, "नमस्ते Asha|English only|nowhere|") || !strings.Contains(got, "|सादा") {
+		t.Fatalf("th: %s", got)
 	}
 	if strings.Contains(got, "<b>") || !strings.Contains(got, "&lt;b&gt;bold&lt;/b&gt;") {
 		t.Fatalf("translations must be HTML-escaped: %s", got)
@@ -54,10 +54,10 @@ func TestTemplateHelperTranslatesFallsBackToEnglishAndToTheKey(t *testing.T) {
 
 func TestRendererTAndHasLang(t *testing.T) {
 	r, _ := NewRenderer(i18nBase())
-	if got := r.T("hi", "greet", "Ravi"); got != "नमस्ते Ravi" {
+	if got := r.T("th", "greet", "Ravi"); got != "नमस्ते Ravi" {
 		t.Fatal(got)
 	}
-	if got := r.T("hi", "only_en"); got != "English only" {
+	if got := r.T("th", "only_en"); got != "English only" {
 		t.Fatal(got)
 	}
 	if got := r.T("zz", "plain"); got != "plain" {
@@ -66,12 +66,12 @@ func TestRendererTAndHasLang(t *testing.T) {
 	if got := r.T("en", "missing.key"); got != "missing.key" {
 		t.Fatal(got)
 	}
-	for lang, want := range map[string]bool{"en": true, "hi": true, "xx": false, "": false, "../en": false, "EN": false, "en.json": false} {
+	for lang, want := range map[string]bool{"en": true, "th": true, "xx": false, "": false, "../en": false, "EN": false, "en.json": false} {
 		if r.HasLang(lang) != want {
 			t.Errorf("HasLang(%q) = %v, want %v", lang, !want, want)
 		}
 	}
-	if got := r.Languages(); strings.Join(got, ",") != "en,hi" {
+	if got := r.Languages(); strings.Join(got, ",") != "en,th" {
 		t.Fatalf("Languages: %v", got)
 	}
 }
@@ -100,16 +100,16 @@ func TestCustomDirCanAddAndOverrideLanguages(t *testing.T) {
 
 func TestBrokenCatalogIsIgnoredAndAlerted(t *testing.T) {
 	base := i18nBase()
-	base["i18n/hi.json"] = &fstest.MapFile{Data: []byte(`{"greet":`)}
+	base["i18n/th.json"] = &fstest.MapFile{Data: []byte(`{"greet":`)}
 	al := &alertLog{}
 	r, err := NewThemedRenderer(ThemedOptions{Base: base, Alert: al.add, Recheck: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.T("hi", "greet", "Asha"); got != "Hello Asha" {
+	if got := r.T("th", "greet", "Asha"); got != "Hello Asha" {
 		t.Fatalf("a broken catalog falls back to English: %q", got)
 	}
-	r.T("hi", "greet", "Asha")
+	r.T("th", "greet", "Asha")
 	if al.count() != 1 {
 		t.Fatalf("want one alert, got %v", al.n)
 	}
@@ -133,20 +133,30 @@ func loadCatalog(t *testing.T, lang string) map[string]string {
 }
 
 func TestShippedCatalogsAreComplete(t *testing.T) {
-	en, hi := loadCatalog(t, "en"), loadCatalog(t, "hi")
-	var problems []string
-	for k, v := range en {
-		h, ok := hi[k]
-		switch {
-		case !ok || strings.TrimSpace(h) == "":
-			problems = append(problems, "hi lacks "+k)
-		case len(verbRE.FindAllString(v, -1)) != len(verbRE.FindAllString(h, -1)):
-			problems = append(problems, "format verbs differ in "+k)
-		}
+	r, err := NewRenderer(Embedded())
+	if err != nil {
+		t.Fatal(err)
 	}
-	for k := range hi {
-		if _, ok := en[k]; !ok {
-			problems = append(problems, "hi has a key en lacks: "+k)
+	en := loadCatalog(t, "en")
+	var problems []string
+	for _, lang := range r.Languages() {
+		if lang == "en" {
+			continue
+		}
+		cat := loadCatalog(t, lang)
+		for k, v := range en {
+			h, ok := cat[k]
+			switch {
+			case !ok || strings.TrimSpace(h) == "":
+				problems = append(problems, lang+" lacks "+k)
+			case len(verbRE.FindAllString(v, -1)) != len(verbRE.FindAllString(h, -1)):
+				problems = append(problems, "format verbs differ in "+k+" ("+lang+")")
+			}
+		}
+		for k := range cat {
+			if _, ok := en[k]; !ok {
+				problems = append(problems, lang+" has a key en lacks: "+k)
+			}
 		}
 	}
 	sort.Strings(problems)
@@ -184,22 +194,22 @@ func TestEveryKeyUsedByAShippedTemplateExists(t *testing.T) {
 	}
 }
 
-func TestCustomerPagesRenderInHindi(t *testing.T) {
+func TestCustomerPagesRenderInThai(t *testing.T) {
 	r, err := NewRenderer(Embedded())
 	if err != nil {
 		t.Fatal(err)
 	}
 	var b bytes.Buffer
-	if err := r.With("", "hi").Render(&b, "pay_billing", PayPage{AppName: "Shop"}); err != nil {
+	if err := r.With("", "th").Render(&b, "pay_billing", PayPage{AppName: "Shop"}); err != nil {
 		t.Fatal(err)
 	}
-	hi := loadCatalog(t, "hi")
+	th := loadCatalog(t, "th")
 	for _, key := range []string{"billing.title", "billing.name", "billing.continue"} {
-		if hi[key] == "" || !strings.Contains(b.String(), hi[key]) {
-			t.Errorf("pay_billing in hi lacks %q (%q)", key, hi[key])
+		if th[key] == "" || !strings.Contains(b.String(), th[key]) {
+			t.Errorf("pay_billing in th lacks %q (%q)", key, th[key])
 		}
 	}
-	if !strings.Contains(b.String(), `lang="hi"`) {
+	if !strings.Contains(b.String(), `lang="th"`) {
 		t.Error("the page should declare its language")
 	}
 }

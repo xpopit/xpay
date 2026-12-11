@@ -1,5 +1,6 @@
 {{define "title"}}{{t "sdk.title" .AppName}}{{end}}
 {{define "content"}}
+{{template "lang_switch" .}}
 <p class="muted">{{t "sdk.opening"}}</p>
 <button class="btn" id="paybtn" type="button">{{t "sdk.pay_now"}}</button>
 <script nonce="{{.Nonce}}" src="{{.ScriptURL}}"></script>

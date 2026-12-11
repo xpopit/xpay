@@ -139,6 +139,11 @@ type PayPage struct {
 	Sim *SimPage
 	// the crypto checkout page
 	Crypto *CryptoPage
+	// RawQuery is the request's raw query string. The language switcher
+	// rebuilds ?lang= from it without dropping the parameters the page needs
+	// (a payment's t, a simulator's pa). Every page that renders a pay_*
+	// template must set it.
+	RawQuery string
 }
 
 // CryptoPage is what the crypto checkout page shows: a coin picker until the
@@ -174,7 +179,8 @@ type SimPage struct {
 // LinkForm is what the payment link page shows and keeps between attempts.
 type LinkForm struct {
 	Description string
-	// FixedAmount is the price ("INR 499.00") of a fixed-price link.
+	// FixedAmount is the plain decimal amount ("499.00") of a fixed-price
+	// link; the currency label is rendered by {{currency}} in the template.
 	FixedAmount string
 	// Choose is set when the customer enters the amount; Currency, Hint and
 	// Amount (as typed) belong to that input.

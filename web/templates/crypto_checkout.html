@@ -1,26 +1,28 @@
-{{define "title"}}Pay with crypto{{end}}
+{{define "title"}}{{t "crypto.title"}}{{end}}
 {{define "head"}}{{with .Crypto}}{{if or .Pending .Confirming}}<meta http-equiv="refresh" content="10">{{end}}{{end}}{{end}}
-{{define "content"}}{{with .Crypto}}
-<h1>Pay {{.Currency}} {{.Amount}} with crypto</h1>
+{{define "content"}}
+{{template "lang_switch" .}}
+{{with .Crypto}}
+<h1>{{t "crypto.heading" (currency .Currency) .Amount}}</h1>
 {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
 
 {{if .Pending}}
-<p>Send exactly <strong class="mono">{{.Send}} {{.CoinLabel}}</strong> to this address{{if .Expires}} before {{.Expires}}{{end}}:</p>
-{{if .QRPath}}<svg class="qr" viewBox="0 0 {{.QRBox}} {{.QRBox}}" role="img" aria-label="QR code of the address" shape-rendering="crispEdges" width="200" height="200"><rect width="{{.QRBox}}" height="{{.QRBox}}" fill="#fff"/><path d="{{.QRPath}}" fill="#000"/></svg>{{end}}
+<p>{{t "crypto.send_exactly"}} <strong class="mono">{{.Send}} {{.CoinLabel}}</strong> {{t "crypto.to_address"}}{{if .Expires}} {{t "crypto.before"}} {{.Expires}}{{end}}:</p>
+{{if .QRPath}}<svg class="qr" viewBox="0 0 {{.QRBox}} {{.QRBox}}" role="img" aria-label="{{t "crypto.qr_label"}}" shape-rendering="crispEdges" width="200" height="200"><rect width="{{.QRBox}}" height="{{.QRBox}}" fill="#fff"/><path d="{{.QRPath}}" fill="#000"/></svg>{{end}}
 <p><code class="mono">{{.Address}}</code></p>
-<p class="muted">Send it on the network shown, in one transfer. This page updates by itself once the payment is seen.</p>
+<p class="muted">{{t "crypto.send_note"}}</p>
 {{else if .Confirming}}
-<p>Payment seen. Waiting for confirmations{{if .ConfNeeded}} ({{.Confirmations}} of {{.ConfNeeded}}){{end}}. This page updates by itself.</p>
+<p>{{if .ConfNeeded}}{{t "crypto.seen" (t "crypto.of" (printf "%d" .Confirmations) (printf "%d" .ConfNeeded))}}{{else}}{{t "crypto.seen" ""}}{{end}}</p>
 {{else if .Expired}}
-<p>This payment request expired. If you haven't sent anything, choose a coin to get a new one.</p>
+<p>{{t "crypto.expired"}}</p>
 {{end}}
 
 {{if not .Confirming}}
 <form method="post" action="{{.Action}}">
-<p><label for="coin">{{if .Pending}}Pay with another coin instead{{else}}Choose a coin{{end}}</label><br>
+<p><label for="coin">{{if .Pending}}{{t "crypto.another"}}{{else}}{{t "crypto.choose"}}{{end}}</label><br>
 <select class="field" id="coin" name="coin" required>{{$cur := .Coin}}{{range .Coins}}<option value="{{.Code}}"{{if eq .Code $cur}} selected{{end}}>{{.Label}}</option>{{end}}</select>
-<button class="btn" type="submit">{{if .Pending}}Switch{{else}}Continue{{end}}</button></p>
+<button class="btn" type="submit">{{if .Pending}}{{t "crypto.switch_btn"}}{{else}}{{t "crypto.continue"}}{{end}}</button></p>
 </form>
 {{end}}
-<p><a href="{{.ReturnURL}}">Back to the merchant</a></p>
+<p><a href="{{.ReturnURL}}">{{t "crypto.back"}}</a></p>
 {{end}}{{end}}

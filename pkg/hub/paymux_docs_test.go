@@ -3,6 +3,7 @@ package hub
 import (
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -19,13 +20,21 @@ func TestAPIReferenceIsServedOnTheBaseHost(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("/docs: %d", code)
 	}
-	for _, want := range []string{"Paymux API", `id="op-createPayment"`, `id="op-createPaymentLink"`, `id="schema-Payment"`, "/docs/openapi.yaml", "/theme/default/theme.css"} {
+	// The page is a Redoc shell: the operation and schema anchors moved into
+	// the browser-rendered spec, so assert the shell instead.
+	for _, want := range []string{"Paymux API", "<redoc", `spec-url="/docs/openapi.yaml"`, "/assets/js/redoc.standalone.js", "/docs/openapi.yaml", "/theme/default/theme.css"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("/docs lacks %q", want)
 		}
 	}
-	if strings.Contains(page, "<script") {
-		t.Error("/docs must not need JavaScript")
+	// JavaScript comes only from self-hosted files, and nothing may point off-site.
+	for _, tag := range regexp.MustCompile(`<script[^>]*>`).FindAllString(page, -1) {
+		if !strings.Contains(tag, `src="/assets/`) {
+			t.Errorf("inline or external script: %s", tag)
+		}
+	}
+	if regexp.MustCompile(`(?i)(src|href|action)="https?://`).MatchString(page) {
+		t.Error("/docs links something external")
 	}
 
 	spec, err := os.ReadFile("../../docs/openapi.yaml")

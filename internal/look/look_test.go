@@ -51,21 +51,21 @@ func TestResolveLookForAnApp(t *testing.T) {
 		}
 
 		must(set.SetOrg(ctx, actor, store.DefaultOrgID, "theme", json.RawMessage(`"minimal-dark"`)))
-		must(set.SetApp(ctx, actor, store.DefaultOrgID, "app_1", "customer_language", json.RawMessage(`"hi"`)))
+		must(set.SetApp(ctx, actor, store.DefaultOrgID, "app_1", "customer_language", json.RawMessage(`"th"`)))
 		must(set.SetApp(ctx, actor, store.DefaultOrgID, "app_1", "theme", json.RawMessage(`"default"`)))
 
-		if got := look.Resolve(ctx, set, rend, "app_1", ""); got.Theme != "default" || got.Lang != "hi" {
+		if got := look.Resolve(ctx, set, rend, "app_1", ""); got.Theme != "default" || got.Lang != "th" {
 			t.Fatalf("app values win: %+v", got)
 		}
 		if got := look.Resolve(ctx, set, rend, "app_2", ""); got.Theme != "minimal-dark" || got.Lang != "en" {
 			t.Fatalf("an app without its own values inherits the org's: %+v", got)
 		}
 		// ?lang= wins, but only for installed catalogs.
-		if got := look.Resolve(ctx, set, rend, "app_2", "hi"); got.Lang != "hi" {
-			t.Fatalf("?lang=hi: %+v", got)
+		if got := look.Resolve(ctx, set, rend, "app_2", "th"); got.Lang != "th" {
+			t.Fatalf("?lang=th: %+v", got)
 		}
 		for _, bad := range []string{"zz", "../hi", "HI", "hi.json", "<script>"} {
-			if got := look.Resolve(ctx, set, rend, "app_1", bad); got.Lang != "hi" {
+			if got := look.Resolve(ctx, set, rend, "app_1", bad); got.Lang != "th" {
 				t.Fatalf("?lang=%q must be ignored, got %+v", bad, got)
 			}
 		}

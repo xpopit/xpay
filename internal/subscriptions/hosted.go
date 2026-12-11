@@ -284,6 +284,7 @@ func (s *Service) ServeHosted(w http.ResponseWriter, r *http.Request) {
 	if co.Kind != CheckoutAction {
 		page.ReturnURL = returnURL(co.Subscription)
 	}
+	page.RawQuery = r.URL.RawQuery
 	web.SetHostedCSP(w.Header(), &page)
 	var buf bytes.Buffer
 	if err := pages.Render(&buf, tmpl, page); err != nil {

@@ -43,7 +43,8 @@ func (s *Service) renderBilling(w http.ResponseWriter, r *http.Request, pages *w
 	if q := r.URL.Query().Get("lang"); q != "" && pages.HasLang(q) {
 		form += "&lang=" + url.QueryEscape(q)
 	}
-	data := web.PayPage{AppName: co.AppName, FormURL: form, CSRF: s.csrf(co.Subscription.ID, token)}
+	data := web.PayPage{AppName: co.AppName, FormURL: form, CSRF: s.csrf(co.Subscription.ID, token),
+		RawQuery: r.URL.RawQuery}
 	if msgKey != "" {
 		data.Error = pages.T(lang, msgKey)
 	}

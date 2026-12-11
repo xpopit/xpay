@@ -25,6 +25,14 @@ Notes:
 - D07 has been amended in the platform register: resolved-by-D09 for version pinning (SQLite via sqlx + PostgreSQL 17); rollback/recovery evidence remains, re-scoped per ADR 0002 / DATABASE-ACCEPTANCE.
 - D01–D09 stay owned by the platform register; do not duplicate or amend their rows here.
 
+## Status note 2026-12-10 — D10 formalized (multi-tenant SaaS)
+
+- **D10** (owner, 2026-12-10): multi-tenant SaaS on xpay-platform; shared schema + `tenant_id`; scope = tenant model/isolation + onboarding/admin + billing + white-label. Row lives in the platform register (canonical [`xpay-platform/docs/DECISIONS-REQUIRED.md`](../xpay-platform/docs/DECISIONS-REQUIRED.md)); phase 14 / SAAS-01…04 added to the platform REQUIREMENTS and ROADMAP. Open sub-items: billing plan catalog, custom-domain verification method.
+
+## Status note 2026-12-11 — D10 confirmed
+
+- Owner confirmed both D10 sub-items: **catalog** free / pro ฿999 / business ฿2,999 per month with monthly count quotas, and **DNS TXT** `_xpay-verify.<domain>` verification. Both are now final (no code change — values were already implemented and locked by tests). The invite delivery channel was also decided: **e-mail** (InviteNotifier plug point). Push/merge order and candidate merge given the same day — see the platform STATE.
+
 ## Anti-drift rule
 
 The platform register is the only authoritative decision list. If this index and the platform register disagree, the platform register wins and this index is wrong — fix this index, not the register. This file records only (a) pointers and (b) status notes about decisions formalized there.

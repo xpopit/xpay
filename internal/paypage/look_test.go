@@ -13,9 +13,9 @@ import (
 	"github.com/velixio/paymux/internal/web"
 )
 
-func hindi(t *testing.T) map[string]string {
+func thai(t *testing.T) map[string]string {
 	t.Helper()
-	raw, err := fs.ReadFile(web.Embedded(), "i18n/hi.json")
+	raw, err := fs.ReadFile(web.Embedded(), "i18n/th.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,12 +49,12 @@ func (e *env) canceled(appScope string) created {
 
 func TestResultPageUsesTheAppsCustomerLanguage(t *testing.T) {
 	each(t, func(t *testing.T, e *env) {
-		hi := hindi(t)
-		e.setApp("app_1", "customer_language", `"hi"`)
+		th := thai(t)
+		e.setApp("app_1", "customer_language", `"th"`)
 		c1, c2 := e.canceled("app_1"), e.canceled("app_2")
 		r := e.do("GET", c1.path(), "", nil)
-		if !strings.Contains(r.body, hi["result.canceled.title"]) || !strings.Contains(r.body, `lang="hi"`) {
-			t.Fatalf("app_1 should be in Hindi: %s", r.body)
+		if !strings.Contains(r.body, th["result.canceled.title"]) || !strings.Contains(r.body, `lang="th"`) {
+			t.Fatalf("app_1 should be in Thai: %s", r.body)
 		}
 		r = e.do("GET", c2.path(), "", nil)
 		if !strings.Contains(r.body, "Payment canceled") || !strings.Contains(r.body, `lang="en"`) {
@@ -65,10 +65,10 @@ func TestResultPageUsesTheAppsCustomerLanguage(t *testing.T) {
 
 func TestLangQueryParameterIsAllowListed(t *testing.T) {
 	each(t, func(t *testing.T, e *env) {
-		hi := hindi(t)
+		th := thai(t)
 		c := e.canceled("app_2")
-		if r := e.do("GET", c.path()+"&lang=hi", "", nil); !strings.Contains(r.body, hi["result.canceled.title"]) {
-			t.Fatalf("?lang=hi: %s", r.body)
+		if r := e.do("GET", c.path()+"&lang=th", "", nil); !strings.Contains(r.body, th["result.canceled.title"]) {
+			t.Fatalf("?lang=th: %s", r.body)
 		}
 		for _, bad := range []string{"zz", "../hi", "HI", "%3Cscript%3E", "hi.json"} {
 			r := e.do("GET", c.path()+"&lang="+bad, "", nil)
@@ -77,7 +77,7 @@ func TestLangQueryParameterIsAllowListed(t *testing.T) {
 			}
 		}
 		// An invalid link is translated too, with no payment known.
-		if r := e.do("GET", "/pay/pay_missing?t=x&lang=hi", "", nil); r.status != 404 || !strings.Contains(r.body, hi["result.link_invalid.title"]) {
+		if r := e.do("GET", "/pay/pay_missing?t=x&lang=th", "", nil); r.status != 404 || !strings.Contains(r.body, th["result.link_invalid.title"]) {
 			t.Fatalf("404 page: %d %s", r.status, r.body)
 		}
 	})
@@ -85,25 +85,25 @@ func TestLangQueryParameterIsAllowListed(t *testing.T) {
 
 func TestBillingFormAndItsErrorsAreTranslated(t *testing.T) {
 	each(t, func(t *testing.T, e *env) {
-		hi := hindi(t)
-		e.setApp("app_1", "customer_language", `"hi"`)
+		th := thai(t)
+		e.setApp("app_1", "customer_language", `"th"`)
 		c := e.inrPayment(50000)
 		page := e.do("GET", c.path(), "", nil)
 		for _, key := range []string{"billing.name", "billing.state", "billing.gst_toggle", "billing.continue"} {
-			if !strings.Contains(page.body, hi[key]) {
-				t.Errorf("billing form lacks %q (%s)", hi[key], key)
+			if !strings.Contains(page.body, th[key]) {
+				t.Errorf("billing form lacks %q (%s)", th[key], key)
 			}
 		}
 		r := e.billingPost(c, func(f url.Values) { f.Set("name", " ") })
-		if r.status != 400 || !strings.Contains(r.body, hi["billing.err.name"]) {
-			t.Fatalf("validation error should be Hindi: %d %s", r.status, r.body)
+		if r.status != 400 || !strings.Contains(r.body, th["billing.err.name"]) {
+			t.Fatalf("validation error should be Thai: %d %s", r.status, r.body)
 		}
 		// The language chosen by ?lang= survives the form round trip.
 		e2 := e.inrPayment(50000)
 		e.setApp("app_1", "customer_language", `"en"`)
-		p := e.do("GET", e2.path()+"&lang=hi", "", nil)
-		if !strings.Contains(p.body, "lang=hi") {
-			t.Fatalf("the form should post back with lang=hi: %s", p.body)
+		p := e.do("GET", e2.path()+"&lang=th", "", nil)
+		if !strings.Contains(p.body, "lang=th") {
+			t.Fatalf("the form should post back with lang=th: %s", p.body)
 		}
 	})
 }

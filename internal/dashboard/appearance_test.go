@@ -163,10 +163,10 @@ func TestAdminChoosesAnAppsThemeAndLanguage(t *testing.T) {
 		tok := csrfOf(t, e.pageOK(admin, "/dashboard/appearance"))
 		path := "/dashboard/appearance/apps/" + alpha.ID
 
-		if r, _ := e.post(admin, path, url.Values{"theme": {"pink"}, "language": {"hi"}, "csrf": {tok}}); r.StatusCode != 303 {
+		if r, _ := e.post(admin, path, url.Values{"theme": {"pink"}, "language": {"th"}, "csrf": {tok}}); r.StatusCode != 303 {
 			t.Fatalf("set: %d", r.StatusCode)
 		}
-		for key, want := range map[string]string{"theme": `"pink"`, "customer_language": `"hi"`} {
+		for key, want := range map[string]string{"theme": `"pink"`, "customer_language": `"th"`} {
 			v, err := e.set.Resolve(ctx, alpha.ID, key)
 			if err != nil || string(v.Raw) != want || v.Source != "app" {
 				t.Errorf("%s = %+v %v", key, v, err)

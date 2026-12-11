@@ -73,6 +73,10 @@ type Page struct {
 	Groups                  []Group
 	Schemas                 []SchemaDoc
 	OpCount                 int
+	// RedocDict is the {English: translated} JSON map of the redoc.* labels
+	// for this page's language, read by docs-lang.js. It is empty for
+	// English, where the bundle already ships the right words.
+	RedocDict string
 }
 
 var unsafeID = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)

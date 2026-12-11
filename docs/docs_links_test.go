@@ -12,6 +12,12 @@ import (
 var (
 	mdLinkRE    = regexp.MustCompile(`\]\(([^)\s]+)\)`)
 	mdHeadingRE = regexp.MustCompile(`(?m)^#{1,6}\s+(.+?)\s*$`)
+	// htmlIDRE matches an explicit HTML anchor such as <a id="user-demo">.
+	// GitHub honours those as link targets just like heading slugs, and docs
+	// with non-Latin headings (docs/UAT-GUIDE.md) rely on them.
+	htmlIDRE = func(anchor string) *regexp.Regexp {
+		return regexp.MustCompile(`\bid=(?:"|')` + regexp.QuoteMeta(anchor) + `(?:"|')`)
+	}
 )
 
 // githubSlug is how GitHub turns a heading into an anchor.
@@ -70,8 +76,8 @@ func TestMarkdownLinksPointAtRealFilesAndHeadings(t *testing.T) {
 					found = true
 				}
 			}
-			if !found {
-				t.Errorf("%s links to %s, but %s has no such heading", f, target, dest)
+			if !found && !htmlIDRE(anchor).Match(body) {
+				t.Errorf("%s links to %s, but %s has no such heading or id", f, target, dest)
 			}
 		}
 	}
@@ -87,7 +93,7 @@ func TestREADMEListsTheDocsAndTheBuiltConnectors(t *testing.T) {
 	}
 	readme := string(raw)
 	for _, want := range []string{"docs/runbook.md", "docs/extending.md", "docs/connectors.md", "docs/capabilities.md", "docs/openapi.yaml", "#upgrades",
-		"Razorpay", "PayU", "Zoho", "Whop", "Remote", "Payment links", "SQLite", "Postgres", "GST", "Subscriptions", "themes", "Hindi", "setup wizard", "framework", "Litestream", "/docs"} {
+		"Razorpay", "PayU", "Zoho", "Whop", "Remote", "Payment links", "SQLite", "Postgres", "GST", "Subscriptions", "themes", "Thai", "setup wizard", "framework", "Litestream", "/docs"} {
 		if !strings.Contains(strings.ToLower(readme), strings.ToLower(want)) {
 			t.Errorf("README does not mention %q", want)
 		}

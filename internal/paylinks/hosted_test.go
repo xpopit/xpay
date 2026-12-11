@@ -102,9 +102,9 @@ func (h *hostedEnv) submit(c *http.Client, slug, query string, fields url.Values
 
 var asha = url.Values{"name": {"Asha K"}, "email": {"asha@example.com"}, "phone": {"+91 98765 43210"}}
 
-func hindiStrings(t *testing.T) map[string]string {
+func thaiStrings(t *testing.T) map[string]string {
 	t.Helper()
-	raw, err := fs.ReadFile(web.Embedded(), "i18n/hi.json")
+	raw, err := fs.ReadFile(web.Embedded(), "i18n/th.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,16 +157,16 @@ func TestLinkPageShowsPriceAndCollectsWhoIsPaying(t *testing.T) {
 func TestLinkPageInTheAppsLanguageAndTheme(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		h := newHosted(t, db)
-		hi := hindiStrings(t)
+		th := thaiStrings(t)
 		l := h.create(nil)
-		if err := h.set.SetApp(ctx, audit.System, store.DefaultOrgID, "app_1", "customer_language", json.RawMessage(`"hi"`)); err != nil {
+		if err := h.set.SetApp(ctx, audit.System, store.DefaultOrgID, "app_1", "customer_language", json.RawMessage(`"th"`)); err != nil {
 			t.Fatal(err)
 		}
 		if err := h.set.SetApp(ctx, audit.System, store.DefaultOrgID, "app_1", "theme", json.RawMessage(`"minimal-dark"`)); err != nil {
 			t.Fatal(err)
 		}
 		r := h.do(h.browser(), "GET", "/l/"+l.Slug, "", nil)
-		for _, want := range []string{hi["link.name"], hi["link.continue"], `lang="hi"`, `/theme/minimal-dark/theme.css`} {
+		for _, want := range []string{th["link.name"], th["link.continue"], `lang="th"`, `/theme/minimal-dark/theme.css`} {
 			if !strings.Contains(r.body, want) {
 				t.Errorf("page lacks %q", want)
 			}
@@ -175,8 +175,8 @@ func TestLinkPageInTheAppsLanguageAndTheme(t *testing.T) {
 		if err := h.set.SetApp(ctx, audit.System, store.DefaultOrgID, "app_1", "customer_language", json.RawMessage(`"en"`)); err != nil {
 			t.Fatal(err)
 		}
-		if r := h.do(h.browser(), "GET", "/l/"+l.Slug+"?lang=hi", "", nil); !strings.Contains(r.body, hi["link.continue"]) {
-			t.Error("?lang=hi ignored")
+		if r := h.do(h.browser(), "GET", "/l/"+l.Slug+"?lang=th", "", nil); !strings.Contains(r.body, th["link.continue"]) {
+			t.Error("?lang=th ignored")
 		}
 		if r := h.do(h.browser(), "GET", "/l/"+l.Slug+"?lang=%3Cscript%3E", "", nil); !strings.Contains(r.body, "Continue to payment") || strings.Contains(r.body, "<script>") {
 			t.Error("an unknown ?lang= must be ignored")
@@ -187,7 +187,7 @@ func TestLinkPageInTheAppsLanguageAndTheme(t *testing.T) {
 func TestLinkPageForLinksThatCannotTakePayments(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		h := newHosted(t, db)
-		hi := hindiStrings(t)
+		th := thaiStrings(t)
 		off := h.create(nil)
 		timed := h.create(func(in *paylinks.CreateInput) { in.ExpiresAt = h.now.Add(time.Hour) })
 		if _, err := h.links.Deactivate(ctx, apiActor, h.scope, off.ID); err != nil {
@@ -203,7 +203,7 @@ func TestLinkPageForLinksThatCannotTakePayments(t *testing.T) {
 			{"unknown", "/l/nosuchslug12", 404, "Link not valid"},
 			{"deactivated", "/l/" + off.Slug, 410, "no longer active"},
 			{"expired", "/l/" + timed.Slug, 410, "has expired"},
-			{"in Hindi", "/l/" + off.Slug + "?lang=hi", 410, hi["link.inactive.title"]},
+			{"in Thai", "/l/" + off.Slug + "?lang=th", 410, th["link.inactive.title"]},
 		} {
 			r := h.do(c, "GET", tc.path, "", nil)
 			if r.status != tc.status || !strings.Contains(r.body, tc.want) || strings.Contains(r.body, `name="csrf"`) {
@@ -264,25 +264,25 @@ func TestChosenAmountsAndLanguageSurviveTheRedirect(t *testing.T) {
 			}
 			return f
 		}
-		r := h.submit(h.browser(), l.Slug, "?lang=hi", who("1,250.50"))
+		r := h.submit(h.browser(), l.Slug, "?lang=th", who("1,250.50"))
 		loc, _ := url.Parse(r.header.Get("Location"))
-		if r.status != 303 || loc.Query().Get("lang") != "hi" {
+		if r.status != 303 || loc.Query().Get("lang") != "th" {
 			t.Fatalf("submit: %d %q", r.status, r.header.Get("Location"))
 		}
 		p, _ := h.core.GetPaymentByID(ctx, strings.TrimPrefix(loc.Path, "/pay/"))
 		if p.Amount != 125050 {
 			t.Errorf("amount = %d, want 125050", p.Amount)
 		}
-		hi := hindiStrings(t)
+		th := thaiStrings(t)
 		for _, amount := range []string{"50", "5000.01", "abc", "", "-5", "10.999", "1e3"} {
 			r := h.submit(h.browser(), l.Slug, "", who(amount))
 			if r.status != 400 || !strings.Contains(r.body, `class="error"`) || amount != "" && !strings.Contains(r.body, `value="`+amount+`"`) {
 				t.Errorf("amount %q: %d %s", amount, r.status, r.body)
 			}
 		}
-		r = h.submit(h.browser(), l.Slug, "?lang=hi", who("50"))
-		if r.status != 400 || !strings.Contains(r.body, strings.SplitN(hi["link.err.amount_range"], "%s", 2)[0]) {
-			t.Errorf("Hindi range error: %d %s", r.status, r.body)
+		r = h.submit(h.browser(), l.Slug, "?lang=th", who("50"))
+		if r.status != 400 || !strings.Contains(r.body, strings.SplitN(th["link.err.amount_range"], "%s", 2)[0]) {
+			t.Errorf("Thai range error: %d %s", r.status, r.body)
 		}
 	})
 }
@@ -312,10 +312,10 @@ func TestFormErrorsKeepWhatWasTyped(t *testing.T) {
 				}
 			}
 		}
-		hi := hindiStrings(t)
+		th := thaiStrings(t)
 		f := url.Values{"name": {""}, "email": {"asha@example.com"}}
-		if r := h.submit(h.browser(), l.Slug, "?lang=hi", f); !strings.Contains(r.body, hi["link.err.name"]) {
-			t.Errorf("Hindi error missing: %s", r.body)
+		if r := h.submit(h.browser(), l.Slug, "?lang=th", f); !strings.Contains(r.body, th["link.err.name"]) {
+			t.Errorf("Thai error missing: %s", r.body)
 		}
 		var n int
 		_ = db.Read(ctx, func(q store.Querier) error { return q.QueryRowContext(ctx, `SELECT COUNT(*) FROM payments`).Scan(&n) })

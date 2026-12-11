@@ -55,7 +55,7 @@ Paymux sits between your apps and your gateways and does that work once.
 - 🧾 **GST invoices out of the box.** CGST/SGST or IGST, LUT exports, credit notes, e-invoice JSON, digitally signed PDFs.
 - 🔁 **Subscriptions.** Gateway-managed (Razorpay, Stripe, Whop) and Paymux-managed on UPI AutoPay, card and e-mandates, with dunning and RBI pre-debit rules.
 - 🔔 **Signed webhooks to your apps** in the [Standard Webhooks](https://www.standardwebhooks.com) format, with retries, exact attempt history and replay; optional email or Telegram operator notifications cover important payment and dispute events.
-- 🔗 **Hosted pay pages and payment links.** Themed, translated (English, Hindi), mobile-friendly, on your own domains.
+- 🔗 **Hosted pay pages and payment links.** Themed, translated (English, Thai, Lao), mobile-friendly, on your own domains.
 - 🖥️ **A real dashboard.** Payments, disputes, reconciliation, invoices, reports, alerts, audit log, roles, 2FA, and an error log you can search by request id.
 - 🧩 **Extensible.** Write a connector for any gateway, add Go or JavaScript hooks, theme the pages. Your changes survive upgrades.
 - 📦 **One binary, no cluster.** SQLite out of the box, PostgreSQL when you grow. Sized for small teams: the load test holds 20 payment requests a second ([docs/performance.md](docs/performance.md)). No Kubernetes fleet required.

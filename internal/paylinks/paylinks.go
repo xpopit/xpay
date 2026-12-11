@@ -738,11 +738,18 @@ func randomHolder() string {
 }
 
 func (s *Service) format(minor int64, currency string) string {
+	return currency + " " + decimal(minor, currency)
+}
+
+// decimal is format() without the currency code: the plain amount for a
+// template that renders the label itself through {{currency}}. Same fallback
+// as format(): an amount the money package cannot format stays a number.
+func decimal(minor int64, currency string) string {
 	d, err := money.FormatDecimal(minor, currency)
 	if err != nil {
 		return fmt.Sprint(minor)
 	}
-	return currency + " " + d
+	return d
 }
 
 // amountRangeErr is the error for an amount outside what the link allows.

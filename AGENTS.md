@@ -77,6 +77,10 @@ Modes are behavioral instructions selected by this file and `.agents/skills/*`
 - Payment security invariants (canonical list):
   [docs/PAYMENT-INVARIANTS.md](docs/PAYMENT-INVARIANTS.md)
   — checklist: [.agents/skills/payment-invariants/SKILL.md](.agents/skills/payment-invariants/SKILL.md).
+- Agentic E2E (e2e.com): skill at
+  [frontend/.agents/skills/e2e/SKILL.md](frontend/.agents/skills/e2e/SKILL.md)
+  — run with `bun run --cwd frontend test:e2e`; read the skill before writing
+  or running a test.
 - Gate numbering is fixed at G01–G21 everywhere; verdicts are PASS, FAIL,
   BLOCKED, NOT_APPLICABLE, and every non-PASS needs a reason.
 

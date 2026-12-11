@@ -100,6 +100,9 @@ func (h *Hosted) langQuery(r *http.Request) string {
 }
 
 func (h *Hosted) write(c *pageCtx, status int, name string, data web.PayPage) {
+	if c.r != nil {
+		data.RawQuery = c.r.URL.RawQuery
+	}
 	hdr := c.w.Header()
 	hdr.Set("Content-Type", "text/html; charset=utf-8")
 	hdr.Set("Referrer-Policy", "no-referrer")
@@ -185,12 +188,13 @@ func (h *Hosted) stateResult(c *pageCtx, app string, err error) {
 func (h *Hosted) form(c *pageCtx, l store.PaymentLink, app string, status int, fv web.LinkForm, msg, visitor string) {
 	fv.Description = l.Description
 	if l.Amount > 0 {
-		fv.FixedAmount = h.o.Service.format(l.Amount, l.Currency)
+		fv.Currency, fv.FixedAmount = l.Currency, decimal(l.Amount, l.Currency)
 	} else {
 		fv.Choose, fv.Currency = true, l.Currency
-		lo := h.o.Service.format(l.MinAmount, l.Currency)
+		label := h.o.Renderer.Currency(c.look.Lang, l.Currency)
+		lo := label + " " + decimal(l.MinAmount, l.Currency)
 		if l.MaxAmount > 0 {
-			fv.Hint = c.tr(h, "link.hint_range", lo, h.o.Service.format(l.MaxAmount, l.Currency))
+			fv.Hint = c.tr(h, "link.hint_range", lo, label+" "+decimal(l.MaxAmount, l.Currency))
 		} else {
 			fv.Hint = c.tr(h, "link.hint_min", lo)
 		}

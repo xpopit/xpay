@@ -2,6 +2,7 @@ package apidocs_test
 
 import (
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/velixio/paymux/docs"
 	"github.com/velixio/paymux/internal/apidocs"
 	"github.com/velixio/paymux/internal/web"
 )
@@ -49,30 +51,69 @@ func get(h http.HandlerFunc, method, path string) *httptest.ResponseRecorder {
 	return rec
 }
 
-func TestEveryEndpointParameterAndSchemaOfTheRealSpecIsOnThePage(t *testing.T) {
-	spec := realSpec(t)
-	h := newHandler(t, spec)
-	rec := get(h.Page, "GET", "/docs")
+// The page itself is a thin shell around the vendored Redoc bundle; the spec
+// travels over /docs/openapi.yaml instead of being rendered server-side.
+func TestTheReferencePageHostsTheVendoredRedoc(t *testing.T) {
+	rec := get(newHandler(t, realSpec(t)).Page, "GET", "/docs")
 	body := rec.Body.String()
 	if rec.Code != 200 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
 		t.Fatalf("%d %s", rec.Code, rec.Header().Get("Content-Type"))
 	}
+	for _, want := range []string{"<redoc", `spec-url="/docs/openapi.yaml"`, `disable-telemetry="true"`, "/assets/js/redoc.standalone.js"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	for _, bad := range []string{"cdn.redoc.ly", "cdn.jsdelivr"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("the page points at %s; the bundle is self-hosted", bad)
+		}
+	}
+	// The bundle itself must be embedded: go:embed's directory pattern would
+	// not notice the file going missing, only a read would. 2,331,869 bytes
+	// is redoc@3.3.0's redoc.standalone.js (see NOTICE-redoc.md).
+	if b, err := fs.ReadFile(web.Embedded(), "static/js/redoc.standalone.js"); err != nil || len(b) != 2331869 {
+		t.Errorf("vendored bundle: %d bytes, %v", len(b), err)
+	}
+}
 
-	var doc struct {
+// Redoc renders in the browser now, so completeness is asserted against the
+// model Parse builds (what the page is derived from) and the spec itself,
+// not against server-rendered markup.
+func TestEveryEndpointParameterAndSchemaOfTheRealSpecIsCovered(t *testing.T) {
+	spec := realSpec(t)
+	doc, err := apidocs.Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := doc.Page()
+	if page.Title == "" || page.Version == "" {
+		t.Error("the model should carry the API's title and version")
+	}
+
+	opsByID := map[string]apidocs.OpDoc{}
+	ops := 0
+	for _, g := range page.Groups {
+		for _, op := range g.Ops {
+			ops++
+			opsByID[op.ID] = op
+		}
+	}
+	if ops < 20 {
+		t.Errorf("only %d operations in the model", ops)
+	}
+
+	var y struct {
 		Info       struct{ Title, Version string }
 		Paths      map[string]map[string]yaml.Node
 		Components struct {
 			Schemas map[string]any
 		}
 	}
-	if err := yaml.Unmarshal(spec, &doc); err != nil {
+	if err := yaml.Unmarshal(spec, &y); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(body, doc.Info.Title) || !strings.Contains(body, doc.Info.Version) {
-		t.Error("the page should carry the API's title and version")
-	}
-	ops := 0
-	for path, methods := range doc.Paths {
+	for path, methods := range y.Paths {
 		for method, node := range methods {
 			var op struct {
 				OperationID string `yaml:"operationId"`
@@ -89,50 +130,88 @@ func TestEveryEndpointParameterAndSchemaOfTheRealSpecIsOnThePage(t *testing.T) {
 			if op.OperationID == "" {
 				continue
 			}
-			ops++
-			for _, want := range []string{`id="op-` + op.OperationID + `"`, strings.ToUpper(method), path, op.Summary} {
-				if !strings.Contains(body, want) {
-					t.Errorf("%s %s: the page lacks %q", method, path, want)
-				}
+			model, ok := opsByID[op.OperationID]
+			if !ok {
+				t.Errorf("%s %s: operation %s is missing from the model", method, path, op.OperationID)
+				continue
+			}
+			if model.Method != strings.ToUpper(method) || model.Path != path || model.Summary != op.Summary {
+				t.Errorf("%s %s: model disagrees: %s %s %q", method, path, model.Method, model.Path, model.Summary)
 			}
 			for _, p := range op.Parameters {
-				if p.Name != "" && !strings.Contains(body, ">"+p.Name+"<") && !strings.Contains(body, "<code>"+p.Name+"</code>") {
+				if p.Name == "" {
+					continue
+				}
+				found := false
+				for _, mp := range model.Params {
+					if mp.Name == p.Name {
+						found = true
+						break
+					}
+				}
+				if !found {
 					t.Errorf("%s %s: parameter %s is not documented", method, path, p.Name)
 				}
 			}
 			for status := range op.Responses {
-				if !strings.Contains(body, ">"+status+"<") {
+				found := false
+				for _, mr := range model.Responses {
+					if mr.Status == status {
+						found = true
+						break
+					}
+				}
+				if !found {
 					t.Errorf("%s %s: response %s is not documented", method, path, status)
 				}
 			}
 		}
 	}
-	if ops < 20 {
-		t.Errorf("only %d operations found on the page", ops)
+
+	schemas := map[string]apidocs.SchemaDoc{}
+	for _, s := range page.Schemas {
+		schemas[s.Name] = s
 	}
 	var names []string
-	for name := range doc.Components.Schemas {
+	for name := range y.Components.Schemas {
 		names = append(names, name)
-		if !strings.Contains(body, `id="schema-`+name+`"`) {
-			t.Errorf("schema %s has no section", name)
-		}
 	}
 	sort.Strings(names)
+	for _, name := range names {
+		s, ok := schemas[name]
+		if !ok {
+			t.Errorf("schema %s has no section", name)
+			continue
+		}
+		if s.Anchor != "schema-"+name {
+			t.Errorf("schema %s has anchor %q", name, s.Anchor)
+		}
+	}
 	if len(names) < 10 {
 		t.Errorf("schemas: %v", names)
 	}
-	// Payment links, the newest feature, are documented with examples.
-	for _, want := range []string{"/v1/payment_links", "createPaymentLink", "single_use", "plink_"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("page lacks %q", want)
+
+	// Payment links, the newest feature, are documented with examples: the
+	// operation and its path live in the model, the example strings in the
+	// spec (Redoc shows them client-side).
+	if link, ok := opsByID["createPaymentLink"]; !ok || !strings.Contains(link.Path, "/v1/payment_links") {
+		t.Error("createPaymentLink on /v1/payment_links is not in the model")
+	}
+	for _, want := range []string{"single_use", "plink_"} {
+		if !strings.Contains(string(spec), want) {
+			t.Errorf("spec lacks %q", want)
 		}
 	}
 }
 
 func TestPageIsSelfContained(t *testing.T) {
 	body := get(newHandler(t, realSpec(t)).Page, "GET", "/docs").Body.String()
-	if strings.Contains(body, "<script") {
-		t.Error("the reference needs no JavaScript")
+	// JavaScript comes only from self-hosted files under /assets/; an inline
+	// script would be blocked by our own CSP anyway.
+	for _, tag := range regexp.MustCompile(`<script[^>]*>`).FindAllString(body, -1) {
+		if !strings.Contains(tag, `src="/assets/`) {
+			t.Errorf("inline or external script: %s", tag)
+		}
 	}
 	ext := regexp.MustCompile(`(?i)(src|href|action)="https?://`)
 	if m := ext.FindString(body); m != "" {
@@ -175,16 +254,60 @@ components:
       properties:
         name: { type: string, description: "<img src=x onerror=alert(1)>" }
 `
+	// (a) What the server still renders — the header title — goes through
+	// html/template, so markup in the spec cannot become markup in the page.
 	body := get(newHandler(t, []byte(spec)).Page, "GET", "/docs").Body.String()
-	for _, bad := range []string{"<script>alert", "<b>Evil", "<i>item", "<img src=x", "<things>", "<raw>"} {
+	if !strings.Contains(body, "&lt;b&gt;Evil&lt;/b&gt; API") {
+		t.Error("the page should carry the escaped title")
+	}
+	for _, bad := range []string{"<b>Evil", "<script>alert"} {
 		if strings.Contains(body, bad) {
 			t.Errorf("unescaped markup %q reached the page", bad)
 		}
 	}
-	for _, want := range []string{"&lt;b&gt;Evil&lt;/b&gt; API", "<strong>bold</strong>", "<code>code</code>", "&lt;script&gt;alert(1)&lt;/script&gt;",
-		"<li>one &lt;i&gt;item&lt;/i&gt;</li>", "<li>two</li>", "List &lt;things&gt;", "&lt;img src=x onerror=alert(1)&gt;"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("page lacks %q", want)
+	// (b) The model keeps the raw values raw and escapes markdown on the way
+	// in; Redoc renders these fields in the browser from the spec.
+	doc, err := apidocs.Parse([]byte(spec))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := doc.Page()
+	if page.Title != `<b>Evil</b> API` {
+		t.Errorf("model title is %q", page.Title)
+	}
+	intro := string(page.Intro)
+	for _, want := range []string{"<strong>bold</strong>", "<code>code</code>", "&lt;script&gt;alert(1)&lt;/script&gt;",
+		"<li>one &lt;i&gt;item&lt;/i&gt;</li>", "<li>two</li>"} {
+		if !strings.Contains(intro, want) {
+			t.Errorf("model intro lacks %q", want)
+		}
+	}
+	summary := ""
+	for _, g := range page.Groups {
+		for _, op := range g.Ops {
+			if op.ID == "listThings" {
+				summary = op.Summary
+			}
+		}
+	}
+	if summary != "List <things>" {
+		t.Errorf("model summary is %q", summary)
+	}
+	// (c) Retired from the page body: Redoc renders the operation summary,
+	// descriptions and schema property text in the browser now, so their
+	// escaping moved to the client (accepted risk of the Redoc migration —
+	// coverage deliberately relocated here, not dropped).
+	for _, retired := range []string{"List &lt;things&gt;", "&lt;img src=x onerror=alert(1)&gt;", "&lt;raw&gt;", "<i>item", "<things>"} {
+		if strings.Contains(body, retired) {
+			t.Errorf("%q is no longer server-rendered but reached the page", retired)
+		}
+	}
+	// (d) ?lang= goes through the HasLang allow-list; the raw value is never
+	// reflected into the page.
+	for _, q := range []string{"/docs?lang=xyzzy", "/docs?lang=%3Cscript%3Ealert(1)%3C/script%3E"} {
+		b := get(newHandler(t, []byte(spec)).Page, "GET", q).Body.String()
+		if strings.Contains(b, "xyzzy") || strings.Contains(b, "alert(1)") {
+			t.Errorf("%s: the raw ?lang= value reached the page", q)
 		}
 	}
 }
@@ -249,8 +372,23 @@ components:
         parent: { $ref: "#/components/schemas/Node" }
 `
 	rec := get(newHandler(t, []byte(spec)).Page, "GET", "/docs")
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `id="schema-Node"`) {
+	if rec.Code != 200 {
 		t.Fatalf("%d", rec.Code)
+	}
+	// The recursive schema is in the parsed model; Redoc walks the $ref loop
+	// in the browser (client-side termination is checked by hand).
+	doc, err := apidocs.Parse([]byte(spec))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, s := range doc.Page().Schemas {
+		if s.Name == "Node" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("schema Node must be in the parsed spec")
 	}
 }
 
@@ -260,11 +398,27 @@ func TestBadSpecsAreRejectedAtStartup(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
+	// A broken overlay fails the same way: the spec is trusted content, so a
+	// translation that cannot be applied must not boot.
+	for name, files := range map[string]map[string]string{
+		"bad overlay json": {"i18n/core-en.json": `{oops`},
+		"unknown pointer":  {"i18n/core-en.json": `{"/nothing": "x"}`},
+		"bad filename":     {"i18n/junk.json": `{}`},
+		"non-string":       {"i18n/core-en.json": `{"/paths/~1v1~1payments/get/parameters/0/schema/minimum": "x"}`},
+	} {
+		fsys := overlayFS(files) // helper from overlay_test.go, same package
+		if _, err := apidocs.NewHandler(apidocs.Options{Spec: realSpec(t), Renderer: renderer(t), Overlay: fsys}); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
 }
 
 func TestRawSpecAndRouting(t *testing.T) {
 	spec := realSpec(t)
-	h := newHandler(t, spec)
+	h, err := apidocs.NewHandler(apidocs.Options{Spec: spec, Renderer: renderer(t), Overlay: docs.OverlayFS})
+	if err != nil {
+		t.Fatal(err)
+	}
 	rec := get(h.Raw, "GET", "/docs/openapi.yaml")
 	if rec.Code != 200 || rec.Body.String() != string(spec) || !strings.Contains(rec.Header().Get("Content-Type"), "yaml") ||
 		rec.Header().Get("X-Content-Type-Options") != "nosniff" {
@@ -279,12 +433,44 @@ func TestRawSpecAndRouting(t *testing.T) {
 		}
 	}
 	page := get(h.Page, "GET", "/docs")
+	csp := page.Header().Get("Content-Security-Policy")
 	if page.Header().Get("X-Content-Type-Options") != "nosniff" || page.Header().Get("X-Frame-Options") != "DENY" ||
-		!strings.Contains(page.Header().Get("Content-Security-Policy"), "default-src 'self'") {
+		!strings.Contains(csp, "default-src 'self'") || !strings.Contains(csp, "style-src 'self' 'unsafe-inline'") {
 		t.Errorf("headers %v", page.Header())
 	}
-	// The page is built once and reused: two requests give the same bytes.
+	// The page is built once per theme and language and reused.
 	if page.Body.String() != get(h.Page, "GET", "/docs").Body.String() {
 		t.Error("the reference changed between requests")
+	}
+
+	// Languages: Lao ships empty shards and an unknown language has no
+	// overlay at all, so both are served the raw bytes.
+	if la := get(h.Raw, "GET", "/docs/openapi.yaml?lang=la"); la.Body.String() != string(spec) {
+		t.Error("Lao ships empty shards: the raw spec must be byte-identical")
+	}
+	if zz := get(h.Raw, "GET", "/docs/openapi.yaml?lang=zz"); zz.Body.String() != string(spec) {
+		t.Error("an unknown language must be served the raw spec")
+	}
+
+	// Thai carries a real overlay (docs/i18n/core-th.json); without the th
+	// catalog installed there is no ?lang=th to test.
+	if !renderer(t).HasLang("th") {
+		t.Skip("web/i18n/th.json is not installed")
+	}
+	th := get(h.Raw, "GET", "/docs/openapi.yaml?lang=th")
+	if th.Body.String() == string(spec) {
+		t.Error("?lang=th should serve the translated spec")
+	}
+	if !strings.Contains(th.Body.String(), "ดึงรายการชำระเงิน") {
+		t.Error("the Thai spec lacks the translation from docs/i18n/core-th.json")
+	}
+	pth := get(h.Page, "GET", "/docs?lang=th")
+	if !strings.Contains(pth.Body.String(), `spec-url="/docs/openapi.yaml?lang=th"`) ||
+		!strings.Contains(pth.Body.String(), `<html lang="th">`) {
+		t.Error("?lang=th must set the spec-url and <html lang> to Thai")
+	}
+	// The Redoc label catalog is only rendered for non-English pages.
+	if !strings.Contains(pth.Body.String(), `id="redoc-i18n"`) {
+		t.Error("the ?lang=th page should carry the redoc label catalog")
 	}
 }

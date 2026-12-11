@@ -1,10 +1,12 @@
 package web
 
 import (
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
 	"io/fs"
+	"net/url"
 	"path"
 	"strings"
 	"sync"
@@ -177,10 +179,63 @@ func (g *registry) get(theme, lang string) (*entry, error) {
 
 func (g *registry) funcs(themeCSS, lang string) template.FuncMap {
 	return template.FuncMap{
-		"themeCSS": func() string { return themeCSS },
-		"t":        func(key string, args ...any) string { return g.translate(lang, key, args...) },
-		"lang":     func() string { return lang },
+		"themeCSS":   func() string { return themeCSS },
+		"t":          func(key string, args ...any) string { return g.translate(lang, key, args...) },
+		"lang":       func() string { return lang },
+		"langs":      func() []string { return g.languages() },
+		"langName":   func(code string) string { return langName(g, lang, code) },
+		"currency":   func(code string) string { return g.currency(lang, code) },
+		"redocDict":  func() string { return redocDict(g, lang) },
+		"switchHref": switchHref,
 	}
+}
+
+// langName is the label of a language code in lang: its lang.name.<code>
+// message, or the upper-cased code when the catalogs have none — never the
+// raw key.
+func langName(g *registry, lang, code string) string {
+	key := "lang.name." + code
+	if name := g.translate(lang, key); name != key {
+		return name
+	}
+	return strings.ToUpper(code)
+}
+
+// redocDict maps each English redoc.* message to its translation, so the
+// docs page can hand the bundle a lookup table. It is empty for English (the
+// bundle already speaks it).
+func redocDict(g *registry, lang string) string {
+	if lang == defaultLang {
+		return ""
+	}
+	en := g.messages(defaultLang)
+	out := map[string]string{}
+	for k, v := range en {
+		if strings.HasPrefix(k, "redoc.") {
+			out[v] = g.translate(lang, k)
+		}
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+// switchHref rebuilds the raw query of the current page with lang=code set,
+// so a language switch keeps every other parameter (a payment's t, a
+// simulator's pa). The parse keeps whatever pairs it could read even when a
+// sibling pair is malformed — dropping them would 404 the target page.
+func switchHref(raw, code string) string {
+	v, _ := url.ParseQuery(raw)
+	if v == nil {
+		v = url.Values{}
+	}
+	v.Set("lang", code)
+	return "?" + v.Encode()
 }
 
 // buildPages parses templates/layout.html with every page of fsys.
