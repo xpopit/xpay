@@ -156,21 +156,96 @@
 ---
 
 <a id="uat-phase9-pointers"></a>
-## 11. Pointer rows — areas executed in Phase 9
+## 11. Phase 9 results — Extended modules (UAT-07..10)
 
-พื้นที่เหล่านี้มี checklist รันจริงใน Phase 9 — แถวต่อไปนี้คือตัวชี้ขอบเขต เพื่อให้ inventory ครบถ้วนตั้งแต่ Phase 7
+ทุกแถวรันจริงวันที่ 2026-12-12 บน staging `http://127.0.0.1:18081` (test mode + connector Simulator เท่านั้น) และ local demo ตาม [UAT-ENV.md](UAT-ENV.md) §2 ที่ระบุไว้ในแถว — มีคำสั่งจริง + exit จริง + output จริงในช่องเดียวกัน; แถวที่ข้าม/ยังไม่ครบมีเหตุผลตรง ๆ
+
+### 11.1 SDK/examples (UAT-07)
 
 | ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
 |---|---|---|---|---|
-| 1 | ดำเนินการใน Phase 9: SDK/examples (Go SDK, JS SDK, api-client, payment-tester, webhook receivers) | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [javascript-sdk §Choose the checkout experience](javascript-sdk.md#choose-the-checkout-experience) |
-| 2 | ดำเนินการใน Phase 9: connectors ทุกตัว (simulator เสมอ; sandbox/test mode ตามที่มี) | ผลรันจริงถูกบันทึกใน Phase 9 พร้อมเหตุผลของแถวที่ข้าม | ยังไม่รัน (Phase 9) | [connectors §1 The shape of a connector](connectors.md#1-the-shape-of-a-connector) |
-| 3 | ดำเนินการใน Phase 9: subscriptions | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [billing](billing.md) |
-| 4 | ดำเนินการใน Phase 9: disputes | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [billing](billing.md) |
-| 5 | ดำเนินการใน Phase 9: invoices / credit notes | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [billing](billing.md) |
-| 6 | ดำเนินการใน Phase 9: payouts | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [access control](access-control.md) |
-| 7 | ดำเนินการใน Phase 9: OIDC | ผลรันจริงถูกบันทึกใน Phase 9 (หรือทำเครื่องหมาย not-configured พร้อมเหตุผล) | ยังไม่รัน (Phase 9) | [configuration §Dashboard single sign-on](configuration.md#dashboard-single-sign-on) |
-| 8 | ดำเนินการใน Phase 9: MCP | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [mcp](mcp.md) |
-| 9 | ดำเนินการใน Phase 9: audit log | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [access control](access-control.md) |
+| 1.1 | Go SDK: vet + race tests | ผ่านทุก test exit 0 | PASS — `cd sdk/go && go vet ./... && go test -count=1 -race ./...` → **exit 0** `ok github.com/xpopit/xpay/sdk/go 1.954s` | [javascript-sdk §Choose the checkout experience](javascript-sdk.md#choose-the-checkout-experience) |
+| 1.2 | JS SDK: install + typecheck + test + build | ผ่านทุกขั้น exit 0 | PASS — `bun install --cwd sdk/js --frozen-lockfile && bun run --cwd sdk/js typecheck && bun run --cwd sdk/js test && bun run --cwd sdk/js build` → **exit 0**: typecheck tsc --noEmit ผ่าน, `bun test` **16 pass / 0 fail** (test/checkout.test.ts + test/client.test.ts), build ออก index.js 7.21 KB + xpay-checkout.js + xpay-checkout.global.js | [javascript-sdk](javascript-sdk.md) |
+| 1.3 | examples/api-client: unit test + รันจริงกับ hub | test ผ่าน + สร้าง payment ได้ | PASS — `go test -count=1 ./examples/api-client/...` → **exit 0** `ok … 2.487s`; รันจริง `XPAY_URL=http://127.0.0.1:18081 XPAY_API_KEY=… XPAY_IDEMPOTENCY_KEY=p9-apiclient-… go run ./examples/api-client` → **exit 0** `Created payment: cExAw5vboLR3b3` | [api-guide](api-guide.md) |
+| 1.4 | examples/payment-tester: ชุด scenario ครบ | ทุก scenario ผ่าน exit 0 | PASS — ใน worktree `/Volumes/M2_1TB/xdev/xPay-payment-tester`: `cd examples/payment-tester && bash uat/run.sh` → **EXIT=0** — `results written to uat/results.json (9 pass, 0 fail)`; UAT-00 bootstrap → UAT-08 reconciliation ผ่านครบ (log `/tmp/p9-pt-run.log`) | [quickstart](quickstart.md) |
+| 1.5 | webhook receivers — test suites (Go/JS/Python) | ผ่านทั้ง 3 ตัว exit 0 | PASS — `python3 -m unittest discover -s examples/webhook-receiver -p 'test_*.py'` → **PY_EXIT=0** (`Ran 4 tests … OK`); `node --test examples/webhook-receiver-js/receiver.test.mjs` → **NODE_EXIT=0** (4 pass 0 fail); `go test -count=1 ./examples/webhook-receiver-go/...` → **exit 0** `ok … 0.521s` | [webhooks](webhooks.md) |
+| 1.6 | webhook receivers — รับ signed delivery จริง (local demo, UAT-ENV §2) | แต่ละตัวตรวจลายเซ็นผ่านและเก็บ inbox | PASS — บน local demo (endpoint → `http://127.0.0.1:9000/`, `XPAY_ALLOW_PRIVATE_WEBHOOKS=true`): **Python** `receiver.py` → inbox sqlite `webhook-inbox.db` **count=2** (`payment.created` + `payment.succeeded`); **Go** `webhook-receiver-go` → inbox dir **2 ไฟล์** evt_…created+succeeded; **JS** `receiver.mjs` → `listening 127.0.0.1:9000` + inbox **2 ไฟล์** created+succeeded — ทุกตัวรันสลับกันบนพอร์ต 9000 ด้วย secret ของ endpoint เดียวกัน | [webhooks §Register the endpoints](webhooks.md#register-the-endpoints) |
+
+### 11.2 Connectors (UAT-08) — ทุกตัวใน capability matrix + แถวข้ามพร้อมเหตุผล
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 2.0 | capability matrix ตรงกับที่ connector declare | check ผ่าน exit 0 | PASS — `go run ./scripts/capmatrix -check` → **exit 0**; ชุด test ทุกตัว `go test -count=1 ./connectors/...` → **exit 0** (connectors 0.505s, cashfree 0.528s, paddle 0.534s, payu 0.542s, razorpay 1.000s, remote 1.286s, **simulator 4.440s**, stripe 0.431s, whop 0.400s, zoho 0.380s — ทุก `ok`) | [capabilities](capabilities.md) |
+| 2.1 | **simulator** — รัน live เสมอ | payment/refund/dispute/payout ผ่านจริง | PASS — staging: payment `iAAVWTZWoYcwKt` attempt `provider=simulator` status=captured → succeeded; local demo: `TxD24avuOQFdEy`/`VknpAXmbgE11N8`/`kj5o1dANKv2aTG`/`JJzVFEBpmYZLo9` ทุกใบ attempt=simulator + webhook ถึง receiver; payout `po_01m9mqxj85ewk8ngqgsn5h7b8z` → succeeded; dispute simulate ผ่าน | [connectors §The simulator, a built-in connector for test mode](connectors.md#the-simulator-a-built-in-connector-for-test-mode) |
+| 2.2 | **cashfree** | sandbox ถ้ามี; ไม่มีก็ข้ามพร้อมเหตุผล | SKIPPED (live) + ผ่าน (tests) — `go test -count=1 ./connectors/cashfree` **exit 0**; ไม่มี sandbox credentials ใน environment นี้: หน้า providers ของ staging มี account เดียวคือ simulator (`GET /dashboard/providers` → 200, 1 แถว `pa_01m9mgsxmdfdrtnzcfvk7hayjx`) และนับ key `STRIPE_/RAZORPAY_/CASHFREE_/PAYU_/PADDLE_/ZOHO_/WHOP_` ใน env ของ process staging = **0** — รอบ UAT นี้เป็น test mode + Simulator เท่านั้นตาม [UAT-ENV](UAT-ENV.md) | [connectors](connectors.md) |
+| 2.3 | **paddle** | 〃 | SKIPPED (live) + PASS (tests `ok … 0.534s`) — เหตุผลเดียวกับแถว 2.2 (ไม่มี sandbox credentials) | [connectors](connectors.md) |
+| 2.4 | **payu** | 〃 | SKIPPED (live) + PASS (tests `ok … 0.542s`) — เหตุผลเดียวกับแถว 2.2 | [connectors](connectors.md) |
+| 2.5 | **razorpay** | 〃 | SKIPPED (live) + PASS (tests `ok … 1.000s`) — เหตุผลเดียวกับแถว 2.2 | [connectors](connectors.md) |
+| 2.6 | **stripe** | 〃 | SKIPPED (live) + PASS (tests `ok … 0.431s`) — เหตุผลเดียวกับแถว 2.2 | [connectors](connectors.md) |
+| 2.7 | **whop** | 〃 | SKIPPED (live) + PASS (tests `ok … 0.400s`) — เหตุผลเดียวกับแถว 2.2 | [connectors](connectors.md) |
+| 2.8 | **zoho** | 〃 | SKIPPED (live) + PASS (tests `ok … 0.380s`) — เหตุผลเดียวกับแถว 2.2 | [connectors](connectors.md) |
+| 2.9 | **remote** (Path 2) | รันตัวอย่างได้ถ้ามี service | PASS (tests/example) + SKIPPED (live) — `go test -count=1 ./connectors/remote` **exit 0** (`ok … 1.286s`); `go test -count=1 ./examples/remote-connector` **exit 0** (`ok … 0.535s`); ไม่มี remote service ปลายทางตั้งค่าไว้ใน environment นี้จึงไม่รัน live | [connectors §Remote connectors (Path 2)](connectors.md#10-remote-connectors-path-2) |
+| 2.10 | **promptpay** (มีเฉพาะใน build staging) | 〃 | SKIPPED — พบใน dropdown ของ staging (`connector=promptpay` จากหน้า providers) แต่ไม่มีใน `connectors/` ของ repo หลักและไม่อยู่ใน capability matrix (มีเฉพาะใน build paymux-thai ที่ห้ามแตะ) + ไม่มี credentials — จึงไม่รัน | [connectors](connectors.md) |
+
+### 11.3 Subscriptions (UAT-09)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 3.1 | สร้าง subscription (test mode/simulator) | ได้ `incomplete` + `checkout_url` | PASS — `POST /v1/subscriptions` (amount 49900 INR, interval month, `allowed_connectors:["simulator"]`, Idempotency-Key) → **201** `sub_01m9mq6ym4fwhave2x5bht24fy` status=`incomplete` billing_mode=`provider_managed` + `checkout_url` — ก่อนหน้านั้น **422 `no_route`** จนแก้ 2 อย่าง: เพิ่ม purpose `subscription` บนบัญชี simulator และใส่ `account:pa_01m9mgsxmdfdrtnzcfvk7hayjx` ใน rule INR (คืน rule เดิมแล้วตอนจบ — ดู 09-VERIFICATION) | [billing §Create and activate](billing.md#create-and-activate) |
+| 3.2 | customer authorize ผ่าน checkout → active | สถานะเป็น `active` | PASS — `GET /s/…?t=…` → **303** หน้า `Simulator checkout` → `POST action=succeed` → **303** `/return/…` → **303** `…sub-thanks?subscription_id=…&status=active`; ยืนยันด้วย `GET /v1/subscriptions/sub_…` → **200 `status=active`** | [billing §Create and activate](billing.md#create-and-activate) |
+| 3.3 | renewal (lifecycle event) → payment + invoice | renewals_done เพิ่ม มี payment/invoice ใหม่ | PASS (ด้วย reconciliation — auto-webhook ของ simulator ล้มบน staging ดูข้อสังเกต) — `POST /dashboard/subscriptions/{id}/simulate-renewal` → **200** "Renewal simulated…" แต่ `renewals_done` ยัง 0 หลัง 60s (webhook `transport` error ใน log); ตามด้วย `POST /dashboard/reconciliation/run` → **200** → `GET /v1/subscriptions/{id}` → **`renewals_done=2`**, payment `ExXVBFizXLohJT` + `TNJ8FthTPTdc9U` status=succeeded kind=`renewal`, และ `GET /v1/invoices?payment_id=…` → **200** `inv_01m9mqyhpxfphsfpe9nebbz2wx` + `inv_01m9mqyhnmeyk9dqc8ayeq9ya0` | [billing §Renewal failures and changes](billing.md#renewal-failures-and-changes) |
+| 3.4 | cancel subscription | สถานะเป็น `canceled` | PASS — `POST /v1/subscriptions/sub_…/cancel` (Idempotency-Key) → **200** `status=canceled`, `canceled_at=2026-12-12T09:04:58Z`; `GET` ยืนยัน `status=canceled` | [billing §Create and activate](billing.md#create-and-activate) |
+
+### 11.4 Disputes (UAT-09)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 4.1 | simulate dispute บน payment ที่ captured (test mode/simulator) | dispute ปรากฏในหน้า Disputes | PASS — `POST /dashboard/payments/iAAVWTZWoYcwKt/simulate-dispute` (reason=product_not_received) → **200** "Dispute simulated…"; audit บันทึก `simulator.dispute → sim_dsp_684fb138725e3b1d`; **auto-webhook ล้ม** (`provider call failed: POST 10.252.1.8:18080/hooks/pa_… -> transport` 15:42–15:57) จึงส่ง webhook ด้วยลายเซ็นจำลองเอง `POST http://127.0.0.1:18081/hooks/pa_…` (HMAC-SHA256 `<ts>.<body>`) → **200** → หน้า `/dashboard/disputes` แสดง `dsp_01m9mqhreje2x8915vgqhbdfhq` needs_response 777.00 INR; **แถว negative**: signature=deadbeef → **401 "invalid signature"** | [billing](billing.md) |
+| 4.2 | respond ด้วย evidence → under_review → won | status เปลี่ยนตาม lifecycle + ledger | PASS — `POST /dashboard/disputes/{id}/evidence` (multipart notes+ไฟล์) → **200** → หน้า dispute เป็น `under_review`; ส่ง webhook `dispute.won` (ลายเซ็นถูกต้อง) → **200** → หน้า dispute เป็น **`won`**; trace หน้า `GET /dashboard/payments/iAAVWTZWoYcwKt` → **200** มี ledger `Dispute hold -777.00 INR` + `Dispute release 777.00 INR` | [billing](billing.md) |
+| 4.3 | accept dispute (เคสที่ 2) | ได้ dispute ใหม่แล้ว accept → accepted | PASS — payment `uXxQOcZnBRwYVB` succeeded → simulate-dispute → `sim_dsp_c663df6e0e24f70a` → webhook → `dsp_01m9mqv9cmf60sxzbsp035r7gh` (needs_response) → `POST /dashboard/disputes/{id}/accept` → **200** → หน้า dispute เป็น **`accepted`** | [access control](access-control.md) |
+
+### 11.5 Invoices / credit notes (UAT-09)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 5.1 | เปิดการออก invoice (tax entity + app tax profile) | ตั้งค่าสำเร็จ | PASS — `POST /dashboard/tax-entities` (legal_name + address + GSTIN คำนวณ checksum ผ่าน `tax.ValidGSTIN`) → **200** `te_01m9mpewmsfpd83je1jy59j2n0`; `POST /dashboard/apps/{id}/tax` (`issue_invoices=on`, gst_rate=18, tax_entity_id) ทั้ง 2 apps → **200** | [billing §GST invoice setup](billing.md#gst-invoice-setup) |
+| 5.2 | payment สำเร็จ → invoice ออก + PDF ได้ | มี invoice + PDF เปิดได้ | PASS — payment `iAAVWTZWoYcwKt` succeeded → `GET /v1/invoices?payment_id=iAAVWTZWoYcwKt` → **200** `inv_01m9mps2tcfera3whq4vwwzmvb` number `TEST/2627/000001` total=77700 (IGST 18%) `pdf_ready=true`; `GET /v1/invoices/{id}/pdf` → **200 `application/pdf` 27,349 bytes (1 หน้า)**; หน้า dashboard `GET /dashboard/invoices/{id}` → **200** แสดงเลขที่เดียวกัน | [billing §Retrieve documents](billing.md#retrieve-documents) |
+| 5.3 | credit note จาก dispute | credit note ออก + link กับ invoice/dispute + PDF ได้ | PASS — `POST /dashboard/disputes/dsp_01m9mqv9cmf60sxzbsp035r7gh/credit-note` (reason_code=chargeback_accepted) → **200** `crn_01m9mqvyf3ev6tcqygrj8qf4gx`; `GET /v1/credit_notes?payment_id=uXxQOcZnBRwYVB` → **200** CN `number TEST/2627/000001` `invoice_id=inv_01m9mqv7dzfv1t2keqynz21epg` `dispute_id=dsp_01m9mqv9cmf60sxzbsp035r7gh` total=55500 `pdf_ready=true`; `GET /v1/credit_notes/{id}/pdf` → **200 application/pdf 27,585 bytes** | [billing §Retrieve documents](billing.md#retrieve-documents) |
+
+### 11.6 Payouts (UAT-09)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 6.1 | key ต้องมี scope `payouts:write` เท่านั้นจึงยิง payout ได้ | เกิน scope ถูกปฏิเสธ | PASS — key ที่ tick เฉพาะ `payouts:write`: `GET /v1/payments` → **403 `insufficient_scope`**; `POST /v1/payouts` → **201** (ดู 6.2) — หมายเหตุ: บัญชี simulator ต้องมี purpose `payout` (เพิ่มผ่าน POST /dashboard/providers/{id} เพราะ checkbox purpose ในฟอร์ม dashboard แสดงแค่ one_time/subscription — providers.go:433) | [access control](access-control.md) |
+| 6.2 | สร้าง payout → follow สถานะจนจบ | pending → processing/succeeded + masked beneficiary | PASS — `POST /v1/payouts` {amount:10000, currency:INR, beneficiary:{name, upi}} + **Idempotency-Key** → **201** `po_01m9mqxj85ewk8ngqgsn5h7b8z` status=`pending` beneficiary แสดง masked `ua••••@okhdfcbank`; `GET /v1/payouts/{id}` หลัง 2s → **200 `status=succeeded`**; `GET /v1/payouts` → **200 count=1** | [billing §Payouts are separate](billing.md#payouts-are-separate) |
+
+### 11.7 OIDC (UAT-10)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 7.1 | ตรวจว่า OIDC configured บน UAT environment ไหม | configured → รัน sign-in; ไม่ใช่ → not-configured + เหตุผล | **NOT_CONFIGURED** — `ps eww <pid staging> \| tr ' ' '\n' \| grep -c '^XPAY_OIDC_'` → **0** (ไม่มี key `XPAY_OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET` ใน env ของ process staging) และ `GET /dashboard/login` → **200** ไม่มีปุ่ม/ข้อความ SSO (grep `single sign\|sso\|oidc\|sign in with` = **0** match) — ตาม `internal/config/config.go` loadOIDC ถ้า issuer ว่าง = `OIDCEnabled()=false` → `ssoEnabled()` ปิด จึงไม่มี sign-in flow ให้รัน; สนับสนุน: `go test -count=1 ./internal/oidc/` → **exit 0** `ok … 1.419s` | [configuration §Dashboard single sign-on](configuration.md#dashboard-single-sign-on) |
+
+### 11.8 MCP (UAT-10)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 8.1 | discovery ของ MCP resource | ได้ metadata ถูกต้อง | PASS — `GET /.well-known/oauth-protected-resource/mcp` → **200** `{"authorization_servers":["https://10.252.1.8:18080"],"bearer_methods_supported":["header"],"resource":"https://10.252.1.8:18080/mcp","scopes_supported":["read","logs","audit","payments","refunds"]}` | [mcp §Connect](mcp.md#connect) |
+| 8.2 | เรียก `/mcp` โดยไม่มี token | ถูกปฏิเสธ 401 | PASS — `POST /mcp` {"jsonrpc":"2.0","id":1,"method":"tools/list"} → **401** `{"error":"invalid_token"}`; `GET /mcp` → **405** (ตอบเฉพาะ POST ตาม `internal/mcp/server.go`) | [mcp §Connect](mcp.md#connect) |
+| 8.3 | ชุดทดสอบ MCP endpoints/tools | ผ่าน exit 0 | PASS — `go test -count=1 ./internal/dashboard/ -run MCP` → **exit 0** `ok github.com/xpopit/xpay/internal/dashboard 1.344s` (sqlite PASS ทุกเคส; postgres SKIP เพราะไม่มี `XPAY_TEST_POSTGRES_URL`) — **ยังไม่รัน**: full OAuth authorize→token→`tools/call` จริง (ต้อง register client กับ authorization server บน host พร็อกซี + flow หลายขั้น — บันทึกเป็น partial ไม่ปั้นว่าผ่าน) | [mcp](mcp.md) |
+
+### 11.9 Audit / logs (UAT-10)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 9.1 | เปิดหน้า audit log | เห็นรายการกิจรรมจริง | PASS — `GET /dashboard/audit` (session) → **200** ตาราง **26 แถว** มี actions จากกิจกรรมรอบนี้ครบ: `simulator.dispute`, `simulator.renewal`, `dispute.accept`, `dispute.credit`, `tax`, `key`, `payout`, `routing` | [access control](access-control.md) |
+| 9.2 | เปิดหน้า logs + export | ดู/export ได้ | PASS — `GET /dashboard/logs` → **200**; `GET /dashboard/logs.jsonl` → **200** **69 entries** (warn 52, error 17 — error เป็น transport ของ auto-webhook ตามข้อสังเกต) | [access control](access-control.md) |
+
+### 11.10 Health / metrics (UAT-10)
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 10.1 | health endpoints ของ UAT URL | `{"status":"ok"}` / `{"status":"ready"}` | PASS — `curl -fsS http://127.0.0.1:18081/healthz` → `{"status":"ok"}` **exit 0**; `curl -fsS http://127.0.0.1:18081/readyz` → `{"status":"ready"}` **exit 0** | [installation](installation.md) |
+| 10.2 | metrics endpoint ของ instance จริง | scrape ได้มีตัวเลขจริง | PASS — วัด port จริงด้วย lsof: process staging (`paymux` PID 36558) ฟัง internal ที่ **127.0.0.1:19101** (ต่างจากตาราง [UAT-ENV](UAT-ENV.md) §1 ที่ระบุ 19100 — 19100 คืออีก instance `./bin/xpay`); `curl -fsS http://127.0.0.1:19101/metrics` → **exit 0** มี `paymux_build_info{version="dev",db="sqlite"} 1` + counter อื่น | [performance](performance.md) |
 
 <a id="uat-thai-demo"></a>
 ## 12. UAT-06 — เดโมครบวงจรด้วยคู่มือไทย
