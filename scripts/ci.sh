@@ -38,11 +38,19 @@ step() { printf '\n==> %s\n' "$*"; }
 
 s_trailers() {
 	step "no attribution trailers in commit messages"
-	if git log --format=%B HEAD | grep -qiE '^(co-authored-by|signed-off-by|generated-by):'; then
+	# git log into a temp file first: under pipefail, `git log | grep -q` lets grep
+	# exit on the first match, git log dies of SIGPIPE (141), and the pipeline
+	# status 141 made the if false — the check passed while trailers existed.
+	local msgs
+	msgs="$(mktemp)"
+	git log --format=%B HEAD >"$msgs"
+	if grep -qiE '^(co-authored-by|signed-off-by|generated-by):' "$msgs"; then
 		git log --format='%h %s' -i -E --grep='^(co-authored-by|signed-off-by|generated-by):' HEAD >&2
 		echo "commit messages must not carry attribution trailers" >&2
+		rm -f "$msgs"
 		exit 1
 	fi
+	rm -f "$msgs"
 }
 
 s_gofmt() {
