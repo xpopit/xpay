@@ -100,3 +100,55 @@
 | 2 | **outbound** — ส่งซ้ำ (retry/replay) event เดิมไปที่ receiver | receiver ไม่ทำ side effect ซ้ำ (idempotent) | ยังไม่รัน (Phase 8) | [webhooks §Acknowledge durably, process idempotently](webhooks.md#acknowledge-durably-process-idempotently) |
 | 3 | **inbound** — webhook จาก provider (mode simulator) เข้า `POST /hooks/{provider_account_id}` | payment ถูกอัปเดตตาม event ที่รับเข้า | ยังไม่รัน (Phase 8) | [webhooks §Verify the exact bytes](webhooks.md#verify-the-exact-bytes) |
 | 4 | **inbound** — ส่ง webhook ที่ signature ไม่ถูกต้องเข้ามา | ถูกปฏิเสธ และไม่มีการแก้ไข state ของ payment | ยังไม่รัน (Phase 8) | [webhooks §Verify the exact bytes](webhooks.md#verify-the-exact-bytes) |
+
+---
+
+<a id="uat-refunds"></a>
+## 7. Refunds
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 1 | สร้าง payment สำเร็จด้วย test mode/simulator แล้วเรียก `POST /v1/payments/{id}/refund` (ยอดเต็ม) | refund สำเร็จ และ payment สถานะเป็น refunded | ยังไม่รัน (Phase 8) | [payments §Refund captured funds](payments.md#refund-captured-funds) |
+| 2 | ขอ refund บางส่วน (partial) แล้วตรวจ payment amount/ledger | ยอด refund บางส่วนถูกบันทึกลง ledger และยอดคงเหลือของ payment สะท้อนถูกต้อง | ยังไม่รัน (Phase 8) | [payments §Refund captured funds](payments.md#refund-captured-funds) |
+| 3 | ขอ refund เกินยอดที่จ่าย (test mode/simulator) | ถูกปฏิเสธด้วย error ที่คาด และไม่มี refund ถูกสร้าง | ยังไม่รัน (Phase 8) | [payments §Refund captured funds](payments.md#refund-captured-funds) |
+| 4 | ตรวจสถานะ payment หลัง refund ผ่าน trace | สถานะ/ยอดคงเหลือของ payment เปลี่ยนตามที่คาด และ trace แสดง refund ครบ | ยังไม่รัน (Phase 8) | [dashboard §Trace a payment](dashboard.md#trace-a-payment) |
+| 5 | ขอ refund กับ payment ที่ยังไม่ captured | ถูกปฏิเสธด้วย error ที่คาด และไม่มีการเคลื่อนไหวเงิน | ยังไม่รัน (Phase 8) | [payments §Refund captured funds](payments.md#refund-captured-funds) |
+
+---
+
+<a id="uat-apps-keys"></a>
+## 8. Apps / API keys
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 1 | สร้าง app ใหม่จากแท็บ Apps and keys | สร้าง app สำเร็จ และเห็น app ในรายการ | ยังไม่รัน (Phase 8) | [dashboard §Applications and keys](dashboard.md#applications-and-keys) |
+| 2 | สร้าง API key ของ app นั้น แล้วใช้เรียก `/v1` ด้วย Bearer | เรียก API สำเร็จและได้คำตอบตามรูปแบบเอกสาร | ยังไม่รัน (Phase 8) | [api-guide §Authenticate from your backend](api-guide.md#authenticate-from-your-backend) |
+| 3 | revoke key แล้วเรียก `/v1` ด้วย key เดิมทันที | ถูกปฏิเสธทันที (401/403) ตามที่คาด | ยังไม่รัน (Phase 8) | [dashboard §Applications and keys](dashboard.md#applications-and-keys) |
+| 4 | ตรวจ scopes ของ key ที่สร้าง | key มี scope ตรงตามที่เลือก และเรียกเกิน scope ไม่ได้ | ยังไม่รัน (Phase 8) | [api-guide §Scopes](api-guide.md#scopes) |
+| 5 | ใช้ key ของ app หนึ่งเรียกทรัพยากรของ app อื่น (ข้าม app) | ไม่เห็น/ไม่ถูกต้อง — ถูกปฏิเสธตามขอบเขต org/app | ยังไม่รัน (Phase 8) | [access control](access-control.md) |
+
+---
+
+<a id="uat-providers-routing"></a>
+## 9. Providers / routing
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 1 | เพิ่ม provider account ชนิด test mode/simulator แล้วเชื่อมกับ app | บัญชีถูกสร้างใน test mode และพร้อมใช้โดยไม่ตั้งค่าเพิ่ม | ยังไม่รัน (Phase 8) | [dashboard §Provider accounts](dashboard.md#provider-accounts) |
+| 2 | ตรวจหน้า capability matrix ของ connectors | เห็น capabilities แต่ละตัวตรงกับที่ connector declare | ยังไม่รัน (Phase 8) | [capabilities](capabilities.md) |
+| 3 | ตั้ง routing rule (test mode/simulator) แล้วสร้าง payment | payment เลือก route ตาม rule ที่คาด | ยังไม่รัน (Phase 8) | [payments §Routing hierarchy](payments.md#routing-hierarchy) |
+| 4 | ปิด route ที่ payment จะใช้ แล้วสร้าง payment ใหม่ | ได้ `ErrNoRoute` หรือข้อความ error ที่คาด และไม่มี payment ค้างครึ่งทาง | ยังไม่รัน (Phase 8) | [payments §Routing hierarchy](payments.md#routing-hierarchy) |
+| 5 | จำลอง primary route ล้มเหลว (simulator) แล้วดู fallback | fallback route ถูกเลือกอัตโนมัติและ payment ดำเนินต่อได้ | ยังไม่รัน (Phase 8) | [payments §Routing hierarchy](payments.md#routing-hierarchy) |
+
+---
+
+<a id="uat-settings"></a>
+## 10. Settings
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 1 | เปลี่ยน org settings แล้วตรวจผลกับ app ลูก | ค่าใหม่สืบทอดไปยัง app ที่ไม่ได้ override | ยังไม่รัน (Phase 8) | [dashboard §Settings and inheritance](dashboard.md#settings-and-inheritance) |
+| 2 | ตั้งค่า override ระดับ app แล้วตรวจ inheritance | ค่าของ app ทับค่า org เฉพาะที่ override ที่เหลือยังสืบทอด | ยังไม่รัน (Phase 8) | [configuration §Organization settings and app overrides](configuration.md#organization-settings-and-app-overrides) |
+| 3 | ตั้งค่าที่เกี่ยวกับ webhook/ops แล้วตรวจผล | การตั้งค่ามีผลกับพฤติกรรมจริง (เช่น การส่ง/ปลายทาง) ตามที่คาด | ยังไม่รัน (Phase 8) | [configuration §Email and operational alerts](configuration.md#email-and-operational-alerts) |
+| 4 | เปลี่ยนค่าหนึ่งแล้วเปลี่ยนกลับเป็นค่าเดิม | ค่ากลับเป็นค่าเดิมถูกต้องทุกฟิลด์ที่แตะ | ยังไม่รัน (Phase 8) | [dashboard §Settings and inheritance](dashboard.md#settings-and-inheritance) |
+| 5 | ตรวจค่าเริ่มต้น (default) เมื่อไม่เคยตั้งค่านั้น | ค่าตรงตามค่าเริ่มต้นที่เอกสารกำหนด | ยังไม่รัน (Phase 8) | [configuration §Organization settings and app overrides](configuration.md#organization-settings-and-app-overrides) |
