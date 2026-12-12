@@ -49,13 +49,13 @@ This track's phase sections below are the phase source of truth **for this track
 3. Local demo reproduction steps recorded (hub + simulator + payment-tester)
 4. Checklist inventory covers every area with steps, expected result, and evidence columns
 
-**Plans:** 4 plans (waves: 1 → 2 → 2 → 3)
+**Plans:** 4/4 plans complete
 
 Plans:
-- [ ] 07-01-PLAN.md — staging UAT environment URL + health evidence + local demo reproduction (docs/UAT-ENV.md)
-- [ ] 07-02-PLAN.md — automated gate run record with command+exit+output (docs/UAT-GATE-RUNS.md)
-- [ ] 07-03-PLAN.md — UAT checklist inventory: header + guard + areas 1–6 (docs/UAT-CHECKLIST.md)
-- [ ] 07-04-PLAN.md — UAT checklist inventory: areas 7–10 + Phase 9 pointer rows (docs/UAT-CHECKLIST.md)
+- [x] 07-01-PLAN.md — staging UAT environment URL + health evidence + local demo reproduction (docs/UAT-ENV.md)
+- [x] 07-02-PLAN.md — automated gate run record with command+exit+output (docs/UAT-GATE-RUNS.md)
+- [x] 07-03-PLAN.md — UAT checklist inventory: header + guard + areas 1–6 (docs/UAT-CHECKLIST.md)
+- [x] 07-04-PLAN.md — UAT checklist inventory: areas 7–10 + Phase 9 pointer rows (docs/UAT-CHECKLIST.md)
 
 ### Phase 8: Core Money Path UAT
 
