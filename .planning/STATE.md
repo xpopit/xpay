@@ -1,3 +1,18 @@
+---
+gsd_state_version: 1.0
+milestone: v1.1
+milestone_name: Platform Demo & UAT
+status: executing
+last_updated: "2026-12-12T02:46:58.881Z"
+last_activity: 2026-12-12
+progress:
+  total_phases: 5
+  completed_phases: 0
+  total_plans: 4
+  completed_plans: 1
+  percent: 25
+---
+
 # Repository State (repo-wide index)
 
 > **Source of truth — platform phases:** [`xpay-platform/.planning/STATE.md`](../xpay-platform/.planning/STATE.md).
@@ -13,14 +28,14 @@
 | --- | --- | --- |
 | Legacy xPay (Go monolith payment hub) | repo root (`go.mod`, `cmd/`, `internal/`, `connectors/`, `frontend/`) | Healthy; **untouched by this cycle** — maintenance only. Its Go gates (G02-go-vet, G03-go-test-legacy) FAIL this cycle on a container toolchain mismatch, recorded in the platform STATE gate table |
 | xpay-platform (new Rust/Axum/Tokio backend) | `xpay-platform/` | Phase 00 done; Phase 01 closed; Phase 02 built; **current phase/position = ดู [platform STATE](../xpay-platform/.planning/STATE.md)** (ไม่ทำซ้ำที่นี่ — anti dual-source-drift) |
-| GSD milestone v1.1 Platform Demo & UAT | repo-root `.planning/` (PROJECT/REQUIREMENTS/ROADMAP/STATE) | **Requirements + roadmap defined 2026-12-12; next = `/gsd-plan-phase 7`** (phases 7–11 in [ROADMAP.md](ROADMAP.md) Track C) |
+| GSD milestone v1.1 Platform Demo & UAT | repo-root `.planning/` (PROJECT/REQUIREMENTS/ROADMAP/STATE) | **Phase 7 planned (4 plans, verified) 2026-12-12; next = `/gsd-execute-phase 7`** (phases 7–11 in [ROADMAP.md](ROADMAP.md) Track C) |
 
 ## Current Position (GSD milestone v1.1)
 
-Phase: Not started (requirements + roadmap defined)
-Plan: —
-Status: Ready for planning — `/gsd-plan-phase 7`
-Last activity: 2026-12-12 — Milestone v1.1 Platform Demo & UAT started; owner delegated remaining decisions ("ทำให้เสร็จ ไม่ต้องถามเยอะ")
+Phase: 7 — UAT Framework & Staging (planning complete; plan 01 executed, see 07-01-SUMMARY.md)
+Plan: 4 plans (07-01..07-04) — waves 1 → 2 → 3
+Status: Ready to execute
+Last activity: 2026-12-12
 
 ## Legacy xPay
 
