@@ -4,7 +4,7 @@
 เอกสารนี้คือ backbone ของ Phase 8-9 — ทุกพื้นที่ของ xPay ต้องมีรายการตรวจสอบพร้อมคอลัมน์หลักฐาน
 
 - สภาพแวดล้อม UAT และ URL มาตรฐาน: [UAT-ENV.md](UAT-ENV.md)
-- ผลรัน gate อัตโนมัติ: ดูไฟล์ UAT-GATE-RUNS.md ในโฟลเดอร์ `docs/` (ยังไม่ลิงก์จากเอกสารนี้ — จะเพิ่มลิงก์ใน plan 07-04)
+- ผลรัน gate อัตโนมัติ: [UAT-GATE-RUNS.md](UAT-GATE-RUNS.md) (คำสั่งจริง + exit จริง + สรุป output จริง)
 
 ---
 
@@ -152,3 +152,24 @@
 | 3 | ตั้งค่าที่เกี่ยวกับ webhook/ops แล้วตรวจผล | การตั้งค่ามีผลกับพฤติกรรมจริง (เช่น การส่ง/ปลายทาง) ตามที่คาด | ยังไม่รัน (Phase 8) | [configuration §Email and operational alerts](configuration.md#email-and-operational-alerts) |
 | 4 | เปลี่ยนค่าหนึ่งแล้วเปลี่ยนกลับเป็นค่าเดิม | ค่ากลับเป็นค่าเดิมถูกต้องทุกฟิลด์ที่แตะ | ยังไม่รัน (Phase 8) | [dashboard §Settings and inheritance](dashboard.md#settings-and-inheritance) |
 | 5 | ตรวจค่าเริ่มต้น (default) เมื่อไม่เคยตั้งค่านั้น | ค่าตรงตามค่าเริ่มต้นที่เอกสารกำหนด | ยังไม่รัน (Phase 8) | [configuration §Organization settings and app overrides](configuration.md#organization-settings-and-app-overrides) |
+
+---
+
+<a id="uat-phase9-pointers"></a>
+## 11. Pointer rows — areas executed in Phase 9
+
+พื้นที่เหล่านี้มี checklist รันจริงใน Phase 9 — แถวต่อไปนี้คือตัวชี้ขอบเขต เพื่อให้ inventory ครบถ้วนตั้งแต่ Phase 7
+
+| ขั้น | รายการ | ผลที่ควรเห็น | หลักฐาน/สถานะ | คู่มือ |
+|---|---|---|---|---|
+| 1 | ดำเนินการใน Phase 9: SDK/examples (Go SDK, JS SDK, api-client, payment-tester, webhook receivers) | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [javascript-sdk §Choose the checkout experience](javascript-sdk.md#choose-the-checkout-experience) |
+| 2 | ดำเนินการใน Phase 9: connectors ทุกตัว (simulator เสมอ; sandbox/test mode ตามที่มี) | ผลรันจริงถูกบันทึกใน Phase 9 พร้อมเหตุผลของแถวที่ข้าม | ยังไม่รัน (Phase 9) | [connectors §1 The shape of a connector](connectors.md#1-the-shape-of-a-connector) |
+| 3 | ดำเนินการใน Phase 9: subscriptions | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [billing](billing.md) |
+| 4 | ดำเนินการใน Phase 9: disputes | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [billing](billing.md) |
+| 5 | ดำเนินการใน Phase 9: invoices / credit notes | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [billing](billing.md) |
+| 6 | ดำเนินการใน Phase 9: payouts | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [access control](access-control.md) |
+| 7 | ดำเนินการใน Phase 9: OIDC | ผลรันจริงถูกบันทึกใน Phase 9 (หรือทำเครื่องหมาย not-configured พร้อมเหตุผล) | ยังไม่รัน (Phase 9) | [configuration §Dashboard single sign-on](configuration.md#dashboard-single-sign-on) |
+| 8 | ดำเนินการใน Phase 9: MCP | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [mcp](mcp.md) |
+| 9 | ดำเนินการใน Phase 9: audit log | ผลรันจริงถูกบันทึกใน Phase 9 | ยังไม่รัน (Phase 9) | [access control](access-control.md) |
+
+ผลรัน gate อัตโนมัติรายคำสั่ง: [UAT-GATE-RUNS.md](UAT-GATE-RUNS.md) — คำสั่งจริง + exit จริง + สรุป output จริง
