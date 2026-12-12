@@ -10,6 +10,22 @@ These guides describe the implementation in this repository. Connector capabilit
 
 [คู่มือใช้งานภาษาไทย](xpay-guide-th.md) สำหรับ Docker, PromptPay Checkout, เว็บทดสอบฝาก–ถอน และ SMS Monitor
 
+### คู่มือภาษาไทย (Thai usage summaries)
+
+สรุปวิธีใช้งานรายพื้นที่ ขั้นตอน → ผลที่คาด → วิธีแก้ปัญหา (quickstart-style):
+
+1. [ตั้งค่าและเริ่มต้น](th-setup.md): build, first-run setup, แอปแรก และ Simulator
+2. [API /v1](th-api.md): Bearer, สร้าง payment, idempotency, ข้อผิดพลาด
+3. [แดชบอร์ดผู้ดำเนินงาน](th-console.md): ล็อกอิน บทบาท trace payment และแท็บคีย์
+4. [หน้าชำระเงิน](th-checkout.md): checkout_url, ยืนยันผล, ตรวจบนมือถือ
+5. [Checkout simulator](th-simulator.md): Succeed/Fail และเคส awkward
+6. [Webhook ออกและเข้า](th-webhooks.md): ลงทะเบียน endpoint ยืนยันลายเซ็น รับซ้ำ
+7. [การคืนเงิน](th-refunds.md): เต็ม/บางส่วน trace และข้อผิดพลาด
+8. [แอปและคีย์ API](th-apps.md): สร้าง เพิกถอน scopes และขอบเขตข้อมูล
+9. [ผู้ให้บริการและเส้นทาง](th-providers.md): บัญชี capability routing fallback
+10. [การตั้งค่า](th-settings.md): สืบทอด override ค่าเริ่มต้น ย้อนกลับ
+11. [โมดูลขยาย](th-modules.md): SDK connectors billing OIDC MCP audit health
+
 1. [Installation](installation.md): build or download the hub and understand the separate public website.
 2. [Simulator quickstart](quickstart.md): create an app, receive an event, make a test payment, and issue a refund without a bank account.
 3. [Integration guide](api-guide.md): authentication, scopes, amounts, errors, pagination, and idempotency.

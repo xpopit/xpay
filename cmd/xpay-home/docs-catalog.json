@@ -147,6 +147,83 @@
     "source": "docs/dependencies.md"
   },
   {
+    "slug": "th-setup",
+    "title": "คู่มือไทย: ตั้งค่าและเริ่มต้น",
+    "section": "คู่มือภาษาไทย",
+    "description": "ติดตั้ง ตั้งค่าครั้งแรก สร้างแอป และเพิ่ม Simulator",
+    "source": "docs/th-setup.md"
+  },
+  {
+    "slug": "th-api",
+    "title": "คู่มือไทย: API /v1",
+    "section": "คู่มือภาษาไทย",
+    "description": "ยืนยันตัวตน สร้าง payment แบบ idempotent และจัดการข้อผิดพลาด",
+    "source": "docs/th-api.md"
+  },
+  {
+    "slug": "th-console",
+    "title": "คู่มือไทย: แดชบอร์ดผู้ดำเนินงาน",
+    "section": "คู่มือภาษาไทย",
+    "description": "เข้าสู่ระบบ เมนูตามบทบาท ติดตาม payment และแท็บคีย์",
+    "source": "docs/th-console.md"
+  },
+  {
+    "slug": "th-checkout",
+    "title": "คู่มือไทย: หน้าชำระเงิน",
+    "section": "คู่มือภาษาไทย",
+    "description": "เปิด checkout_url จ่ายสำเร็จ และตรวจผลบนมือถือ",
+    "source": "docs/th-checkout.md"
+  },
+  {
+    "slug": "th-simulator",
+    "title": "คู่มือไทย: Checkout simulator",
+    "section": "คู่มือภาษาไทย",
+    "description": "เปิดหน้า simulator กด Succeed หรือ Fail และทดลองเคส awkward",
+    "source": "docs/th-simulator.md"
+  },
+  {
+    "slug": "th-webhooks",
+    "title": "คู่มือไทย: Webhook ออกและเข้า",
+    "section": "คู่มือภาษาไทย",
+    "description": "ลงทะเบียน endpoint ยืนยันลายเซ็น และรับซ้ำอย่างปลอดภัย",
+    "source": "docs/th-webhooks.md"
+  },
+  {
+    "slug": "th-refunds",
+    "title": "คู่มือไทย: การคืนเงิน",
+    "section": "คู่มือภาษาไทย",
+    "description": "คืนเงินเต็มและบางส่วน ตรวจ ledger และข้อผิดพลาดที่พบบ่อย",
+    "source": "docs/th-refunds.md"
+  },
+  {
+    "slug": "th-apps",
+    "title": "คู่มือไทย: แอปและคีย์ API",
+    "section": "คู่มือภาษาไทย",
+    "description": "สร้างแอป สร้างคีย์ scopes เพิกถอน และขอบเขตข้อมูล",
+    "source": "docs/th-apps.md"
+  },
+  {
+    "slug": "th-providers",
+    "title": "คู่มือไทย: ผู้ให้บริการและเส้นทาง",
+    "section": "คู่มือภาษาไทย",
+    "description": "เพิ่มบัญชี ตรวจ capability ตั้ง routing rule และ fallback",
+    "source": "docs/th-providers.md"
+  },
+  {
+    "slug": "th-settings",
+    "title": "คู่มือไทย: การตั้งค่า",
+    "section": "คู่มือภาษาไทย",
+    "description": "สืบทอดจากองค์กร override ระดับแอป ค่าเริ่มต้น และการย้อนกลับ",
+    "source": "docs/th-settings.md"
+  },
+  {
+    "slug": "th-modules",
+    "title": "คู่มือไทย: โมดูลขยาย",
+    "section": "คู่มือภาษาไทย",
+    "description": "SDK connector subscription dispute invoice payout OIDC MCP audit health",
+    "source": "docs/th-modules.md"
+  },
+  {
     "slug": "testing",
     "title": "Testing and coverage",
     "section": "Extend the hub",
