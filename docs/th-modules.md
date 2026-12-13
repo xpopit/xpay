@@ -62,7 +62,7 @@ go test -count=1 ./examples/webhook-receiver-go/...
 1. บน payment ที่ captured: `POST /dashboard/payments/{id}/simulate-dispute` (reason เช่น `product_not_received`)
 2. dispute ปรากฏที่ `/dashboard/disputes` ในสถานะ `needs_response`
 3. ส่ง evidence: `POST /dashboard/disputes/{id}/evidence` (notes + ไฟล์) → `under_review`
-4. จบด้วย webhook `dispute.won` (ลายเซ็นถูกต้อง) หรือ `POST /dashboard/disputes/{id}/accept` → `accepted`
+4. จบด้วย webhook `dispute.won` (ลายเซ็นถูกต้อง) หรือ `POST /dashboard/disputes/{id}/accept` → ผลจริงบน simulator = `lost` (ผู้ให้บริการ simulator ยอมความ dispute — บนผู้ให้บริการจริง ผลขึ้นกับนโยบายของผู้ให้บริการ)
 
 **ผลที่คาด:** เปลี่ยนสถานะตาม lifecycle และเห็น ledger `Dispute hold` / `Dispute release` — ตามพื้นที่ 11.4
 
