@@ -5,7 +5,12 @@
 > **Source of truth — current phase position:** [`xpay-platform/.planning/STATE.md`](../xpay-platform/.planning/STATE.md).
 > **Source of truth — decisions:** [`xpay-platform/.planning/DECISIONS-REQUIRED.md`](DECISIONS-REQUIRED.md) (repo-level index) → [`../xpay-platform/.planning/DECISIONS-REQUIRED.md`](../xpay-platform/.planning/DECISIONS-REQUIRED.md).
 
-*Last updated: 2026-12-12 — Track C (milestone v1.1 Platform Demo & UAT) added; platform track unchanged.*
+*Last updated: 2026-12-13 — milestone v1.1 Platform Demo & UAT **shipped** (phases 7–11, REQUIREMENTS 19/19); archived at [`milestones/`](milestones/); platform track unchanged.*
+
+## Milestones
+
+- ✅ **v1.1 Platform Demo & UAT** — Phases 7–11 (shipped 2026-12-13) — archive: [`milestones/v1.1-REQUIREMENTS.md`](milestones/v1.1-REQUIREMENTS.md), [`milestones/v1.1-ROADMAP.md`](milestones/v1.1-ROADMAP.md), entry in [`MILESTONES.md`](MILESTONES.md)
+- 📋 **Memory milestone (v1.0)** — Phases 1–6 (legacy; requirements still listed in `PROJECT.md` Active — never formally closed)
 
 ## Track A — Legacy xPay (maintenance)
 
@@ -28,13 +33,13 @@ Position summary only (not a copy of the table): the platform runs 14 phases, **
 3. Phase 02 build (Infrastructure) — **done** (plan 02-01 checked at the platform path; cargo gates + stack health passed, full gate table in the platform STATE)
 4. Next: Phase 03 Identity
 
-## Track C — Milestone v1.1: Platform Demo & UAT (phases 7–11)
+## Track C — Milestone v1.1: Platform Demo & UAT (phases 7–11) — ✅ SHIPPED 2026-12-13
 
 Repo-root GSD milestone (continues numbering after memory milestone phases 1–6).
-Scope and REQ definitions: [`REQUIREMENTS.md`](REQUIREMENTS.md) section "Milestone v1.1".
+Scope and REQ definitions: archived at [`milestones/v1.1-REQUIREMENTS.md`](milestones/v1.1-REQUIREMENTS.md) (19/19 ticked at close).
 This track's phase sections below are the phase source of truth **for this track only** (platform 00–13 stays at its path).
 
-**Coverage:** all 19 v1.1 requirements (ENV/UAT/DOC/HELP) mapped exactly once (see REQUIREMENTS.md Traceability).
+**Coverage:** all 19 v1.1 requirements (ENV/UAT/DOC/HELP) mapped exactly once and closed (see MILESTONES.md entry).
 
 **Ordering rationale:** environment + inventory (7) before executing flows (8–9); docs (10) before UI help (11) so help links have targets.
 
