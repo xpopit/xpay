@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Platform Demo & UAT
 status: executing
-last_updated: "2026-12-12T05:44:56.614Z"
-last_activity: 2026-12-12
+last_updated: "2026-12-13T11:30:00.000Z"
+last_activity: 2026-12-13
 progress:
   total_phases: 5
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  completed_phases: 5
+  total_plans: 5
+  completed_plans: 5
   percent: 100
 ---
 
@@ -20,7 +20,7 @@ progress:
 > **Source of truth — platform roadmap (phases 00–13):** [`xpay-platform/.planning/ROADMAP.md`](ROADMAP.md) (repo-level index) → [`../xpay-platform/.planning/ROADMAP.md`](../xpay-platform/.planning/ROADMAP.md).
 > **Source of truth — decisions:** [`xpay-platform/.planning/DECISIONS-REQUIRED.md`](DECISIONS-REQUIRED.md) (repo-level index) → [`../xpay-platform/.planning/DECISIONS-REQUIRED.md`](../xpay-platform/.planning/DECISIONS-REQUIRED.md).
 
-*Last updated: 2026-12-12 — Milestone v1.1 Platform Demo & UAT started (repo-root GSD); platform track unchanged.*
+*Last updated: 2026-12-13 — Milestone v1.1 phases 7–11 all verified; REQUIREMENTS 19/19 ticked; closing (archive + tag next); platform track unchanged.*
 
 ## Tracks at a glance
 
@@ -28,14 +28,14 @@ progress:
 | --- | --- | --- |
 | Legacy xPay (Go monolith payment hub) | repo root (`go.mod`, `cmd/`, `internal/`, `connectors/`, `frontend/`) | Healthy; **untouched by this cycle** — maintenance only. Its Go gates (G02-go-vet, G03-go-test-legacy) FAIL this cycle on a container toolchain mismatch, recorded in the platform STATE gate table |
 | xpay-platform (new Rust/Axum/Tokio backend) | `xpay-platform/` | Phase 00 done; Phase 01 closed; Phase 02 built; **current phase/position = ดู [platform STATE](../xpay-platform/.planning/STATE.md)** (ไม่ทำซ้ำที่นี่ — anti dual-source-drift) |
-| GSD milestone v1.1 Platform Demo & UAT | repo-root `.planning/` (PROJECT/REQUIREMENTS/ROADMAP/STATE) | **Phase 7 planned (4 plans, verified) 2026-12-12; next = `/gsd-execute-phase 7`** (phases 7–11 in [ROADMAP.md](ROADMAP.md) Track C) |
+| GSD milestone v1.1 Platform Demo & UAT | repo-root `.planning/` (PROJECT/REQUIREMENTS/ROADMAP/STATE) | **Phases 7–11 verified 2026-12-13; REQUIREMENTS 19/19; next = complete-milestone (archive + tag)** — หลักฐานรายเฟสใน `.planning/phases/*/…-VERIFICATION.md` + `MILESTONE-v1.1-SUMMARY.md` |
 
 ## Current Position (GSD milestone v1.1)
 
-Phase: 8
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-12
+Phase: 11 (all phases 7–11 complete)
+Plan: 11-01 verified (`11-VERIFICATION.md`)
+Status: Closing — REQUIREMENTS 19/19, aggregate in `MILESTONE-v1.1-SUMMARY.md`; archive + tag pending
+Last activity: 2026-12-13
 
 ## Legacy xPay
 
