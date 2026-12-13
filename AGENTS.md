@@ -105,8 +105,10 @@ Modes are behavioral instructions selected by this file and `.agents/skills/*`
 ## GSD workflow
 
 - Read `CLAUDE.md` (GSD guidance) at session start; `.planning/` is the canonical
-  project state (`STATE.md` = current position, `PROJECT.md`/`REQUIREMENTS.md`/
-  `ROADMAP.md` = scope).
+  project state (`STATE.md` = current position, `PROJECT.md`/`ROADMAP.md` =
+  scope; closed milestones live in `MILESTONES.md` + `milestones/` — the live
+  `REQUIREMENTS.md` is recreated by `/gsd:new-milestone`, v1.1's is archived at
+  `.planning/milestones/v1.1-REQUIREMENTS.md`).
 - Start planned work through GSD entry points (`/gsd:quick`, `/gsd:execute-phase`,
   …); supplemental memory lives in `.memory/` (never replaces `.planning/`).
 

@@ -14,7 +14,12 @@ Token savings must never cost correctness: no lost requirements, no lost owner d
 no skipped QA gates, no stale memory treated as verified truth — and every claim backed
 by evidence.
 
-## Current Milestone: v1.1 Platform Demo & UAT
+## Current Milestone: none (v1.1 closed 2026-12-13 → next milestone via `/gsd:new-milestone`)
+
+### Shipped: v1.1 Platform Demo & UAT (closed 2026-12-13)
+Full entry, accomplishments and known gaps: [`MILESTONES.md`](MILESTONES.md) · archive: [`milestones/`](milestones/) · retrospective: [`RETROSPECTIVE.md`](RETROSPECTIVE.md)
+
+Original goal:
 
 **Goal:** demo/UAT ครบทุกส่วนของ xPay บน staging พร้อมสรุปการใช้งานภาษาไทย (docs + help ใน UI)
 
@@ -84,7 +89,7 @@ by evidence.
 | Headroom integration gated on provider-compatibility proof | Owner: "only when compatible with the ZCode runtime and model provider" | — Pending (Phase 05) |
 | Research workflow disabled; plan-check + verifier enabled | Phase 01 audit already covers discovery; brief mandates QA gates | ✓ Good |
 | Parallel plan execution enabled | Owner explicitly chose Parallel over Sequential | — Pending |
-| Milestone v1.1 = Platform Demo & UAT, scope เต็ม repo | Owner ตอบ 3,3 (owner+merchant / ทุกโมดูล) และ 1,1 (เช็คลิสต์+docs/UI, ไทย) แล้วสั่ง "ทำให้เสร็จ ไม่ต้องถามเยอะ" | — Pending |
+| Milestone v1.1 = Platform Demo & UAT, scope เต็ม repo | Owner ตอบ 3,3 (owner+merchant / ทุกโมดูล) และ 1,1 (เช็คลิสต์+docs/UI, ไทย) แล้วสั่ง "ทำให้เสร็จ ไม่ต้องถามเยอะ" | ✓ Shipped 2026-12-13 (19/19) |
 | ไม่บังคับ automate ทุกเส้นใน v1 | Owner เลือกเช็คลิสต์รันมือ + smoke ที่มีอยู่ (ตอบ 1) | — Pending |
 
 ## Evolution
@@ -105,10 +110,10 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-12 after milestone v1.1 start (Platform Demo & UAT)*
+*Last updated: 2026-12-13 after closing milestone v1.1 (Platform Demo & UAT)*
 
 ---
 
-Last updated: 2026-12-12
-Last phase completed: 7
-Validation status: Phase 7 validated via gsd-verifier (status: passed, 4/4 success criteria, 4/4 REQ-IDs — see .planning/phases/07-uat-framework-staging/07-VERIFICATION.md). Deliverables: docs/UAT-ENV.md, docs/UAT-GATE-RUNS.md, docs/UAT-CHECKLIST.md (56 evidence rows, all ยังไม่รัน pending later phases).
+Last updated: 2026-12-13
+Last phase completed: 11 (milestone v1.1 closed — 19/19 requirements, see MILESTONES.md)
+Validation status: Phases 7–11 each validated via their `*-VERIFICATION.md` (real command+exit tables); milestone aggregate in `milestones/v1.1-SUMMARY.md`; independent audit in `milestones/v1.1-AUDIT.md` (13/19 at audit time, remaining 6 closed 2026-12-13 with evidence). Known gaps acknowledged in MILESTONES.md (agent-run UAT-06 per owner decision, coverage re-run pending, D01–D08 out of scope).

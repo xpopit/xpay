@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Platform Demo & UAT
-status: executing
-last_updated: "2026-12-13T11:30:00.000Z"
+status: completed
+last_updated: "2026-12-13T12:05:00.000Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 5
@@ -32,9 +32,9 @@ progress:
 
 ## Current Position (GSD milestone v1.1)
 
-Phase: 11 (all phases 7–11 complete)
-Plan: 11-01 verified (`11-VERIFICATION.md`)
-Status: Closing — REQUIREMENTS 19/19, aggregate in `MILESTONE-v1.1-SUMMARY.md`; archive + tag pending
+Phase: none — milestone v1.1 **closed** 2026-12-13 (phases 7–11 all verified)
+Plan: n/a — next milestone via `/gsd:new-milestone`
+Status: Closed — 19/19 requirements, entry + known gaps in [`MILESTONES.md`](MILESTONES.md), archive in [`milestones/`](milestones/), retrospective in [`RETROSPECTIVE.md`](RETROSPECTIVE.md)
 Last activity: 2026-12-13
 
 ## Legacy xPay
