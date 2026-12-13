@@ -211,6 +211,30 @@ func (a *App) requestRestart() {
 
 type selfUpdateConfig struct{ repo, exe string }
 
+// retrySchedule reads the org-level webhook_retry_schedule setting (seconds
+// before each delivery attempt) for the outbound service. A read that fails,
+// or a value that decodes to nothing, returns nil so outbound keeps
+// DefaultRetrySchedule.
+func retrySchedule(set *settings.Service) func() []time.Duration {
+	return func() []time.Duration {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		v, err := set.Resolve(ctx, "", "webhook_retry_schedule")
+		if err != nil {
+			return nil
+		}
+		var secs []int64
+		if err := v.Decode(&secs); err != nil || len(secs) == 0 {
+			return nil
+		}
+		d := make([]time.Duration, len(secs))
+		for i, s := range secs {
+			d[i] = time.Duration(s) * time.Second
+		}
+		return d
+	}
+}
+
 // Start opens the store, migrates, starts the job queue and both listeners,
 // and blocks until ctx is cancelled (returning nil after a graceful stop) or
 // something fails.
@@ -271,7 +295,7 @@ func (a *App) Start(ctx context.Context) error {
 	// The outbound service is the events.Emitter the domain services emit
 	// through, unless WithEmitter swapped it.
 	out := outbound.New(outbound.Options{DB: db, Queue: q, Box: box, Mailer: mailer,
-		AllowPrivate: a.cfg.AllowPrivateWebhooks, Logger: a.log})
+		AllowPrivate: a.cfg.AllowPrivateWebhooks, Logger: a.log, RetrySchedule: retrySchedule(set)})
 	out.Register()
 	var emitter events.Emitter = out
 	if a.emitter != nil {

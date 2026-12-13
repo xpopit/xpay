@@ -50,6 +50,10 @@ type Options struct {
 	Now                func() time.Time
 	Mailer             notify.Mailer
 	NotificationClient *http.Client
+	// RetrySchedule returns the delay before each attempt; the settings lane
+	// (pkg/hub) points it at the webhook_retry_schedule setting. Nil or empty
+	// means DefaultRetrySchedule — see Service.RetrySchedule.
+	RetrySchedule func() []time.Duration
 }
 
 // Service is the outbound webhook emitter and deliverer. It implements
@@ -76,7 +80,8 @@ var _ events.Emitter = (*Service)(nil)
 // New builds a Service.
 func New(o Options) *Service {
 	s := &Service{db: o.DB, q: o.Queue, box: o.Box, client: o.Client, log: o.Logger, now: o.Now,
-		mailer: o.Mailer, notifyClient: o.NotificationClient, signinBudget: signinWorkBudget}
+		mailer: o.Mailer, notifyClient: o.NotificationClient, signinBudget: signinWorkBudget,
+		RetrySchedule: o.RetrySchedule}
 	if s.client == nil {
 		s.client = newHTTPClient(o.AllowPrivate, nil)
 	}
