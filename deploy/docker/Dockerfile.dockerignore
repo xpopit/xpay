@@ -10,6 +10,8 @@ dist
 docs/*
 !docs/embed.go
 !docs/openapi.yaml
+!docs/i18n
+!docs/i18n/**
 
 **/node_modules
 cmd/xpay-home/dist

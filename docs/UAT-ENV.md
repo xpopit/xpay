@@ -58,9 +58,60 @@ curl -fsS http://127.0.0.1:18081/readyz; echo "exit=$?"
 exit=0
 ```
 
-สรุป: **healthz exit=0, readyz exit=0** (liveness + db/migrations/jobs/scheduler พร้อม) — ส่วนการ rebuild image ค้างเป็น BLOCKED ตามบรรทัดสถานะด้านบน ห้ามถือว่าผ่านจนกว่า `up --build` จะ exit 0
+สรุป รอบ 2026-12-12: **healthz exit=0, readyz exit=0** (liveness + db/migrations/jobs/scheduler พร้อม) — ส่วนการ rebuild image ตอนนั้นค้างเป็น BLOCKED (ห้ามถือว่าผ่านจนกว่า `up --build` จะ exit 0) — ปิดแล้วในรอบ 2026-12-14 ด้านล่าง
 
 หมายเหตุ: ห้ามวางค่าจาก `deploy/staging.env` (master key / password / alert sink) ลงในเอกสารนี้ — เฉพาะชื่อไฟล์เท่านั้น
+
+### รีรัน rebuild (2026-12-14) — `up --build` exit 0
+
+แก้ 2 จุดใน repo ก่อนรัน (อนุมัติโดยเจ้าของในงาน `staging-rebuild-i18n`):
+
+1. `deploy/docker/Dockerfile.dockerignore` เพิ่ม `!docs/i18n` + `!docs/i18n/**` ต่อจาก `docs/*` / `!docs/embed.go` / `!docs/openapi.yaml` — สาเหตุของ `docs/embed.go:15` embed ล้มตามบันทึกด้านบน (build context ไม่มี `docs/i18n/`)
+2. `deploy/docker/Dockerfile` เปลี่ยน pin base image เป็น `golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb` (`ARG GO_VERSION=1.27.5`) — digest เดิมเป็น go1.27.4 + `GOTOOLCHAIN=local` แต่ `go.mod:3` ต้องการ `go 1.27.5` (บันทึกไว้ที่ [UAT-GATE-RUNS.md](UAT-GATE-RUNS.md)); เลือก pin digest ตาม convention ของ Dockerfile แทน `GOTOOLCHAIN=auto` เพราะไม่พึ่ง network ตอน build
+
+รันจาก root ของ repo:
+
+```sh
+docker compose --env-file deploy/staging.env -f deploy/docker-compose.staging.yml up -d --build; echo "up_exit=$?"
+```
+
+ผลจริง (บันทึกเท่าที่คำสั่งคืน):
+
+```
+#23 [build 4/8] RUN go mod download
+#23 DONE 12.5s
+#27 [build 8/8] RUN CGO_ENABLED=0 go build ... -o /out/xpay ./cmd/xpay
+#27 DONE 29.2s
+ Image xpay:staging Built
+ Container xpay-staging-hub-1 Recreate
+ Container xpay-staging-hub-1 Recreated
+ Container xpay-staging-hub-1 Started
+up_exit=0
+```
+
+`[build 8/8]` คือ step เดิมที่เคยล้มด้วย `docs/embed.go:15:12: pattern i18n: no matching files found` — **ผ่านแล้ว** (พิสูจน์เพิ่ม: context probe ด้วย ignore file จริง → `docs/i18n/` ครบ 6 ไฟล์; image ใหม่ `sha256:4d1b65eb…` แทนที่ `sha256:96965b71…` — `docker inspect xpay-staging-hub-1` ยืนยัน `imageID=sha256:4d1b65eb…`)
+
+health หลัง image ใหม่ (รันจริง 2026-12-14):
+
+```sh
+curl -fsS http://127.0.0.1:18081/healthz; echo "exit=$?"
+curl -fsS http://127.0.0.1:18081/readyz; echo "exit=$?"
+curl -fsS http://127.0.0.1:18082/healthz; echo "exit=$?"
+curl -fsS http://127.0.0.1:18082/readyz; echo "exit=$?"
+```
+
+```
+{"status":"ok"}
+exit=0
+{"status":"ready"}
+exit=0
+{"status":"ok"}
+exit=0
+{"status":"ready"}
+exit=0
+```
+
+สรุป: **up_exit=0, healthz/readyz exit=0 ทั้ง 4 ครั้ง** — 18082 คือ port จริงของ container staging รอบนี้ (`XPAY_STAGING_PORT` ใน `deploy/staging.env`, gitignored); 18081 ถูก host process ยึด (`lsof -nP -iTCP:18081 -sTCP:LISTEN` → `paymux` PID 36558 ตามที่ UAT-GATE-RUNS.md บันทึก) จึงไม่ใช่ container ตัวนี้
 
 ---
 
