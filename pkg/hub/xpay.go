@@ -532,7 +532,7 @@ func (a *App) Start(ctx context.Context) error {
 	// OAuth for MCP clients: metadata, client registration, token and revocation.
 	oauthSrv := &oauth.Server{DB: db, Base: a.cfg.BaseURL.String(), TrustedProxies: a.cfg.TrustedProxies, Alerts: alerts, Logger: a.log}
 	dash, err := dashboard.New(dashboard.Options{OAuth: oauthSrv, Updater: updater, LogDB: dashLogs, LogRedact: dashRedact, DB: db, Box: box, Renderer: renderer, Themes: themes, MasterKey: a.cfg.MasterKey, PaymentSync: flow, Fees: feeSync, Holds: flow,
-		BaseURL: a.cfg.BaseURL, DevSkip2FA: a.cfg.DevSkip2FA, Logger: a.log,
+		BaseURL: a.cfg.BaseURL, DocsBaseURL: a.cfg.DocsBaseURL, DevSkip2FA: a.cfg.DevSkip2FA, Logger: a.log,
 		TrustedProxies: a.cfg.TrustedProxies, Core: svc, Settings: set, Outbound: out, Invoice: inv, Connectors: conns, Disputes: disp, Recon: rec, Jobs: q,
 		Subscriptions: subs, PaymentLinks: links, Alerts: alertCenter, Location: a.cfg.Location,
 		OIDC: a.oidcClient(), OIDCAllowedDomains: a.cfg.OIDCAllowedDomains, OIDCDefaultRole: a.cfg.OIDCDefaultRole})

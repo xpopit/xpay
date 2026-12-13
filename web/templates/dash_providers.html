@@ -4,6 +4,7 @@
 {{define "content"}}{{template "dash_open" .}}
 <h1>Provider accounts</h1>
 <p class="muted">Payment provider accounts, one per legal entity or provider login.</p>
+<p class="page-help"><a href="{{.DocsBaseURL}}/docs/th-providers">คู่มือสำหรับหน้านี้</a></p>
 <div class="table-scroll"><table class="grid">
 <thead><tr><th>Account</th><th>Connector</th><th>Mode</th><th>Status</th><th>Currencies</th><th>Purposes</th></tr></thead>
 <tbody>{{range .Providers}}<tr><td><a href="/dashboard/providers/{{.ID}}">{{.Name}}</a></td><td>{{.Display}}</td><td>{{.Mode}}</td><td>{{.Status}}</td><td>{{.Currencies}}</td><td>{{.Purposes}}</td></tr>

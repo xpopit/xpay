@@ -4,12 +4,14 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Home from "./home";
 import Hosting from "./hosting";
 import Integrations from "./integrations";
 import { CopyButton, SiteLink } from "./components";
+import { guidePath, guides } from "./docs/catalog";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -140,5 +142,30 @@ describe("public product demo", () => {
     expect(
       screen.getByRole("link", { name: "External" }).getAttribute("href"),
     ).toBe("https://example.com");
+  });
+});
+
+describe("Thai help overview (HELP-01)", () => {
+  it("lists every Thai catalog guide as a relative document link", () => {
+    render(<Home />);
+    const thai = guides.filter((guide) => guide.section === "คู่มือภาษาไทย");
+    expect(thai.length).toBe(11);
+    const nav = screen.getByRole("navigation", { name: "คู่มือภาษาไทย" });
+    const links = within(nav).getAllByRole("link");
+    expect(links).toHaveLength(thai.length);
+    const hrefs = links.map((link) => link.getAttribute("href"));
+    for (const guide of thai) {
+      expect(hrefs).toContain(guidePath(guide));
+      expect(hrefs.join("|")).not.toContain("http");
+      expect(
+        links.some((link) => link.textContent === guide.title),
+      ).toBe(true);
+    }
+    expect(
+      screen
+        .getByRole("link", { name: "ดูคู่มือภาษาไทยทั้งหมด" })
+        .getAttribute("href"),
+    ).toBe("/docs");
+    expect(document.getElementById("thai-help")).toBeTruthy();
   });
 });

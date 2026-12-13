@@ -3,6 +3,7 @@
 {{define "mainclass"}}dash{{end}}
 {{define "content"}}{{template "dash_open" .}}
 <h1>Apps</h1>
+<p class="page-help"><a href="{{.DocsBaseURL}}/docs/th-apps">คู่มือสำหรับหน้านี้</a></p>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <div class="table-scroll"><table class="grid">
 <thead><tr><th>Name</th><th>Slug</th><th>Default return URL</th><th>Created</th></tr></thead>

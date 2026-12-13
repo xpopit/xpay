@@ -34,7 +34,12 @@ type Config struct {
 	BaseURL *url.URL
 	// CheckoutURL is XPAY_CHECKOUT_URL, the optional separate origin of the
 	// customer-facing pages. Nil when unset: they are served on BaseURL.
-	CheckoutURL                     *url.URL
+	CheckoutURL *url.URL
+	// DocsBaseURL is XPAY_DOCS_BASE_URL, the origin of the home site that
+	// serves the Thai usage docs (the hub itself only serves GET /docs).
+	// Default: the local home site from Makefile HOME_LISTEN (8051).
+	// Trailing slashes are stripped so templates can append /docs/th-*.
+	DocsBaseURL                     string
 	Listen, InternalListen, DataDir string
 	DatabaseURL                     string // normalised; sqlite default resolved against DataDir
 	MasterKey                       []byte // 32 bytes
@@ -146,6 +151,17 @@ func Load(lookupEnv func(string) (string, bool)) (Config, error) {
 		default:
 			c.CheckoutURL = u
 		}
+	}
+
+	// XPAY_DOCS_BASE_URL: origin of the home site that serves /docs/th-*.
+	// Unset -> the local home site (Makefile HOME_LISTEN, port 8051).
+	docsBase := strings.TrimRight(get("XPAY_DOCS_BASE_URL",
+		"http://127.0.0.1:8051"), "/")
+	if u, err := url.Parse(docsBase); err != nil || u.Host == "" ||
+		(u.Scheme != "http" && u.Scheme != "https") {
+		bad("XPAY_DOCS_BASE_URL must be an absolute http(s) URL")
+	} else {
+		c.DocsBaseURL = docsBase
 	}
 
 	c.Listen = get("XPAY_LISTEN", ":8080")

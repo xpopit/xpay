@@ -688,6 +688,11 @@ body:has(main.dash) {
   color: var(--accent, var(--color-accent));
   text-underline-offset: 3px;
 }
+/* Contextual help link under a page's heading (HELP-02). */
+.page-help {
+  font-size: 14px;
+  margin: 8px 0 16px;
+}
 .dash-main .btn {
   color: #fff;
 }

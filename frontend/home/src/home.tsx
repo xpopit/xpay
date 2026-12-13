@@ -28,6 +28,13 @@ import {
 } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CopyButton, SiteButton, SiteLink } from "./components";
+import { guidePath, guides } from "./docs/catalog";
+
+// Thai usage guides come straight from the shared catalog (same source the
+// docs page and xpay-home server route use) so labels never drift.
+const thaiGuides = guides.filter(
+  (guide) => guide.section === "คู่มือภาษาไทย",
+);
 import "./homepage.css";
 
 type Scenario = "success" | "declined" | "retry";
@@ -612,6 +619,32 @@ export default function Page() {
           </div>
           <small>Amounts use minor units: ₹499.00 = 49900 paise.</small>
         </div>
+      </section>
+      <section className="home-help" id="thai-help">
+        <div className="home-section-heading">
+          <div>
+            <span className="section-note">คู่มือภาษาไทย</span>
+            <h2>
+              เริ่มต้นใช้งาน
+              <br />
+              ด้วยคู่มือภาษาไทย
+            </h2>
+          </div>
+          <p>
+            คู่มือใช้งานครบทุกพื้นที่ ตั้งค่า สร้างและตรวจผล payment ไปจนถึงแก้ปัญหา
+            — เขียนเป็นขั้นตอนสำหรับผู้ใช้คนไทย
+          </p>
+        </div>
+        <nav aria-label="คู่มือภาษาไทย" className="help-grid">
+          {thaiGuides.map((guide) => (
+            <a key={guide.slug} href={guidePath(guide)}>
+              {guide.title}
+            </a>
+          ))}
+        </nav>
+        <SiteButton href="/docs" className="home-primary">
+          ดูคู่มือภาษาไทยทั้งหมด <ArrowRight aria-hidden="true" size={16} />
+        </SiteButton>
       </section>
       <section className="home-closing">
         <div className="closing-mark">

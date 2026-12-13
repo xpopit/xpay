@@ -13,6 +13,7 @@
     "test:home": "playwright test --config playwright.home.config.ts",
     "test:dashboard": "playwright test --config playwright.dashboard.config.ts",
     "check:docs": "cd .. && bun scripts/check-docs.ts",
+    "check:ui-links": "cd .. && bun scripts/check-ui-doc-links.ts",
     "test:docs": "vitest run --config vitest.config.ts",
     "coverage:frontend": "vitest run --config vitest.config.ts --coverage",
     "coverage:go": "bash ../scripts/coverage-go.sh",

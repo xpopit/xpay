@@ -82,12 +82,15 @@ type Options struct {
 	Box      *secrets.Box // encrypts TOTP secrets
 	Renderer *web.Renderer
 	// Themes lists the installed themes for the Appearance page (nil: none).
-	Themes     *web.Themes
-	MasterKey  []byte // derives the CSRF and login-ticket keys
-	BaseURL    *url.URL
-	DevSkip2FA bool
-	Logger     *slog.Logger
-	Now        func() time.Time
+	Themes    *web.Themes
+	MasterKey []byte // derives the CSRF and login-ticket keys
+	BaseURL   *url.URL
+	// DocsBaseURL is XPAY_DOCS_BASE_URL normalised (no trailing slash): the
+	// home-site origin templates append /docs/th-* to for contextual help.
+	DocsBaseURL string
+	DevSkip2FA  bool
+	Logger      *slog.Logger
+	Now         func() time.Time
 	// LivePollInterval and LiveHeartbeatInterval tune the dashboard event
 	// stream. Zero uses the production defaults; tests may use short intervals.
 	LivePollInterval      time.Duration
@@ -359,6 +362,9 @@ type view struct {
 
 	Title     string
 	DevBanner bool
+	// DocsBaseURL feeds contextual help links ({{.DocsBaseURL}}/docs/th-*).
+	// Set from Options on every render; empty only in tests that omit it.
+	DocsBaseURL string
 	// OAuthContinue is the provider authorization URL the OAuth continue page
 	// links to (form-action 'self' forbids redirecting a form post off-site).
 	OAuthContinue string
@@ -495,6 +501,8 @@ func (d *Dashboard) renderWith(w http.ResponseWriter, status int, rend *web.Rend
 			v.DashboardThemeVersion = th.Fingerprint
 		}
 	}
+	// Contextual help links always point at the configured docs origin.
+	v.DocsBaseURL = d.o.DocsBaseURL
 	var buf bytes.Buffer
 	if err := rend.Render(&buf, page, v); err != nil {
 		d.o.Logger.Error("dashboard: render", "page", page, "err", err)

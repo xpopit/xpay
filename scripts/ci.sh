@@ -63,6 +63,7 @@ s_react() {
 	bun install --cwd frontend --frozen-lockfile
 	bun run --cwd frontend typecheck
 	bun run --cwd frontend check:docs
+	bun run --cwd frontend check:ui-links
 	bun run --cwd frontend test:frontend
 	bun run --cwd frontend build
 }
