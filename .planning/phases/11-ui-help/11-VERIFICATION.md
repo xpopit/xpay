@@ -57,9 +57,9 @@ re_verification: false
 ## ข้อสังเกต / งานค้างที่สืบไว้
 
 ### G1. `coverage:frontend` รันไม่สำเร็จในรอบนี้ (environmental — ไม่ใช่โค้ด)
-- ครั้งที่ 1: worker start ล้มหลายไฟล์ + test timeout (`Test Files 16 failed | 28 passed`); ครั้งที่ 2 (retry) ค้างจนเกิน 600s
-- สาเหตุ: host load average ~200+ (qemu emulator 90% CPU + background workers) — ตัวเดียวกันนี้ทำให้ `test:frontend` รอบปกติรันผ่าน 439/439 ใน 6.9s แต่ coverage (forks + instrumentation) ไม่พอเวลา
-- ยังไม่บันทึกเป็น gate FAIL: `scripts/ci.sh s_react` ไม่ได้รัน coverage; **ต้อง re-run เมื่อเครื่องว่าง** แล้วค่อยยืนยัน threshold 100% ของ `home/src`/`dashboard/src`
+- ครั้งที่ 1: worker start ล้มหลายไฟล์ + test timeout (`Test Files 16 failed | 28 passed`); ครั้งที่ 2 (retry): เหลือรันได้แค่ `Test Files 2 passed` → coverage 0.32% → threshold 100% FAIL
+- สาเหตุ: host load average ~200+ (qemu emulator 90% CPU + background workers) — ตัวเดียวกันนี้ทำให้ `test:frontend` รอบปกติรันผ่าน 439/439 ใน 6.9s แต่ coverage (forks + instrumentation) start worker ไม่ทัน
+- ยังไม่บันทึกเป็น gate FAIL ของโค้ด: `scripts/ci.sh s_react` ไม่ได้รัน coverage; **ต้อง re-run เมื่อเครื่องว่าง** แล้วค่อยยืนยัน threshold 100% ของ `home/src`/`dashboard/src`
 
 ### G2. ขอบเขตที่จงใจไม่ทำ
 - ไม่แตะ `frontend/dashboard/src/shell.tsx` (help อยู่ใน server-rendered content area เท่านั้น — ตามสเปก)
