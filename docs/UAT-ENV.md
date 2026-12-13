@@ -14,12 +14,33 @@
 | รายการ | ค่า |
 |---|---|
 | UAT URL (hub) | `http://127.0.0.1:18081` |
-| Internal (metrics/pprof) | `127.0.0.1:19100` |
+| Internal (metrics/pprof) | `127.0.0.1:19101` |
 | Compose file | `deploy/docker-compose.staging.yml` |
 | Env file | `deploy/staging.env` (gitignored — ห้ามคัดลอกค่าข้างในมาลงเอกสาร) |
 | Compose project / volumes | `xpay-staging`, `xpay-staging-data`, `xpay-staging-pgdata` |
 
 ค่าทั้งหมดคัดลอกจาก `docs/OPERATIONS-RUNBOOK.md` section 1 ([OPERATIONS-RUNBOOK.md#1-staging-isolation-env-data-ports](OPERATIONS-RUNBOOK.md#1-staging-isolation-env-data-ports)) — ห้ามแก้ค่าในตารางนี้เอง
+
+**ข้อยกเว้นแถว Internal (แก้ตามที่วัดได้จริง 2026-12-14):** runbook/compose ระบุ default `19100` แต่ `lsof` ขณะ staging รันชี้ว่า hub ที่ `18081` (process `paymux` xpay-thai-uat, PID 36558) ฟัง internal ที่ **`19101`** ส่วน `19100` เป็นอีก instance หนึ่ง (`xpay` PID 95988 คู่กับ hub `18080` — ไม่ใช่ตัวที่ตารางนี้อ้าง) แถว hub `18081` ในตารางจึงคู่กับ internal `19101`
+
+วิธีวัดซ้ำ (รันจาก root ของ repo — ใช้แทนกันไม่ได้ ต้องวัดตอน stack/process รันอยู่):
+
+```sh
+lsof -nP -iTCP -sTCP:LISTEN | grep -E 'paymux|xpay'   # หา process ที่ฟัง 18081 แล้วดูคู่ internal ของมัน
+curl -fsS http://127.0.0.1:19101/metrics >/dev/null; echo "exit=$?"   # ต้อง exit 0
+```
+
+ผลจริงวันที่วัด 2026-12-14:
+
+```
+paymux    36558 ... TCP 127.0.0.1:18081 (LISTEN)
+paymux    36558 ... TCP 127.0.0.1:19101 (LISTEN)
+xpay      95988 ... TCP 127.0.0.1:18080 (LISTEN)
+xpay      95988 ... TCP 127.0.0.1:19100 (LISTEN)
+curl -fsS http://127.0.0.1:19101/metrics  → exit=0 (HTTP 200, 8928 bytes)
+```
+
+หมายเหตุ: ค่า `19100` ใน `docs/OPERATIONS-RUNBOOK.md` ยังเป็นค่า default ของ compose (`XPAY_STAGING_INTERNAL_PORT` ใน `deploy/docker-compose.staging.yml`) — ถ้าค่า envใน `deploy/staging.env` (gitignored) หรือตัว process ถูกรีเทสแล้ว ให้วัดซ้ำด้วยคำสั่งด้านบนแล้วอัปเดตแถวนี้
 
 ### หลักฐาน health check (รันจริง วันที่รัน 2026-12-12)
 
