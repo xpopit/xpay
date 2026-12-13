@@ -2,6 +2,23 @@
 
 This is a measured snapshot from the comprehensive documentation work, not a claim that the repository meets its 100% target. The reports include production files that tests do not execute. Generated local HTML/profile artifacts are ignored by Git; rerun the commands below to inspect current results.
 
+## Rerun — 14 December 2026 (coverage-frontend-rerun)
+
+The frontend coverage gate was rerun while the machine was idle (load average 2.04/2.73/3.16 before the first run and 3.82/3.00/3.21 at the end of the second, versus the ~200+ load that previously crashed coverage workers). The suite completed both times and failed on thresholds, not on workers:
+
+```sh
+bun run --cwd frontend coverage:frontend   # exit 1
+```
+
+| Metric | Measured | Threshold (frontend/vitest.config.ts:20-24) |
+|---|---|---|
+| Statements | 90.67% | 100 |
+| Branches | 85.47% | 100 |
+| Functions | 89.65% | 100 |
+| Lines | 91.08% | 100 |
+
+Largest frontend gaps in this run: `components/ui/card.tsx`, `components/ui/separator.tsx`, `components/ui/textarea.tsx`, `dashboard/src/main.tsx`, and `home/src/main.tsx` at 0%; `components/ui/dropdown-menu.tsx` 40%; `dashboard/src/runtime.tsx` 68.3%; `dashboard/src/render.tsx` 79.65%. The thresholds were not lowered and no config was changed. Reaching 100% needs owner input: add tests for the uncovered files, or revise the target.
+
 ## Results
 
 | Suite | Measured result | Target |
