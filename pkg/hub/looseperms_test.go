@@ -13,7 +13,12 @@ import (
 func TestStartWarnsAboutReadableDatabaseFiles(t *testing.T) {
 	dir := t.TempDir()
 	for _, f := range []string{"paymux.db", "logs.db"} {
-		if err := os.WriteFile(filepath.Join(dir, f), nil, 0o644); err != nil {
+		file := filepath.Join(dir, f)
+		if err := os.WriteFile(file, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		// Set the fixture's exact mode regardless of the runner's umask.
+		if err := os.Chmod(file, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
