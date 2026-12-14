@@ -1,0 +1,16 @@
+[package]
+name = "promptpay-qr-rust"
+version = "0.1.0"
+edition = "2021"
+description = "PromptPay EMVCo QR generation (Thai national ID + phone) using promptpay-rs/promptparse with qrcode"
+license = "MIT"
+publish = false
+
+[dependencies]
+promptpay-rs = "0.5"
+qrcode = { version = "0.14", features = ["image"] }
+image = "0.25"
+quircs = "0.10"
+
+[dev-dependencies]
+promptparse = "2.0"
