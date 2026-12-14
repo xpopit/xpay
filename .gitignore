@@ -26,3 +26,20 @@ gst_billing.txt
 .superpowers/
 .re/
 .zcode/
+
+# Local scratch — kept on disk, never committed (2026-12-14 owner order)
+.goclaw/
+AGENTS_CORE.md
+AGENTS_TASK.md
+CAPABILITIES.md
+IDENTITY.md
+SOUL.md
+TOOLS.md
+USER.md
+WORKFLOW.md
+docs/UAT-GUIDE.html
+docs/UAT-GUIDE.pdf
+frontend/*.log
+qa-mfa/
+qa-src/
+ws/
