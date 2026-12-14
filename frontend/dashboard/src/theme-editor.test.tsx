@@ -197,3 +197,54 @@ test("the preview style is complete when it is appended (CSP)", async () => {
   expect(seen[0].nonce).toBe("n0nce");
   expect(seen[0].text).toContain("--primary:");
 });
+
+test("a container without a form is left alone", async () => {
+  handlers["/dashboard/appearance/themes/mine/edit"] = () =>
+    pageHtml("Edit mine", "<div data-theme-editor></div><p>Plain form</p>");
+  await mount("/dashboard/appearance/themes/mine/edit");
+  await screen.findByText("Plain form");
+  expect(preview()).toBe("");
+  expect(document.querySelector(".theme-contrast")).toBeNull();
+});
+
+test("a form without a submit button never gets disabled", async () => {
+  handlers["/dashboard/appearance/themes/mine/edit"] = () =>
+    pageHtml(
+      "Edit mine",
+      '<div data-theme-editor><form method="post" action="/dashboard/appearance/themes/mine"><input type="color" name="light_accent" value="#0d7d68"><input name="note" value="x"></form></div>',
+    );
+  await mount("/dashboard/appearance/themes/mine/edit");
+  await waitFor(() => expect(preview()).not.toBe(""));
+  expect(document.querySelector("button[type=submit]")).toBeNull();
+});
+
+test("a form without an accent colour has no preview to draw", async () => {
+  handlers["/dashboard/appearance/themes/mine/edit"] = () =>
+    pageHtml(
+      "Edit mine",
+      '<div data-theme-editor data-overrides="{}"><form method="post" action="/dashboard/appearance/themes/mine"><input type="color" name="light_background" value="#ffffff"><button type="submit">Save theme</button></form></div>',
+    );
+  await mount("/dashboard/appearance/themes/mine/edit");
+  await screen.findByRole("button", { name: "Save theme" });
+  expect(preview()).toBe("");
+  expect(document.querySelector(".theme-contrast")).toBeNull();
+});
+
+test("no overrides attribute is read as no overrides", async () => {
+  handlers["/dashboard/appearance/themes/mine/edit"] = () =>
+    pageHtml("Edit mine", editor().replace(/ data-overrides='[^']*'/, ""));
+  await mount("/dashboard/appearance/themes/mine/edit");
+  await waitFor(() => expect(preview()).toContain("--primary:#0d7d68"));
+});
+
+test("the preview starts in the mode the page is already in", async () => {
+  localStorage.setItem("xpay-theme", "dark");
+  await mount("/dashboard/appearance/themes/mine/edit");
+  await waitFor(() => expect(preview()).not.toBe(""));
+  expect(
+    screen.getByRole("button", { name: "Preview dark" }).getAttribute(
+      "aria-pressed",
+    ),
+  ).toBe("true");
+  localStorage.removeItem("xpay-theme");
+});

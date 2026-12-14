@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { isRecordPath } from "./peek";
+import { describe, expect, test, vi } from "vitest";
+import { guardPeek, isRecordPath, setPeekGuard } from "./peek";
 
 describe("isRecordPath", () => {
   test("record pages are /dashboard/<section>/<id>", () => {
@@ -150,4 +150,22 @@ describe("pane width", () => {
     expect(loadWidth(null)).toBe(420);
     expect(() => saveWidth(null, 500)).not.toThrow();
   });
+});
+
+test("the pane guard runs a switch itself or hands it to the open pane", () => {
+  const run = vi.fn();
+  // Nothing registered: the switch happens straight away.
+  guardPeek(run);
+  expect(run).toHaveBeenCalledTimes(1);
+
+  const guarded = vi.fn();
+  setPeekGuard(guarded);
+  guardPeek(run);
+  expect(guarded).toHaveBeenCalledTimes(1);
+  expect(guarded).toHaveBeenCalledWith(run);
+  expect(run).toHaveBeenCalledTimes(1);
+
+  setPeekGuard(null);
+  guardPeek(run);
+  expect(run).toHaveBeenCalledTimes(2);
 });

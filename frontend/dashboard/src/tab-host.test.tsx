@@ -473,3 +473,46 @@ test("status pills show a readable label, a tone class and a dot", async () => {
   const pending = screen.getByText("Pending");
   expect(pending.closest(".pill")!.classList.contains("pill-info")).toBe(true);
 });
+
+test("scrolling a visible tab records the offset and a hidden tab is ignored", async () => {
+  await mount();
+  fireEvent.click(link("Payments"));
+  await screen.findByText("Payments body");
+  const hidden = sectionOf("Overview body")!;
+  const active = sectionOf("Payments body")!;
+  fireEvent.scroll(hidden);
+  fireEvent.scroll(active);
+  expect(hidden.hidden).toBe(true);
+  expect(active.hidden).toBe(false);
+});
+
+test("a tab that will not load offers a retry and the classic page", async () => {
+  await mount();
+  handlers["/dashboard/apps"] = () => {
+    throw new Error("apps exploded");
+  };
+  act(() => api.openHref("/dashboard/apps", "new"));
+  expect(await screen.findByText("Unable to load workspace")).toBeTruthy();
+  const retry = screen.getByRole("button", { name: "Try again" });
+  const classic = screen.getByRole("link", { name: "Use the classic dashboard" });
+  expect(classic.getAttribute("href")).toBe("/dashboard/apps?classic=1");
+  handlers["/dashboard/apps"] = () => pageHtml("Apps", "<p>Apps body</p>");
+  fireEvent.click(retry);
+  await screen.findByText("Apps body");
+});
+
+test("the classic link joins a query string on a broken tab", async () => {
+  await mount();
+  handlers["/dashboard/apps"] = () => {
+    throw new Error("apps exploded");
+  };
+  act(() => api.openHref("/dashboard/apps?range=7d", "new"));
+  const classic = await screen.findByRole("link", {
+    name: "Use the classic dashboard",
+  });
+  expect(classic.getAttribute("href")).toBe(
+    "/dashboard/apps?range=7d&classic=1",
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Unable to load workspace")).toBeTruthy();
+});

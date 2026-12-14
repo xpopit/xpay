@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { ViewNode } from "./adapter";
 import { formatDateText, formatMoneyText, polishNodes } from "./polish";
 
@@ -132,5 +132,86 @@ describe("polishNodes", () => {
     ]);
     const [out] = polishNodes([dl]);
     expect(out.children[1].children[0].attrs.class).toBe("money");
+  });
+});
+
+describe("defensive branches", () => {
+  const bare: ViewNode = { tag: "#text", attrs: {}, children: [] };
+
+  test("a currency the platform cannot format is left as it is", () => {
+    const spy = vi.spyOn(Intl, "NumberFormat").mockImplementation((() => {
+      throw new RangeError("unsupported currency");
+    }) as unknown as typeof Intl.NumberFormat);
+    try {
+      expect(formatMoneyText("2750.00 INR")).toBeNull();
+      expect(formatMoneyText("2750.00 USD")).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("a value cell whose only child carries no text is left alone", () => {
+    const out = polishNodes([el("td", [bare])]);
+    expect(out[0]).toEqual(el("td", [bare]));
+  });
+
+  test("a status cell whose only child carries no text is left alone", () => {
+    const t = el("table", [
+      el("thead", [el("tr", [el("th", [text("Status")])])]),
+      el("tbody", [el("tr", [el("td", [bare])])]),
+    ]);
+    const out = polishNodes([t])[0];
+    const cell = out.children[1].children[0].children[0];
+    expect(cell.children).toEqual([bare]);
+  });
+
+  test("a one-column table never collapses into an empty row", () => {
+    const t = el("table", [
+      el("thead", [el("tr", [el("th", [text("Id")])])]),
+      el("tbody", [
+        el("tr", [el("td", [text("pay_1")])]),
+      ]),
+    ]);
+    const out = polishNodes([t])[0];
+    expect(out.children[1].children[0].attrs.class).toBeUndefined();
+  });
+
+  test("a spanning cell marks the empty row by colspan or by its class", () => {
+    const heads = ["Id", "Amount"];
+    const byColspan = el("table", [
+      el("thead", [el("tr", heads.map((h) => el("th", [text(h)])))]),
+      el("tbody", [
+        el("tr", [el("td", [text("No payments yet.")], { colspan: "2" })]),
+      ]),
+    ]);
+    const byClass = el("table", [
+      el("thead", [el("tr", heads.map((h) => el("th", [text(h)])))]),
+      el("tbody", [
+        el("tr", [el("td", [text("No payments yet.")], { class: "muted" })]),
+      ]),
+    ]);
+    const plain = el("table", [
+      el("thead", [el("tr", heads.map((h) => el("th", [text(h)])))]),
+      el("tbody", [el("tr", [el("td", [text("pay_1")])])]),
+    ]);
+    expect(polishNodes([byColspan])[0].children[1].children[0].attrs.class).toBe(
+      "empty-row",
+    );
+    expect(polishNodes([byClass])[0].children[1].children[0].attrs.class).toBe(
+      "empty-row",
+    );
+    expect(polishNodes([plain])[0].children[1].children[0].attrs.class).toBe(
+      undefined,
+    );
+  });
+
+  test("a row keeps children that are not cells", () => {
+    const t = el("table", [
+      el("thead", [el("tr", [el("th", [text("Id")])])]),
+      el("tbody", [el("tr", [text(" "), el("td", [text("pay_1")])])]),
+    ]);
+    const out = polishNodes([t])[0];
+    const row = out.children[1].children[0];
+    expect(row.children[0]).toEqual(text(" "));
   });
 });

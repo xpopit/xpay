@@ -205,3 +205,80 @@ test("free text is never an empty list", async () => {
   // intents always offer a search, so the list is never empty for free text
   expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
 });
+
+const bareHeader = (header: string) =>
+  `<html><head><title>Overview - xPay</title></head><body><div id="xpay-server-page"><header class="dash-head"><span class="muted">u@example.com (admin)</span>${header}</header><nav class="dash-nav"><a href="/dashboard/overview" aria-current="page">Overview</a></nav><section class="dash-main"><h1>Overview</h1><p>Body</p></section></div></body></html>`;
+
+test("a mode form without labels, action or values still switches mode", async () => {
+  handlers["/dashboard/overview"] = () =>
+    bareHeader(
+      '<form class="modeform"><input type="hidden" name="csrf"><button name="mode"></button></form>',
+    );
+  await mount();
+  key({ code: "KeyK", key: "k", ctrlKey: true });
+  const field = await box();
+  expect(optionNames().some((n) => n.startsWith("Switch to"))).toBe(true);
+
+  fireEvent.input(field, { target: { value: "Switch" } });
+  await waitFor(() =>
+    expect(optionNames().some((n) => n.startsWith("Switch to"))).toBe(true),
+  );
+  key({ code: "Enter", key: "Enter", target: field });
+  await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+});
+
+test("a mode form whose button is not named offers no mode action", async () => {
+  handlers["/dashboard/overview"] = () =>
+    bareHeader(
+      '<form class="modeform" method="post" action="/dashboard/mode"><button>Switch</button></form>',
+    );
+  await mount();
+  key({ code: "KeyK", key: "k", ctrlKey: true });
+  await box();
+  expect(optionNames().some((n) => n.startsWith("Switch to"))).toBe(false);
+});
+
+test("a page with no mode form offers no mode action", async () => {
+  handlers["/dashboard/overview"] = () => bareHeader("");
+  await mount();
+  key({ code: "KeyK", key: "k", ctrlKey: true });
+  await box();
+  expect(optionNames().some((n) => n.startsWith("Switch to"))).toBe(false);
+  expect(optionNames().some((n) => n === "Toggle theme")).toBe(true);
+});
+
+test("pointing at an option moves the selection", async () => {
+  await mount();
+  key({ code: "KeyK", key: "k", ctrlKey: true });
+  await box();
+  const options = screen.getAllByRole("option");
+  expect(options.length).toBeGreaterThan(1);
+  fireEvent.mouseMove(options[options.length - 1]);
+  expect(
+    options[options.length - 1].getAttribute("aria-selected"),
+  ).toBe("true");
+});
+
+test("a running action works even when storage is blocked", async () => {
+  await mount();
+  key({ code: "KeyK", key: "k", ctrlKey: true });
+  const field = await box();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() {
+      throw new Error("storage blocked");
+    },
+  });
+  fireEvent.input(field, { target: { value: "Toggle theme" } });
+  await waitFor(() =>
+    expect(optionNames().some((n) => n === "Toggle theme")).toBe(true),
+  );
+  key({ code: "Enter", key: "Enter", target: field });
+  await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  const descriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+  if (descriptor) delete (globalThis as unknown as Record<string, unknown>).localStorage;
+});

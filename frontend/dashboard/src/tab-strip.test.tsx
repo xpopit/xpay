@@ -7,7 +7,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { api, link, mount, resetHost, tabByHref } from "./host.test.helpers";
+import { TabStrip } from "./tab-strip";
+import {
+  api,
+  link,
+  mount,
+  pageHtml,
+  resetHost,
+  tabByHref,
+} from "./host.test.helpers";
 
 beforeEach(resetHost);
 afterEach(() => {
@@ -256,4 +264,172 @@ test("a click without movement does not drag", async () => {
     "/dashboard/payments",
     "/dashboard/apps",
   ]);
+});
+
+test("a drag past the last tab lands on the end of the strip", async () => {
+  await threeTabs();
+  const tabs = screen.getAllByRole("tab");
+  tabs.forEach((el, i) =>
+    vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
+      left: i * 100,
+      right: i * 100 + 100,
+      width: 100,
+      top: 0,
+      bottom: 34,
+      height: 34,
+      x: i * 100,
+      y: 0,
+      toJSON() {},
+    }),
+  );
+  fireEvent.pointerDown(tabs[1], { clientX: 150, button: 0, pointerId: 2 });
+  fireEvent.pointerMove(window, { clientX: 300, pointerId: 2 });
+  fireEvent.pointerMove(window, { clientX: 310, pointerId: 2 });
+  fireEvent.pointerUp(window, { clientX: 9999, pointerId: 2 });
+  await waitFor(() =>
+    expect(hrefs()).toEqual([
+      "/dashboard/overview",
+      "/dashboard/apps",
+      "/dashboard/payments",
+    ]),
+  );
+});
+
+test("a middle press and a middle click on a tab close it", async () => {
+  await threeTabs();
+  const target = tab("Payments");
+  fireEvent.mouseDown(target, { button: 1 });
+  fireEvent(
+    target,
+    new MouseEvent("auxclick", { bubbles: true, button: 0, cancelable: true }),
+  );
+  expect(hrefs()).toHaveLength(3);
+  fireEvent(
+    target,
+    new MouseEvent("auxclick", { bubbles: true, button: 1, cancelable: true }),
+  );
+  await waitFor(() => expect(hrefs()).toHaveLength(2));
+});
+
+test("the tab menu opens from its anchor and closes again", async () => {
+  await threeTabs();
+  const anchor = document.querySelector(".tab-anchor")!;
+  fireEvent.pointerDown(anchor, { button: 0, pointerId: 9 });
+  fireEvent.click(anchor, { detail: 1 });
+  expect(await screen.findByRole("menu")).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+});
+
+test("arrow keys walk the strip and ignore other keys", async () => {
+  await threeTabs();
+  const tabs = screen.getAllByRole("tab");
+  // threeTabs leaves Apps active; an unrelated key must not move the selection.
+  tabs[0].focus();
+  fireEvent.keyDown(tabs[0], { key: "a", code: "KeyA" });
+  expect(tabs[2].getAttribute("aria-selected")).toBe("true");
+
+  fireEvent.keyDown(tabs[0], { key: "ArrowRight", code: "ArrowRight" });
+  expect(tabs[1].getAttribute("aria-selected")).toBe("true");
+
+  // A focused close button is not a tab, so the arrow keys leave it alone.
+  const closers = screen.getAllByRole("button", { name: /^Close / });
+  expect(closers.length).toBeGreaterThan(0);
+  closers[0].focus();
+  fireEvent.keyDown(closers[0], { key: "ArrowLeft", code: "ArrowLeft" });
+  expect(tabs[1].getAttribute("aria-selected")).toBe("true");
+});
+
+test("a pointer that is not the left button never starts a drag", async () => {
+  await threeTabs();
+  const target = tab("Payments");
+  fireEvent.pointerDown(target, { button: 2, clientX: 10, pointerId: 3 });
+  fireEvent.pointerUp(window, { clientX: 900, pointerId: 3 });
+  expect(hrefs()).toEqual([
+    "/dashboard/overview",
+    "/dashboard/payments",
+    "/dashboard/apps",
+  ]);
+});
+
+test("the compact sheet can be closed from a tab row", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("639"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }));
+  await mount();
+  act(() => api.openHref("/dashboard/payments", "new"));
+  await screen.findByText("Payments body");
+  fireEvent.click(screen.getByRole("button", { name: "2 open" }));
+  const sheet = await screen.findByRole("dialog");
+  fireEvent.click(within(sheet).getByRole("button", { name: "Close Payments" }));
+  await waitFor(() => expect(api.state.tabs).toHaveLength(1));
+  expect(within(sheet).queryByRole("button", { name: "Payments" })).toBeNull();
+});
+
+test("the strip survives a platform without matchMedia", async () => {
+  vi.stubGlobal("matchMedia", undefined);
+  await mount();
+  expect(screen.getByRole("tablist")).toBeTruthy();
+});
+
+test("close others keeps the chosen tab and drops the rest", async () => {
+  await threeTabs();
+  fireEvent.contextMenu(tab("Overview"));
+  const menu = await screen.findByRole("menu");
+  fireEvent.click(within(menu).getByRole("menuitem", { name: "Close others" }));
+  await waitFor(() =>
+    expect(hrefs()).toEqual(["/dashboard/overview"]),
+  );
+});
+
+test("server rendering the strip answers the server snapshot", async () => {
+  const { renderToString } = await import("react-dom/server");
+  const { parseDashboard } = await import("./adapter");
+  const { RuntimeProvider } = await import("./runtime");
+  const { TabsContext } = await import("./tabs-context");
+  const { QueryClient, QueryClientProvider } = await import(
+    "@tanstack/react-query"
+  );
+  const {
+    createMemoryHistory,
+    createRootRoute,
+    createRouter,
+    RouterProvider,
+  } = await import("@tanstack/react-router");
+  await mount();
+  const doc = new DOMParser().parseFromString(
+    pageHtml("Payments", "<p>Body</p>"),
+    "text/html",
+  );
+  const page = parseDashboard(doc as unknown as Document, "/dashboard/payments");
+  const apiLike = {
+    ...api,
+    state: { tabs: api.state.tabs, activeId: api.state.activeId, closed: [] },
+  };
+  const root = createRootRoute({
+    component: () => (
+      <TabsContext.Provider value={apiLike as typeof api}>
+        <RuntimeProvider page={page}>
+          <TabStrip iconFor={() => () => null} />
+        </RuntimeProvider>
+      </TabsContext.Provider>
+    ),
+  });
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ["/dashboard/payments"] }),
+  });
+  await router.load();
+  const client = new QueryClient();
+  const html = renderToString(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  expect(html).toContain("tablist");
 });

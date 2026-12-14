@@ -249,3 +249,96 @@ describe("overflowEdges", () => {
     expect(overflowEdges(299.5, 600, 300)).toEqual({ start: true, end: false });
   });
 });
+
+describe("defensive branches", () => {
+  const bare: ViewNode = { tag: "#text", attrs: {}, children: [] };
+
+  test("a blank child that carries no text is dropped from the list", () => {
+    const r = extractToolbar([bare, h1("Payments")])!;
+    expect(r.toolbar.title.map(textOf).join("")).toContain("Payments");
+    expect(r.rest).toEqual([]);
+  });
+
+  test("a back link with no href still leads the title", () => {
+    const r = extractToolbar([
+      el("p", {}, el("a", {}, "← Payments")),
+      h1("pay_1"),
+    ])!;
+    expect(r.toolbar.back).toEqual({ href: "", label: "Payments" });
+  });
+
+  test("a filter form without a method attribute is still a GET form", () => {
+    const form = el(
+      "form",
+      { class: "filters" },
+      el(
+        "select",
+        { name: "status" },
+        el("option", { value: "" }, "Any status"),
+        el("option", { selected: "" }, "succeeded"),
+      ),
+    );
+    const r = extractToolbar([h1("Payments"), form])!;
+    expect(r.toolbar.statuses?.options).toEqual([
+      { value: "", label: "All", selected: false },
+      { value: "succeeded", label: "succeeded", selected: true },
+    ]);
+    const hidden = r.rest[0].children.find(
+      (c) => c.tag === "input" && c.attrs.name === "status",
+    );
+    expect(hidden?.attrs.value).toBe("succeeded");
+  });
+
+  test("a title ending in a text child without content keeps its place", () => {
+    const r = extractToolbar([h1("Payments", bare)])!;
+    expect(r.toolbar.title.map(textOf).join("")).toContain("Payments");
+  });
+
+  test("actions may come from buttons inside the overview nav", () => {
+    const save = el("button", {}, "Save");
+    const nav = el("nav", { class: "overview-actions" }, save);
+    const r = extractToolbar([h1("Overview"), nav, el("section", {})])!;
+    expect(r.toolbar.actions).toEqual([save]);
+  });
+
+  test("tag chips alone still clear the form's tag select", () => {
+    const form = el(
+      "form",
+      { class: "filters", method: "get" },
+      el(
+        "select",
+        { name: "tag" },
+        el("option", { value: "" }, "Any tag"),
+        el("option", { value: "fraud" }, "Fraud"),
+      ),
+    );
+    const r = extractToolbar([h1("Payments"), form])!;
+    expect(r.toolbar.statuses).toBeNull();
+    expect(r.toolbar.tags?.options).toEqual([
+      { value: "fraud", label: "Fraud", selected: false },
+    ]);
+    const selects = (n: ViewNode): ViewNode[] =>
+      (n.tag === "select" ? [n] : []).concat(n.children.flatMap(selects));
+    expect(selects(r.rest[0])).toEqual([]);
+  });
+});
+
+describe("title trimming", () => {
+  test("leading blank text before the title is dropped", () => {
+    const r = extractToolbar([
+      el(
+        "h1",
+        {},
+        t(" "),
+        el("span", { class: "status status-paid" }, "paid"),
+      ),
+    ])!;
+    expect(r.toolbar.title.map(textOf).join("")).toBe("paid");
+    expect(r.toolbar.title[0].tag).toBe("span");
+  });
+
+  test("a title that is only whitespace leaves no title at all", () => {
+    const r = extractToolbar([el("h1", {}, t(" "))]);
+    expect(r?.toolbar.title).toEqual([]);
+  });
+});

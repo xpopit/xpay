@@ -117,3 +117,26 @@ test("row keys are ignored while typing and for hidden tabs", async () => {
   key("KeyJ");
   expect(document.querySelector("[data-nav-row]")).toBeNull();
 });
+
+test("a table whose only links have no href keeps the focus still", async () => {
+  handlers["/dashboard/payments"] = () =>
+    pageHtml(
+      "Payments",
+      '<table id="t"><thead><tr><th><a href="/dashboard/payments">Payment</a></th></tr></thead></table>',
+    );
+  await mount("/dashboard/payments");
+  const before = document.activeElement;
+  key("KeyJ");
+  expect(document.activeElement).toBe(before);
+  expect(document.querySelector("[data-nav-row]")).toBeNull();
+});
+
+test("Enter on a focused row link is left to the browser", async () => {
+  await payments();
+  const link = document.querySelector<HTMLAnchorElement>(
+    'table[data-nav] tbody tr a[href]',
+  )!;
+  link.focus();
+  key("Enter", { key: "Enter" }, link);
+  expect(document.querySelector("[data-nav-row]")).toBeNull();
+});

@@ -168,3 +168,14 @@ it("ends the reading sequence without inventing another guide", async () => {
   expect(pagination.textContent).toContain("Previous");
   expect(pagination.textContent).not.toContain("Next");
 });
+
+it("counts a single search hit as one guide", async () => {
+  render(<Documentation />);
+  await settle();
+  const search = screen.getByRole("searchbox", {
+    name: "Search documentation",
+  });
+  fireEvent.change(search, { target: { value: "promptpay" } });
+  await settle();
+  expect(screen.getByRole("status").textContent).toContain("1 guide");
+});

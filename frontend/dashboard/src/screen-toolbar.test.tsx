@@ -172,3 +172,16 @@ test("a plain link right after the title becomes a secondary toolbar action", as
     }),
   ).toHaveLength(1);
 });
+
+test("tag chips alone start empty and a chosen chip clears its filter", async () => {
+  const tagged =
+    '<h1>Payments</h1><form class="filters" method="get" action="/dashboard/payments"><select name="tag" aria-label="Tag"><option value="fraud" selected>Fraud</option><option value="risk_blocked">Blocked before charge</option></select><input type="search" name="q" aria-label="Search"></form><p>List body</p>';
+  handlers["/dashboard/payments"] = () => pageHtml("Payments", tagged);
+  const router = await mount("/dashboard/payments?tag=fraud");
+  const group = () => screen.getByRole("group", { name: "Filters" });
+  expect(within(group()).queryByRole("button", { name: "All" })).toBeNull();
+  const fraud = within(group()).getByRole("button", { name: "Fraud" });
+  expect(fraud.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(fraud);
+  await waitFor(() => expect(router.state.location.searchStr).toBe(""));
+});

@@ -3,10 +3,19 @@ import {
   act,
   cleanup,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { PeekFrame } from "./peek-pane";
 import {
   api,
   calls,
@@ -379,4 +388,271 @@ test("opening and moving the pane never refetches or redraws the list", async ()
   );
   expect(calls["/dashboard/payments"]).toBe(fetched);
   expect(sectionOf("List body")).toBe(list); // the same DOM, not a remount
+});
+
+test("a title span without a class is not mistaken for a pill", async () => {
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml(
+      "pay_1",
+      '<h1>pay_1 <span>memo</span> <span class="status status-paid">paid</span></h1><p>about</p>',
+    );
+  await onList();
+  fireEvent.click(rowLink("pay_1"));
+  const p = await screen.findByRole("complementary", { name: "Record preview" });
+  expect(await within(p).findByText("memo")).toBeTruthy();
+  expect(await within(p).findByText("Paid")).toBeTruthy();
+});
+
+test("a record without a heading keeps the pane usable", async () => {
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml("pay_1", "<p>No heading at all</p>");
+  await onList();
+  fireEvent.click(rowLink("pay_1"));
+  const p = await screen.findByRole("complementary", { name: "Record preview" });
+  expect(await within(p).findByText("No heading at all")).toBeTruthy();
+  expect(within(p).getByRole("heading", { level: 2 }).textContent).toBe(
+    "pay_1",
+  );
+});
+
+test("a record that will not load offers a retry", async () => {
+  handlers["/dashboard/payments/pay_1"] = () => {
+    throw new Error("record exploded");
+  };
+  await onList();
+  fireEvent.click(rowLink("pay_1"));
+  const p = await screen.findByRole("complementary", { name: "Record preview" });
+  expect(await within(p).findByText("Unable to load this record.")).toBeTruthy();
+  const retry = within(p).getByRole("button", { name: "Try again" });
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml("pay_1", "<p>Recovered</p>");
+  fireEvent.click(retry);
+  await within(p).findByText("Recovered");
+});
+
+test("the resizer moves with the arrow keys and ignores other keys", async () => {
+  const router = await onList();
+  fireEvent.click(rowLink("pay_1"));
+  await screen.findByRole("complementary", { name: "Record preview" });
+  const resizer = screen.getByRole("separator", { name: "Resize preview" });
+  const start = Number(resizer.getAttribute("aria-valuenow"));
+
+  fireEvent.keyDown(resizer, { key: "a", code: "KeyA" });
+  expect(
+    Number(screen.getByRole("separator", { name: "Resize preview" }).getAttribute("aria-valuenow")),
+  ).toBe(start);
+
+  fireEvent.keyDown(resizer, { key: "ArrowRight", code: "ArrowRight" });
+  const narrower = Number(
+    screen.getByRole("separator", { name: "Resize preview" }).getAttribute("aria-valuenow"),
+  );
+  expect(narrower).toBeLessThan(start);
+
+  fireEvent.keyDown(resizer, { key: "ArrowLeft", code: "ArrowLeft" });
+  expect(
+    Number(screen.getByRole("separator", { name: "Resize preview" }).getAttribute("aria-valuenow")),
+  ).toBe(start);
+  expect(search(router).peek).toBe("pay_1");
+});
+
+test("the resizer drags with the pointer", async () => {
+  await onList();
+  fireEvent.click(rowLink("pay_1"));
+  await screen.findByRole("complementary", { name: "Record preview" });
+  const resizer = screen.getByRole("separator", { name: "Resize preview" });
+  const start = Number(resizer.getAttribute("aria-valuenow"));
+
+  // A move with no button held is not a drag.
+  fireEvent.pointerMove(resizer, { clientX: 500, pointerId: 7 });
+  expect(
+    Number(screen.getByRole("separator", { name: "Resize preview" }).getAttribute("aria-valuenow")),
+  ).toBe(start);
+
+  fireEvent.pointerDown(resizer, { clientX: 900, pointerId: 7 });
+  fireEvent.pointerMove(resizer, { clientX: 820, pointerId: 7 });
+  const dragged = Number(
+    screen.getByRole("separator", { name: "Resize preview" }).getAttribute("aria-valuenow"),
+  );
+  expect(dragged).toBeGreaterThan(start);
+  fireEvent.pointerUp(resizer, { pointerId: 7 });
+  fireEvent.pointerMove(resizer, { clientX: 700, pointerId: 8 });
+  expect(
+    Number(screen.getByRole("separator", { name: "Resize preview" }).getAttribute("aria-valuenow")),
+  ).toBe(dragged);
+});
+
+test("Escape is left to a dialog that already owns the keyboard", async () => {
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml(
+      "pay_1",
+      '<h1>pay_1</h1><div role="dialog" aria-label="Inner"><button>Act</button></div><p>about</p>',
+    );
+  await onList();
+  fireEvent.click(rowLink("pay_1"));
+  await screen.findByRole("complementary", { name: "Record preview" });
+  const inner = await screen.findByRole("dialog", { name: "Inner" });
+  fireEvent.keyDown(inner, { key: "Escape", code: "Escape" });
+  expect(
+    screen.queryByRole("complementary", { name: "Record preview" }),
+  ).not.toBeNull();
+  // Without a dialog under the key the pane still closes.
+  fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+  await waitFor(() => expect(pane()).toBeNull());
+});
+
+test("closing the discard prompt keeps the pane open", async () => {
+  await dirtyPane();
+  fireEvent.click(
+    within(pane()!).getByRole("button", { name: "Close preview" }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Discard unsaved changes?",
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Discard unsaved changes?" }),
+    ).toBeNull(),
+  );
+  expect(
+    screen.queryByRole("complementary", { name: "Record preview" }),
+  ).not.toBeNull();
+});
+
+test("Enter on a link in the pane is left to the browser", async () => {
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml(
+      "pay_1",
+      '<h1>pay_1</h1><p><a href="/dashboard/payments">Back to the list</a></p>',
+    );
+  await onList();
+  fireEvent.click(rowLink("pay_1"));
+  const p = await screen.findByRole("complementary", {
+    name: "Record preview",
+  });
+  const link = await within(p).findByRole("link");
+  link.focus();
+  fireEvent.keyDown(link, { key: "Enter", code: "Enter" });
+  expect(
+    screen.queryByRole("complementary", { name: "Record preview" }),
+  ).not.toBeNull();
+});
+
+test("Enter on a row with no record link is ignored", async () => {
+  handlers["/dashboard/payments"] = () =>
+    pageHtml(
+      "Payments",
+      `<h1>Payments</h1>
+       <table><thead><tr><th>App</th></tr></thead><tbody>
+       <tr><td><a href="/dashboard/apps">demo</a></td></tr>
+       </tbody></table>
+       <table><tbody><tr><td><a href="/dashboard/payments/pay_1">pay_1</a></td></tr></tbody></table>
+       <p>List body</p>`,
+    );
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml("pay_1", "<h1>pay_1</h1><p>about</p>");
+  const router = await mount("/dashboard/payments?peek=pay_1");
+  await screen.findByRole("complementary", { name: "Record preview" });
+  const appsLink = screen.getByRole("link", { name: "demo" });
+  const row = appsLink.closest("tr")!;
+  row.setAttribute("data-nav-row", "");
+  row.tabIndex = -1;
+  row.focus();
+  fireEvent.keyDown(row, { key: "Enter", code: "Enter" });
+  expect(search(router).peek).toBe("pay_1");
+});
+
+test("saving in the pane leaves the list on its own page", async () => {
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml(
+      "pay_1",
+      `<h1>pay_1</h1><form method="post" action="/dashboard/payments/pay_1/note"><input type="hidden" name="csrf" value="t"><input name="note" aria-label="Note" value=""><button type="submit">Save</button></form>`,
+    );
+  const router = await onList();
+  fireEvent.click(rowLink("pay_1"));
+  const p = await screen.findByRole("complementary", {
+    name: "Record preview",
+  });
+  fireEvent.input(await within(p).findByLabelText("Note"), {
+    target: { value: "draft" },
+  });
+  const before = router.state.location.pathname + router.state.location.searchStr;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      redirected: false,
+      url: "http://localhost:18080/dashboard/payments/pay_1/note",
+      headers: { get: () => "text/html; charset=utf-8" },
+      text: async () =>
+        pageHtml("pay_1", '<h1>pay_1</h1><p>Saved in the pane</p>'),
+    })),
+  );
+  fireEvent.click(within(p).getByRole("button", { name: "Save" }));
+  await within(p).findByText("Saved in the pane");
+  expect(
+    router.state.location.pathname + router.state.location.searchStr,
+  ).toBe(before);
+});
+
+test("open in tab with no workspace tab list gives up quietly", async () => {
+  handlers["/dashboard/payments/pay_1"] = () =>
+    pageHtml("pay_1", "<h1>pay_1</h1><p>about</p>");
+  const root = createRootRoute({
+    component: () => (
+      <PeekFrame active>
+        <p>List body</p>
+      </PeekFrame>
+    ),
+  });
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({
+      initialEntries: ["/dashboard/payments?peek=pay_1"],
+    }),
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 0, gcTime: 0 } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  const p = await screen.findByRole("complementary", {
+    name: "Record preview",
+  });
+  fireEvent.click(within(p).getByRole("button", { name: "Open in tab" }));
+  expect(
+    await screen.findByRole("complementary", { name: "Record preview" }),
+  ).toBeTruthy();
+  expect(screen.getByText("List body")).toBeTruthy();
+});
+
+test("server rendering the pane answers the server snapshot", async () => {
+  const { renderToString } = await import("react-dom/server");
+  const root = createRootRoute({
+    component: () => (
+      <PeekFrame active={false}>
+        <p>List body</p>
+      </PeekFrame>
+    ),
+  });
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({
+      initialEntries: ["/dashboard/payments"],
+    }),
+  });
+  await router.load();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const html = renderToString(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  expect(html).toContain("List body");
 });

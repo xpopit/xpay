@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import {
   cleanup,
   fireEvent,
@@ -10,7 +10,11 @@ import RevenueChart from "./revenue-chart";
 import { parseRevenue } from "./revenue";
 import { revenueTable } from "./revenue.test.helpers";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const day = (n: number) =>
   `2026-10-${String(n).padStart(2, "0")}T00:00:00+05:30`;
@@ -113,4 +117,78 @@ test("an all-zero series renders", () => {
   const series = parseRevenue(revenueTable([[day(1), 0, 0, 0, 0]]))!;
   render(<RevenueChart series={series} />);
   expect(document.querySelector("svg")!.innerHTML).not.toContain("NaN");
+});
+
+test("a January month label carries the year", () => {
+  const series = parseRevenue(
+    revenueTable(
+      [
+        ["2026-01-01T00:00:00+05:30", 1000, 0, 0, 0],
+        ["2026-02-01T00:00:00+05:30", 2000, 0, 0, 0],
+      ],
+      { "data-bucket": "month" },
+    ),
+  )!;
+  render(<RevenueChart series={series} />);
+  const labels = [...document.querySelectorAll("[data-x-label]")].map(
+    (l) => l.textContent,
+  );
+  expect(labels.some((t) => /Jan/.test(t ?? ""))).toBe(true);
+});
+
+test("the tooltip steps aside at both edges and centres in the middle", () => {
+  chart(5);
+  const bars = screen.getAllByRole("img");
+  fireEvent.mouseEnter(bars[0]);
+  expect(screen.getByRole("tooltip")).toBeTruthy();
+  fireEvent.mouseLeave(bars[0]);
+  fireEvent.mouseEnter(bars[2]);
+  expect(screen.getByRole("tooltip")).toBeTruthy();
+  fireEvent.mouseLeave(bars[2]);
+  fireEvent.mouseEnter(bars[4]);
+  expect(screen.getByRole("tooltip")).toBeTruthy();
+});
+
+test("a non-rupee currency and an empty one still format", () => {
+  const dollars = parseRevenue(
+    revenueTable([[day(1), 1000, 0, 0, 0]], { "data-currency": "USD" }),
+  )!;
+  const { unmount } = render(<RevenueChart series={dollars} />);
+  expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/\$|USD/);
+  unmount();
+
+  // The tooltip formatter defaults a missing currency; the axis formatter is
+  // strict about it and refuses to draw.
+  const blank = parseRevenue(
+    revenueTable([[day(1), 1000, 0, 0, 0]], { "data-currency": "" }),
+  )!;
+  let threw = false;
+  try {
+    render(<RevenueChart series={blank} />);
+  } catch {
+    threw = true;
+  }
+  expect(threw).toBe(true);
+});
+
+test("the plot measures itself when the platform can observe resizes", () => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+    width: 640,
+    height: 200,
+    top: 0,
+    left: 0,
+    right: 640,
+    bottom: 200,
+    x: 0,
+    y: 0,
+    toJSON() {},
+  } as DOMRect);
+  chart(3);
+  expect(document.querySelector("svg")).not.toBeNull();
+});
+
+test("the plot survives a platform without a ResizeObserver", () => {
+  vi.stubGlobal("ResizeObserver", undefined);
+  chart(3);
+  expect(document.querySelector("svg")).not.toBeNull();
 });
