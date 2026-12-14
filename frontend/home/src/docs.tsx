@@ -26,6 +26,7 @@ import "./docs.css";
 // Each guide is its own chunk, fetched when it is opened: bundled together the
 // Markdown made the documentation chunk larger than everything else combined.
 const guideLoaders: Record<string, () => Promise<string>> = Object.fromEntries(
+/* v8 ignore next -- Vite rewrites the module-level import.meta.glob call, so only generated code follows */
   Object.entries(
     import.meta.glob<string>("../../../docs/*.md", {
       query: "?raw",

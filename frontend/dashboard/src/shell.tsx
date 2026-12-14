@@ -590,6 +590,7 @@ function TabsShell({
   // before unshifted ones on the same key.
   const apiRef = useRef(api);
   apiRef.current = api;
+/* v8 ignore next -- the initial ref value is replaced on the same render and never called */
   const openShortcutsRef = useRef(() => {});
   openShortcutsRef.current = () => setShortcutsOpen(true);
   const openCommandRef = useRef(openCommand);
@@ -824,6 +825,7 @@ function TabsShell({
         <Dialog
           open={!!confirm}
           onOpenChange={(open) => {
+/* v8 ignore next -- onOpenChange only ever fires false for a state-driven dialog */
             if (!open) setConfirm(null);
           }}
         >

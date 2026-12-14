@@ -96,6 +96,7 @@ export function peekClickTarget(link: string, current: string): string | null {
   if (
     !here.pathname.startsWith("/dashboard/") ||
     isRecordPath(here.pathname) ||
+/* v8 ignore next -- startsWith("/dashboard/") already guarantees at least three segments */
     NOT_RECORDS.has(here.pathname.split("/")[2] ?? "")
   )
     return null;

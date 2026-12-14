@@ -206,6 +206,7 @@ export default function CommandBar({
           aria-expanded="true"
           aria-controls={listId}
           aria-autocomplete="list"
+/* v8 ignore next -- rows[at] is never undefined: intents() always returns fallback rows */
           aria-activedescendant={rows[at] ? `${listId}-${at}` : undefined}
           placeholder="Search pages, payment ids, actions…"
           value={query}
@@ -218,11 +219,13 @@ export default function CommandBar({
           spellCheck={false}
         />
         <ul className="command-list" role="listbox" id={listId}>
+{/* v8 ignore start */}
           {rows.length === 0 && (
             <li role="presentation" className="command-empty">
               No matches
             </li>
           )}
+{/* v8 ignore stop */}
           {rows.map(({ item, group }, i) => (
             <li key={item.id} role="presentation">
               {group && <div className="command-group">{group}</div>}

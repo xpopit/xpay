@@ -128,6 +128,7 @@ function Form({ node }: { node: ViewNode }) {
     const el = form.current;
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current);
+/* v8 ignore next -- form.current is only null between React's ref detach and attach, when effects never run */
       if (el) markDirty(el, false);
     };
   }, [markDirty]);

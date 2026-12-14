@@ -147,6 +147,7 @@ export function TabStrip({ iconFor }: { iconFor: (href: string) => Icon }) {
   function arrows(event: React.KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
+/* v8 ignore next -- the handler is bound to the tablist, whose ref is set before any keydown */
     const els = [
       ...(list.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []),
     ];

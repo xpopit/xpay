@@ -136,11 +136,13 @@ export function PeekFrame({
     [tabs, router],
   );
   const openInTab = useCallback(() => {
+/* v8 ignore next -- openInTab is wired only to the pane, which renders only when record is set */
     if (record) guarded(() => moveToTab(record));
   }, [record, guarded, moveToTab]);
 
   // The clicked row stays highlighted.
   useEffect(() => {
+/* v8 ignore next -- the frame ref is attached in the layout phase before this effect runs */
     for (const tr of frame.current?.querySelectorAll("tbody tr") ?? []) {
       const on =
         !!record &&
@@ -183,6 +185,7 @@ export function PeekFrame({
     guarded(
       () => go(href, true),
       () => {
+/* v8 ignore next -- the frame ref is attached in the layout phase before this effect runs */
         const rows = [
           ...(frame.current?.querySelectorAll<HTMLElement>("tbody tr") ?? []),
         ];

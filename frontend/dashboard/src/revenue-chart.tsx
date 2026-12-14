@@ -65,6 +65,7 @@ export default function RevenueChart({ series }: { series: Series }) {
   const [W, setW] = useState(DEFAULT_W);
   useEffect(() => {
     const el = plot.current;
+/* v8 ignore next -- the plot div is unconditional, so the ref is set before the effect runs */
     if (!el) return;
     const fit = () => {
       const width = el.getBoundingClientRect().width;

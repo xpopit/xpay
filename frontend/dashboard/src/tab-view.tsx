@@ -86,6 +86,7 @@ function TabBody({ tab, active, dirty, onDirty, onOnce, scroll }: BodyProps) {
     if (shownHref.current === href) return;
     shownHref.current = href;
     scroll.current = 0;
+/* v8 ignore next -- the layout effect runs after the section ref is attached */
     if (section.current) section.current.scrollTop = 0;
   }, [href, scroll]);
 

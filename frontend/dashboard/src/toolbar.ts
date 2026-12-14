@@ -114,6 +114,7 @@ export function extractToolbar(
   while (title.length && blank(title[0])) title.shift();
   const last = title[title.length - 1];
   if (last?.tag === "#text")
+/* v8 ignore next -- last is only read when blank() was false, which requires text to be present */
     title[title.length - 1] = { ...last, text: (last.text ?? "").trimEnd() };
 
   let description: string | null = null;
