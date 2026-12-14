@@ -1,0 +1,118 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+     Running unittests src/lib.rs (xpay-platform/target/debug/build/xpay-api/b96c9cb299ef73d3/out/xpay_api-b96c9cb299ef73d3)
+
+running 10 tests
+test auth::tests::ready_returns_200_when_database_answers_select_1 ... ok
+test auth::tests::health_returns_200_with_status_ok ... ok
+test auth::tests::ready_returns_503_when_database_is_unavailable ... ok
+test auth::tests::unauthenticated_and_missing_wallet ... ok
+test auth::tests::refresh_rotation_and_reuse_detection ... ok
+test auth::tests::login_before_activation_rejected ... ok
+test auth::tests::activation_retry_returns_same_wallet ... ok
+test auth::tests::customer_cannot_read_other_customers_wallet ... ok
+test auth::tests::admin_users_list_rbac ... ok
+test auth::tests::freeze_user_rbac_negative ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+     Running unittests src/main.rs (xpay-platform/target/debug/build/xpay-api/7bfd1a4d2f4dc7a2/out/xpay_api-7bfd1a4d2f4dc7a2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/contract.rs (xpay-platform/target/debug/build/xpay-api/1c053ec06fa80dbb/out/contract-1c053ec06fa80dbb)
+
+running 9 tests
+test graphql_schema_fields_covered ... ok
+test openapi_health_ready ... ok
+test openapi_declared_paths_exist ... ok
+test openapi_slip_and_cancel ... ok
+test openapi_create_deposit ... ok
+test openapi_withdrawals ... ok
+test sse_requires_authentication ... ok
+test deposit_ownership_no_cross_account ... ok
+test graphql_queries_and_ownership ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+     Running unittests src/lib.rs (xpay-platform/target/debug/build/xpay-db/7673f4852e5c15bc/out/xpay_db-7673f4852e5c15bc)
+
+running 3 tests
+test tests::unsupported_scheme_is_rejected ... ok
+test tests::ping_succeeds_on_fresh_sqlite_database ... ok
+test tests::sqlite_migration_on_tempfile_creates_tables_and_is_idempotent ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/db_acceptance.rs (xpay-platform/target/debug/build/xpay-db/d93b1ad273ab871d/out/db_acceptance-d93b1ad273ab871d)
+
+running 8 tests
+test db_pinned_engine_versions_match_expected ... ok
+test db_migration_rollback_failed_statement ... ok
+test db_migration_conflict_checksum_mismatch ... ok
+test ac_db_01_rollback_after_partial_activation_writes ... ok
+test ac_db_04_outbox_recovery_activation_delivers_once ... ok
+test ac_db_03_duplicate_activation_replay_single_wallet ... ok
+test db_concurrent_activation_single_wallet ... ok
+test ac_db_02_concurrent_debit_two_writers_one_balance ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/ledger_settlement.rs (xpay-platform/target/debug/build/xpay-db/7136d05d48fe11a0/out/ledger_settlement-7136d05d48fe11a0)
+
+running 9 tests
+test insufficient_funds_rejected_no_partial_write ... ok
+test concurrent_debit_never_overdraws ... ok
+test reserve_release_roundtrip_and_overdraw_blocked ... ok
+test rebuild_matches_live_projection ... ok
+test reversal_appends_compensating_entries_and_restores_balance ... ok
+test ledger_post_is_balanced_per_asset ... ok
+test outbox_claim_two_pollers_no_double_delivery ... ok
+test outbox_restart_resumes_and_redelivery_is_deduped ... ok
+test settlement_replay_returns_first_result_single_posting ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running unittests src/lib.rs (xpay-platform/target/debug/build/xpay-domain/7761edea06513c92/out/xpay_domain-7761edea06513c92)
+
+running 12 tests
+test identity::tests::auditor_is_read_only ... ok
+test identity::tests::role_parse_roundtrip ... ok
+test identity::tests::operator_can_admin_write_but_not_finance_or_audit_only ... ok
+test identity::tests::finance_has_payment_ops_but_not_admin_write ... ok
+test identity::tests::customer_cannot_cross_accounts_or_admin ... ok
+test identity::tests::status_gates_login_and_activation ... ok
+test config::tests::config_defaults_when_no_variables_are_set ... ok
+test config::tests::config_rejects_invalid_values ... ok
+test config::tests::config_reads_overrides_from_lookup ... ok
+test ledger::tests::empty_legs_rejected ... ok
+test ledger::tests::balanced_legs_ok ... ok
+test ledger::tests::unbalanced_legs_rejected ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (xpay-platform/target/debug/build/xpay-worker/fff98000a22ed0f7/out/xpay_worker-fff98000a22ed0f7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xpay_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xpay_db
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xpay_domain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
