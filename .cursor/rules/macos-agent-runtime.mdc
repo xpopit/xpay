@@ -1,0 +1,23 @@
+---
+description: macOS agent runtime bans (qemu/OrbStack), shell compatibility, and response discipline
+alwaysApply: true
+---
+
+# macOS Agent & Runtime Rules
+
+## 1. Prohibited Runtimes (Strict Block)
+
+- Never start, launch, open, or suggest commands/scripts/workflows that run `qemu-system-aarch64-headless` or `OrbStack Helper` (including `OrbStack`).
+- When inspecting processes, memory, or cleanup (`ps`, `pgrep`, `kill`, `pkill`), include checks and stop commands for `qemu-system-aarch64-headless` and `OrbStack Helper` so they remain stopped.
+- If a task requires Android testing, VMs, or containers, explicitly state that `qemu-system-aarch64-headless` and `OrbStack Helper` are blocked by rule, and propose lighter alternatives (such as unit/integration tests without an emulator, a physical device, or lightweight native tooling).
+
+## 2. macOS Shell & Tooling Compatibility
+
+- Target macOS (`zsh`, BSD `ps` / `sort` / `awk`, Homebrew paths) rather than GNU-only flags unless explicitly requested for a Linux target.
+- Never run commands directly on the host unless explicitly authorized; provide clear copy-paste commands for the user to execute when system changes or process kills are needed.
+- Include a concrete verification step or expected check after shell/command instructions.
+
+## 3. Code & Response Discipline
+
+- Keep explanations concise, direct, and actionable; avoid filler and long preambles.
+- When modifying existing codebases, inspect relevant files/symbols first and keep changes scoped to the task.
