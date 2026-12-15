@@ -12,6 +12,7 @@ import (
 
 	"github.com/xpopit/xpay/internal/look"
 	"github.com/xpopit/xpay/internal/web"
+	"github.com/xpopit/xpay/pkg/connector"
 )
 
 // Options configures the Handler.
@@ -55,7 +56,9 @@ func NewHandler(o Options) (*Handler, error) {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &Handler{o: o, page: doc.Page(), specByLang: overlays, cache: map[string][]byte{}}, nil
+	page := doc.Page()
+	page.CapabilityColumns, page.CapabilityRows = capabilityMatrix(connector.List())
+	return &Handler{o: o, page: page, specByLang: overlays, cache: map[string][]byte{}}, nil
 }
 
 func secure(w http.ResponseWriter) {

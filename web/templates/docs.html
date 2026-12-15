@@ -7,6 +7,14 @@
 <h1>{{.Title}} <small>{{t "docs.version"}} {{.Version}}</small></h1>
 <p><a href="/docs/openapi.yaml{{if ne (lang) "en"}}?lang={{lang}}{{end}}">{{t "docs.download"}}</a></p>
 </header>
+<section id="capability-matrix">
+<h2>{{t "docs.capabilities"}}</h2>
+<p>{{t "docs.capabilities_note"}}</p>
+<div class="table-scroll"><table class="grid">
+<thead><tr><th>Connector</th>{{range .CapabilityColumns}}<th>{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .CapabilityRows}}<tr><td><code>{{.Name}}</code></td>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody>
+</table></div>
+</section>
 <redoc spec-url="/docs/openapi.yaml{{if ne (lang) "en"}}?lang={{lang}}{{end}}" disable-telemetry="true"></redoc>
 <script type="module" src="/assets/js/redoc.standalone.js"></script>
 {{with .RedocDict}}<div id="redoc-i18n" hidden data-catalog="{{.}}"></div><script defer src="/assets/js/docs-lang.js"></script>{{end}}

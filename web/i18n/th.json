@@ -105,6 +105,8 @@
   "docs.reference": "อ้างอิง",
   "docs.version": "เวอร์ชัน",
   "docs.download": "ดาวน์โหลด openapi.yaml",
+  "docs.capabilities": "ตารางความสามารถของ connector",
+  "docs.capabilities_note": "หนึ่งแถวต่อหนึ่ง connector ที่ฝังอยู่ใน hub นี้: yes = connector ประกาศความสามารถนี้, - = ไม่ประกาศ, per service = บริการ HTTP ที่เชื่อมต่อเป็นผู้กำหนด",
   "redoc.search": "ค้นหาเอกสาร...",
   "redoc.no_results": "ไม่พบผลลัพธ์",
   "redoc.no_items": "ไม่พบรายการ",

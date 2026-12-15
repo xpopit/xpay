@@ -27,6 +27,18 @@ func TestAPIReferenceIsServedOnTheBaseHost(t *testing.T) {
 			t.Errorf("/docs lacks %q", want)
 		}
 	}
+	// The connector capability matrix is server-rendered on the same page, so
+	// it is readable without JavaScript; razorpay is registered in this binary.
+	for _, want := range []string{`id="capability-matrix"`, "Capability matrix", "<th>Connector</th>", "<code>razorpay</code>"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("/docs lacks the capability matrix element %q", want)
+		}
+	}
+	// ... and has a stable URL of its own.
+	code, matrix := fetch(t, addr, "/docs/capabilities")
+	if code != 200 || !strings.Contains(matrix, "Capability matrix") {
+		t.Errorf("/docs/capabilities: %d, matrix on page: %v", code, strings.Contains(matrix, "Capability matrix"))
+	}
 	// JavaScript comes only from self-hosted files, and nothing may point off-site.
 	for _, tag := range regexp.MustCompile(`<script[^>]*>`).FindAllString(page, -1) {
 		if !strings.Contains(tag, `src="/assets/`) {
@@ -60,7 +72,7 @@ func TestAPIReferenceIsServedOnTheBaseHost(t *testing.T) {
 	}
 
 	// Custom domains serve customer pages only, not the API reference.
-	for _, p := range []string{"/docs", "/docs/openapi.yaml"} {
+	for _, p := range []string{"/docs", "/docs/capabilities", "/docs/openapi.yaml"} {
 		if domains.IsCustomerRoute(p) {
 			t.Errorf("%s must stay on the base host", p)
 		}

@@ -104,6 +104,8 @@
   "docs.reference": "ອ້າງອີງ",
   "docs.version": "ລຸ້ນ",
   "docs.download": "ດາວໂຫຼດ openapi.yaml",
+  "docs.capabilities": "ຕາຕະລາງຄວາມສາມາດຂອງ connector",
+  "docs.capabilities_note": "ໜຶ່ງແຖວຕໍ່ໜຶ່ງ connector ທີ່ຝັງຢູ່ໃນ hub ນີ້: yes = connector ປະກາດຄວາມສາມາດນີ້, - = ບໍ່ປະກາດ, per service = ບໍລິການ HTTP ທີ່ເຊື່ອມຕໍ່ເປັນຜູ້ກຳນົດ",
   "redoc.search": "ຊອກຫາເອກະສານ...",
   "redoc.no_results": "ບໍ່ມີຜົນລັບ",
   "redoc.no_items": "ບໍ່ພົບລາຍການ",

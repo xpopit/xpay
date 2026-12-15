@@ -104,6 +104,8 @@
   "docs.reference": "reference",
   "docs.version": "version",
   "docs.download": "Download openapi.yaml",
+  "docs.capabilities": "Capability matrix",
+  "docs.capabilities_note": "One row per connector built into this hub: yes = the connector declares the capability, - = it does not, per service = the connected HTTP service decides.",
   "redoc.search": "Search docs...",
   "redoc.no_results": "No results",
   "redoc.no_items": "No items found",

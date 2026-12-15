@@ -595,6 +595,9 @@ func (a *App) Start(ctx context.Context) error {
 		return err
 	}
 	srv.HandleFunc("GET /docs", apiDocs.Page)
+	// The connector capability matrix is a section of the reference page; this
+	// is the stable URL for it.
+	srv.HandleFunc("GET /docs/capabilities", apiDocs.Page)
 	srv.HandleFunc("GET /docs/openapi.yaml", apiDocs.Raw)
 	srv.HandleFunc("GET /assets/", web.AssetHandler(overlay).ServeHTTP)
 	srv.HandleFunc("GET /theme/", themes.Handler().ServeHTTP)

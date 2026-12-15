@@ -77,6 +77,19 @@ func TestTheReferencePageHostsTheVendoredRedoc(t *testing.T) {
 	}
 }
 
+// The reference page carries the connector capability matrix as server-rendered
+// HTML, so a reader (or a search for "capability matrix") finds it without
+// running the Redoc bundle.
+func TestTheReferencePageCarriesTheCapabilityMatrix(t *testing.T) {
+	rec := get(newHandler(t, realSpec(t)).Page, "GET", "/docs")
+	body := rec.Body.String()
+	for _, want := range []string{`id="capability-matrix"`, "Capability matrix", "<th>Connector</th>", "<th>Refunds</th>", "<th>Fee lines</th>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+}
+
 // Redoc renders in the browser now, so completeness is asserted against the
 // model Parse builds (what the page is derived from) and the spec itself,
 // not against server-rendered markup.

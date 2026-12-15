@@ -77,6 +77,11 @@ type Page struct {
 	// for this page's language, read by docs-lang.js. It is empty for
 	// English, where the bundle already ships the right words.
 	RedocDict string
+	// CapabilityColumns and CapabilityRows are the connector capability
+	// matrix the page shows: one column per capability, one row per
+	// connector registered in this build.
+	CapabilityColumns []string
+	CapabilityRows    []CapRow
 }
 
 var unsafeID = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)
