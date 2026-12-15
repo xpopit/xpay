@@ -54,7 +54,7 @@ var info = connector.Info{
 	ConfigSchema: json.RawMessage(configSchema),
 	Capabilities: []connector.Capability{connector.CapRefund, connector.CapDisputeRead, connector.CapDisputeRespond, connector.CapList,
 		connector.CapSettle, connector.CapCancel, connector.CapSubscriptionManager, connector.CapMandateManager, connector.CapPayout},
-	Currencies:         []string{"INR", "USD", "BDT"},
+	Currencies:         []string{"INR", "USD", "BDT", "THB"},
 	Methods:            []string{"simulated", "upi", "card"},
 	MerchantOfRecord:   false,
 	SubscriptionModes:  []connector.BillingMode{connector.ProviderManaged, connector.MerchantTriggered},

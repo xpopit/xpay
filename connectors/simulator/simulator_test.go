@@ -617,7 +617,7 @@ func TestConfigAndInfo(t *testing.T) {
 	if !i.TestOnly || i.MerchantOfRecord || i.Name != "simulator" {
 		t.Errorf("info %+v", i)
 	}
-	for _, cur := range []string{"INR", "USD", "BDT"} {
+	for _, cur := range []string{"INR", "USD", "BDT", "THB"} {
 		found := false
 		for _, c := range i.Currencies {
 			found = found || c == cur
@@ -635,6 +635,11 @@ func TestConfigAndInfo(t *testing.T) {
 	h := newHarness(t, `{}`)
 	if _, err := h.c.CreateCheckout(ctx, connector.CheckoutRequest{ProviderRef: "x", Amount: 100, Currency: "JPY"}); err == nil {
 		t.Error("an unsupported currency was accepted")
+	}
+	// THB is the currency Thai merchants price in; a test-mode payment link in
+	// THB must reach the simulator (UAT hub-xpay-37).
+	if _, err := h.c.CreateCheckout(ctx, connector.CheckoutRequest{ProviderRef: "x", Amount: 100, Currency: "THB"}); err != nil {
+		t.Errorf("a THB checkout was refused: %v", err)
 	}
 	if _, err := h.c.CreateCheckout(ctx, connector.CheckoutRequest{Amount: 100, Currency: "INR"}); err == nil {
 		t.Error("a checkout without a reference was accepted")
