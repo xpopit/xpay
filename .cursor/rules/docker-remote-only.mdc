@@ -1,0 +1,27 @@
+---
+description: Docker must never run on the local host — only on 10.252.1.2; databases must live on 10.252.1.2
+alwaysApply: true
+---
+
+# Docker Remote-Only Rule (10.252.1.2)
+
+## 1. Host Docker Ban (Strict Block)
+
+- Never start, launch, or suggest `docker`, `docker compose`, `dockerd`, or any container runtime on the local macOS host (including OrbStack Docker, colima, Rancher Desktop).
+- Never instruct the user to run Docker commands on the host; provide copy-paste commands targeting `10.252.1.2` instead.
+- If a task appears to need local containers (DB, cache, test stack), state that host Docker is blocked by rule and redirect the stack to `10.252.1.2`.
+
+## 2. Remote Docker on 10.252.1.2
+
+- All Docker work happens on `10.252.1.2` only, e.g. `ssh 10.252.1.2 'docker ...'` or an equivalent remote context/DO host.
+- Dev testing on the host is allowed (unit tests, local binaries, emulators per other rules) — but any containerized service it depends on must be on `10.252.1.2`.
+
+## 3. Databases Must Be on 10.252.1.2
+
+- Databases (PostgreSQL, SQLite-in-container, demo stacks) run on `10.252.1.2`, never on the host.
+- Connection strings/config for tests and dev must point at `10.252.1.2` (e.g. `TEST_DATABASE_URL=...@10.252.1.2/...`).
+- Never spin up a local DB container as a fallback; if `10.252.1.2` is unreachable, report BLOCKED and wait rather than starting anything locally.
+
+## 4. Verification
+
+- After any Docker-related instruction, confirm the target host is `10.252.1.2` (grep the command/context) and that no `docker` invocation runs locally.
