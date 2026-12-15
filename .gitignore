@@ -25,6 +25,8 @@ webhook-inbox.db
 gst_billing.txt
 .superpowers/
 .re/
+# UAT/e2e run evidence (screenshots, steps.json) — kept on disk, never committed
+/out/
 .zcode/
 
 # Local scratch — kept on disk, never committed (2026-12-14 owner order)
